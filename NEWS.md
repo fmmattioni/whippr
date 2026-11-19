@@ -1,5 +1,17 @@
 # whippr (development version)
 
+* `perform_average(type = "bin")` places each bin at the mean time of its data.
+* `perform_average(bin_method = "round")` makes bins of equal length.
+* `perform_average(type = "rolling")` warns when the data are not second-by-second.
+* `perform_max()` and `vo2_max()` work without outlier detection.
+* `perform_max()` and `vo2_max()` respect `average_method = "rolling"`.
+* `perform_max()` and `vo2_max()` use full bins only.
+* `perform_max()` ignores missing heart rate values.
+* `vo2_max(verbose = FALSE)` prints nothing.
+* `detect_outliers()` works when the time column is not called `t`.
+* `incremental_normalize()` gives the right step work rates for any step protocol. Without `step_start`, the first step is one `step_increase` above baseline.
+* The print header shows "no baseline" for tests without a baseline.
+
 # whippr 0.1.4
 
 * Fixed an issue with the `perform_max()` function that the `aaverage_length` argument was not being correctly considered (#15).

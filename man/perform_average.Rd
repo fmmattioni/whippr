@@ -22,9 +22,11 @@ perform_average(
 \item{bin_method}{Method for determining bin boundaries when \code{type = "bin"}.
 One of \code{"ceiling"} (default), \code{"round"}, or \code{"floor"}.
 \code{"ceiling"} is recommended as it ensures no data points are excluded
-from the analysis by always rounding up to the next bin boundary.}
+from the analysis by always rounding up to the next bin boundary.
+Each bin is placed at the mean time of the data in it.}
 
-\item{rolling_window}{If rolling-average is chosen, here you can specify the rolling-average window, in seconds. Default to 30-s rolling-average.}
+\item{rolling_window}{If rolling-average is chosen, here you can specify the rolling-average window, in seconds. Default to 30-s rolling-average.
+The window counts rows, so it is in seconds only for second-by-second data.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble}

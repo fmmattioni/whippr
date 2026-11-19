@@ -29,7 +29,8 @@ perform_max(
 
 \item{average_method}{The average method to be used for VO2max calculation. One of \code{bin} or \code{rolling}.}
 
-\item{average_length}{The length, in seconds, of the average to be used. For example, if \code{average_method = bin}, and \code{average_length = 30}, it will perform a 30-s bin-average.}
+\item{average_length}{The length, in seconds, of the average to be used. For example, if \code{average_method = bin}, and \code{average_length = 30}, it will perform a 30-s bin-average.
+Only full bins are used: a shorter bin at the start or at the end of the test is left out.}
 
 \item{plot}{A boolean indicating whether to produce a plot with the summary results. Default to \code{TRUE}.}
 

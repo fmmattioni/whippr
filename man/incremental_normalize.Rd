@@ -37,8 +37,8 @@ If set to \code{TRUE}, the arguments below should be given. Default to \code{FAL
 \item{ramp_increase}{A numeric atomic vector indicating the ramp increase in watts per minute (W/min). For example, if the ramp
 was \verb{30 W/min}, then pass the number \code{30} to this argument.}
 
-\item{step_start}{In case your baseline was performed at rest, you can set in this parameter at which intensity
-the step test started.}
+\item{step_start}{The work rate of the first step. If \code{NULL} (default), the first step is one \code{step_increase}
+above \code{baseline_intensity}.}
 
 \item{step_increase}{A numeric atomic vector indicating the step increase, in watts. For example, if the step increase was
 \verb{25 W} at each step, then pass the number \code{25} to this argument.}

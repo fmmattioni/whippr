@@ -10,7 +10,9 @@
 #'   One of \code{"ceiling"} (default), \code{"round"}, or \code{"floor"}.
 #'   \code{"ceiling"} is recommended as it ensures no data points are excluded
 #'   from the analysis by always rounding up to the next bin boundary.
+#'   Each bin is placed at the mean time of the data in it.
 #' @param rolling_window If rolling-average is chosen, here you can specify the rolling-average window, in seconds. Default to 30-s rolling-average.
+#'   The window counts rows, so it is in seconds only for second-by-second data.
 #'
 #' @return a [tibble][tibble::tibble-package]
 #' @export
@@ -62,15 +64,19 @@ perform_average.bin <- function(.data, type = c("bin", "rolling", "ensemble"), b
   # select the appropriate rounding function
   rounding_func <- switch(bin_method,
                           "ceiling" = ceiling,
-                          "round" = round,
+                          ## round() rounds half to even, which gives uneven bins
+                          "round" = function(x) floor(x + 0.5),
                           "floor" = floor)
   ## first make sure data only contains numeric columns
   data_num <- .data %>%
     dplyr::select_if(is.numeric)
 
+  ## every column is averaged within the bin, time included:
+  ## each bin is placed at the mean time of its data, not at its edge
   out <- data_num %>%
-    dplyr::group_by_at(1, function(x) rounding_func(x / bins) * bins) %>%
-    dplyr::summarise_all(mean, na.rm = TRUE)
+    dplyr::group_by(.bin = rounding_func(data_num[[1]] / bins)) %>%
+    dplyr::summarise_all(mean, na.rm = TRUE) %>%
+    dplyr::select(-1)
 
   metadata <- attributes(.data)
   metadata$data_status <- glue::glue("averaged data - {bins}-s bins")
@@ -85,6 +91,9 @@ perform_average.rolling <- function(.data, type = c("bin", "rolling", "ensemble"
   ## first make sure data only contains numeric columns
   data_num <- .data %>%
     dplyr::select_if(is.numeric)
+
+  if(any(abs(diff(data_num[[1]]) - 1) > 1e-6, na.rm = TRUE))
+    warning("`rolling_window` counts rows. Your data are not second-by-second, so the window is not in seconds. Use `interpolate()` first.", call. = FALSE)
 
   out <- data_num %>%
     zoo::rollmean(x = ., k = rolling_window) %>%

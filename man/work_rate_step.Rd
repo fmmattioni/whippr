@@ -17,7 +17,7 @@ work_rate_step(
 
 \item{baseline_intensity}{The baseline intensity}
 
-\item{step_start}{In case the step test started in a different work rate than baseline}
+\item{step_start}{The work rate of the first step. If \code{NULL}, the first step is one \code{step_increase} above baseline}
 
 \item{step_increase}{The step in increase, in watts per step}
 

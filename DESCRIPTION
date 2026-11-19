@@ -47,5 +47,4 @@ Suggests:
     readr,
     anomalize,
     ggforce,
-    ggtext,
-    forcats
+    ggtext

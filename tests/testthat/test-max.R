@@ -43,12 +43,12 @@ test_that("perform_max gives the same numbers", {
   expect_equal(res$VO2max_relative, 45.80952176)
   expect_equal(res$POpeak, 303L)
   expect_equal(res$HRmax, 193)
-  expect_equal(res$RERmax, 1.128118598)
+  # full bins only
+  expect_equal(res$RERmax, 1.12683158)
 })
 
 test_that("vo2_max wraps the same steps", {
-  # perform_max() is not passed `verbose`, so it prints its own messages
-  suppressMessages(
+  expect_silent(
     res <- vo2_max(
       ramp,
       detect_outliers = TRUE,
@@ -79,15 +79,23 @@ test_that("perform_max returns a plot", {
   expect_s3_class(res$plot[[1]], "ggplot")
 })
 
-# Known bugs, pinned as they behave today. Flip these when the bugs are fixed.
-
-test_that("known bug: perform_max fails when outliers were not detected", {
-  # no message match: base R error text is translated in non-English sessions
-  expect_error(suppressWarnings(perform_max(ramp_normalized, plot = FALSE, verbose = FALSE)))
+test_that("perform_max works without outlier detection", {
+  expect_warning(
+    res <- perform_max(ramp_normalized, plot = FALSE, verbose = FALSE),
+    "did not identify any outliers"
+  )
+  # all breaths are used
+  expect_equal(res$VO2max_absolute, 3467.208341)
 })
 
-test_that("known bug: average_method = 'rolling' is ignored", {
-  bin <- perform_max(ramp_outliers, average_method = "bin", plot = FALSE, verbose = FALSE)
+test_that("perform_max uses the chosen average method", {
   rolling <- perform_max(ramp_outliers, average_method = "rolling", plot = FALSE, verbose = FALSE)
-  expect_identical(bin, rolling)
+  expect_equal(rolling$VO2max_absolute, 3530.756284)
+})
+
+test_that("HRmax ignores missing heart rate", {
+  missing_hr <- ramp_outliers
+  missing_hr$HR[1:5] <- NA
+  res <- perform_max(missing_hr, heart_rate_column = "HR", plot = FALSE, verbose = FALSE)
+  expect_equal(res$HRmax, 193)
 })

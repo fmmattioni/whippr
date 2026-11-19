@@ -207,7 +207,7 @@ predict_bands_transition <- function(
   cleaning_level <- 1 - cleaning_level
 
   ## first step is to compute the variance
-  fgh2 <- deriv(summary_model$formula, c("Amp", "TD", "tau"), function(Amp, TD, tau, t){} )
+  fgh2 <- deriv(summary_model$formula, c("Amp", "TD", "tau"), c("Amp", "TD", "tau", time_column))
 
   x_new <- .data[[time_column]]
   y <- .data[[vo2_column]]

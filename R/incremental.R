@@ -14,8 +14,8 @@
 #' @param baseline_intensity A numeric atomic vector indicating the work rate of the baseline. If the baseline was performed at rest, indicate `0`.
 #' @param ramp_increase A numeric atomic vector indicating the ramp increase in watts per minute (W/min). For example, if the ramp
 #' was `30 W/min`, then pass the number `30` to this argument.
-#' @param step_start In case your baseline was performed at rest, you can set in this parameter at which intensity
-#' the step test started.
+#' @param step_start The work rate of the first step. If `NULL` (default), the first step is one `step_increase`
+#' above `baseline_intensity`.
 #' @param step_increase A numeric atomic vector indicating the step increase, in watts. For example, if the step increase was
 #' `25 W` at each step, then pass the number `25` to this argument.
 #' @param step_length A numeric atomic vector indicating the length (in seconds) of each step in the step incremental test.

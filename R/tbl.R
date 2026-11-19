@@ -63,7 +63,7 @@ print.whippr <- function(x, ...) {
 
   if(!is.null(attr(x, "incremental"))) {
     if(attr(x, "incremental_type") == "ramp") {
-      if(!is.null(attr(x, "has_baseline"))) {
+      if(isTRUE(attr(x, "has_baseline"))) {
         header <- paste0(header, "# Protocol: ",
                          attr(x, "baseline_length"),
                          "-s baseline at ",
@@ -74,14 +74,14 @@ print.whippr <- function(x, ...) {
                          "\n")
       } else {
         header <- paste0(header, "# Protocol: ",
-                         attr(x, "no baseline"),
+                         "no baseline",
                          " and a ",
                          attr(x, "ramp_increase"),
                          "-W/min ramp",
                          "\n")
       }
     } else if(attr(x, "incremental_type") == "step") {
-      if(!is.null(attr(x, "has_baseline"))) {
+      if(isTRUE(attr(x, "has_baseline"))) {
         if(!is.null(attr(x, "step_start"))) {
           header <- paste0(header, "# Protocol: ",
                            attr(x, "baseline_length"),
@@ -110,7 +110,7 @@ print.whippr <- function(x, ...) {
       } else {
         if(!is.null(attr(x, "step_start"))) {
           header <- paste0(header, "# Protocol: ",
-                           attr(x, "no baseline"),
+                           "no baseline",
                            " and ",
                            attr(x, "step_length"),
                            "-s steps of ",
@@ -121,7 +121,7 @@ print.whippr <- function(x, ...) {
                            "\n")
         } else {
           header <- paste0(header, "# Protocol: ",
-                           attr(x, "no baseline"),
+                           "no baseline",
                            " and ",
                            attr(x, "step_length"),
                            "-s steps of ",

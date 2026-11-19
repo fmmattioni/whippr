@@ -13,6 +13,7 @@
 #' @param rer_column The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to `NULL`. If `NULL`, this parameter will not be calculated.
 #' @param average_method The average method to be used for VO2max calculation. One of `bin` or `rolling`.
 #' @param average_length The length, in seconds, of the average to be used. For example, if `average_method = bin`, and `average_length = 30`, it will perform a 30-s bin-average.
+#' Only full bins are used: a shorter bin at the start or at the end of the test is left out.
 #' @param detect_outliers A boolean indicating whether to detect outliers. Default to `TRUE`.
 #' @param mrt A boolean indicating whether to calculate the mean response time. To be implemented soon <-  currently ignored.
 #' @param plot A boolean indicating whether to produce a plot with the summary results. Default to `TRUE`.
@@ -123,7 +124,8 @@ vo2_max <- function(
     rer_column = rer_column,
     average_method = average_method,
     average_length = average_length,
-    plot = plot
+    plot = plot,
+    verbose = verbose
   )
 
   out
@@ -140,6 +142,7 @@ vo2_max <- function(
 #' @param rer_column The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to `NULL`. If `NULL`, this parameter will not be calculated.
 #' @param average_method The average method to be used for VO2max calculation. One of `bin` or `rolling`.
 #' @param average_length The length, in seconds, of the average to be used. For example, if `average_method = bin`, and `average_length = 30`, it will perform a 30-s bin-average.
+#' Only full bins are used: a shorter bin at the start or at the end of the test is left out.
 #' @param plot A boolean indicating whether to produce a plot with the summary results. Default to `TRUE`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
@@ -231,13 +234,12 @@ perform_max <- function(
   data_normalized <- .data
 
   ## check if outliers were identified
-  ## if not, throw a warning
-  if(is.null(attr(data_normalized, "outliers_detected")))
+  ## if not, throw a warning and use all breaths
+  data_normalized_filtered <- data_normalized
+
+  if(is.null(attr(data_normalized, "outliers_detected"))) {
     warning("You did not identify any outliers prior to using this function. You should consider using `detect_outliers()` before.", call. = FALSE)
-
-  ## make sure no outliers exist
-  if(attr(data_normalized, "outliers_detected")) {
-
+  } else {
     if(verbose)
       cli::cli_alert_success("Filtering out outliers...")
 
@@ -249,12 +251,26 @@ perform_max <- function(
     cli::cli_alert_success("Performing averages...")
   }
 
-  ## interpolate and average data
-  data_averaged <- data_normalized_filtered %>%
-    ## interpolate data from breath-by-breath to second-by-second
-    interpolate() %>%
-    ## perform the chosen average method
-    perform_average(type = "bin", bins = average_length)
+  ## interpolate data from breath-by-breath to second-by-second
+  data_interpolated <- interpolate(data_normalized_filtered)
+
+  ## only full bins count: a shorter first or last bin is noisier
+  ## and could be picked as the maximum
+  if(average_method == "bin") {
+    bin <- ceiling(data_interpolated[[1]] / average_length)
+    full_bins <- names(which(table(bin) == max(table(bin))))
+    ## `!!`: use this vector, not a column of the data that may be called `bin`
+    data_interpolated <- dplyr::filter(data_interpolated, !!(bin %in% full_bins))
+  }
+
+  ## perform the chosen average method
+  data_averaged <- perform_average(
+    data_interpolated,
+    type = average_method,
+    bins = average_length,
+    bin_method = "ceiling",
+    rolling_window = average_length
+  )
 
   ## plateau detection
   ## TODO
@@ -267,7 +283,7 @@ perform_max <- function(
     VO2max_absolute = max(data_averaged[[vo2_column]]),
     VO2max_relative = ifelse(is.null(vo2_relative_column), NA, max(data_averaged[[vo2_relative_column]])),
     POpeak = as.integer(max(data_normalized[["work_rate"]])),
-    HRmax = ifelse(is.null(heart_rate_column), NA, max(data_normalized[[heart_rate_column]])),
+    HRmax = ifelse(is.null(heart_rate_column), NA, max(data_normalized[[heart_rate_column]], na.rm = TRUE)),
     RERmax = ifelse(is.null(rer_column), NA, max(data_averaged[[rer_column]]))
   )
 
