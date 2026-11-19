@@ -32,7 +32,6 @@ Imports:
     rlang,
     nlstools,
     pillar
-RoxygenNote: 7.3.2
 Suggests:
     knitr,
     rmarkdown,
@@ -44,7 +43,7 @@ Suggests:
     datapasta,
     rstudioapi,
     htmltools,
-    readr,
     anomalize,
     ggforce,
     ggtext
+Config/roxygen2/version: 8.1.1

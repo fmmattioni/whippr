@@ -14,13 +14,6 @@ S3method(plot_incremental,step)
 S3method(plot_outliers,incremental)
 S3method(plot_outliers,kinetics)
 S3method(print,whippr)
-S3method(read_data,cardiocoach)
-S3method(read_data,cortex)
-S3method(read_data,cosmed)
-S3method(read_data,custom)
-S3method(read_data,geratherm)
-S3method(read_data,nspire)
-S3method(read_data,parvo)
 export("%>%")
 export(detect_outliers)
 export(get_residuals)
@@ -44,20 +37,25 @@ export(run_manual_cleaner)
 export(theme_whippr)
 export(vo2_kinetics)
 export(vo2_max)
-importFrom(ggplot2,element_line)
-importFrom(ggplot2,element_rect)
-importFrom(ggplot2,element_text)
-importFrom(ggplot2,theme)
-importFrom(ggplot2,theme_light)
+importFrom(ggplot2,
+  element_line,
+  element_rect,
+  element_text,
+  theme,
+  theme_light
+)
 importFrom(magrittr,"%>%")
-importFrom(rlang,":=")
-importFrom(stats,approx)
-importFrom(stats,coef)
-importFrom(stats,deriv)
-importFrom(stats,lm)
-importFrom(stats,predict.lm)
-importFrom(stats,qt)
-importFrom(stats,vcov)
+importFrom(stats,
+  approx,
+  coef,
+  deriv,
+  lm,
+  predict.lm,
+  qt,
+  vcov
+)
 importFrom(tibble,tibble)
-importFrom(utils,head)
-importFrom(utils,tail)
+importFrom(utils,
+  head,
+  tail
+)

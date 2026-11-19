@@ -30,7 +30,7 @@
 #' path_example <- system.file("ramp_cosmed.xlsx", package = "whippr")
 #'
 #' ## read data from ramp test
-#' df <- read_data(path = path_example, metabolic_cart = "cosmed")
+#' df <- read_data(path = path_example)
 #'
 #' ## normalize incremental test data
 #' ramp_normalized <- df %>%
@@ -48,7 +48,7 @@
 #' path_example_step <- system.file("step_cortex.xlsx", package = "whippr")
 #'
 #' ## read data from step test
-#' df_step <- read_data(path = path_example_step, metabolic_cart = "cortex")
+#' df_step <- read_data(path = path_example_step)
 #'
 #' ## normalize incremental test data
 #' step_normalized <- df_step %>%

@@ -1,4 +1,4 @@
-ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"), metabolic_cart = "cosmed")
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
 
 ramp_normalized <- incremental_normalize(
   ramp,

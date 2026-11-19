@@ -1,7 +1,7 @@
 test_that("bin-averaging works", {
   path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
-  df <- read_data(path = path_example, metabolic_cart = "cosmed")
+  df <- read_data(path = path_example)
 
   df_averaged <- df %>%
     interpolate() %>%
@@ -16,7 +16,7 @@ test_that("bin-averaging works", {
 test_that("rolling-averaging works", {
   path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
-  df <- read_data(path = path_example, metabolic_cart = "cosmed")
+  df <- read_data(path = path_example)
 
   df_averaged <- df %>%
     interpolate() %>%

@@ -88,7 +88,7 @@ The first step is to read the raw data with the `read_data()` function. Here we 
 ```{r setup}
 library(whippr)
 
-raw_data <- read_data(path = system.file("example_cosmed.xlsx", package = "whippr"), metabolic_cart = "cosmed", time_column = "t")
+raw_data <- read_data(path = system.file("example_cosmed.xlsx", package = "whippr"), time_column = "t")
 
 raw_data
 ```

@@ -3,40 +3,38 @@
 # explicit diff. Change a value only together with the
 # code change that moves it.
 
-kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"), metabolic_cart = "cosmed")
-ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"), metabolic_cart = "cosmed")
-step <- read_data(system.file("step_cortex.xlsx", package = "whippr"), metabolic_cart = "cortex")
+kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+step <- read_data(system.file("step_cortex.xlsx", package = "whippr"))
 
 test_that("example files are read the same", {
-  expect_equal(dim(kin), c(754L, 119L))
+  expect_equal(dim(kin), c(754L, 118L))
   expect_equal(range(kin$t), c(2, 2160))
   expect_equal(sum(kin$VO2), 1652514.476)
-  expect_equal(sum(vapply(kin, is.numeric, logical(1))), 114L)
-  expect_equal(attr(kin, "metabolic_cart"), "COSMED")
+  expect_equal(sum(vapply(kin, is.numeric, logical(1))), 115L)
 
-  expect_equal(dim(ramp), c(390L, 119L))
+  expect_equal(dim(ramp), c(390L, 118L))
   expect_equal(range(ramp$t), c(0, 920))
   expect_equal(sum(ramp$VO2), 892740.0165)
 
-  expect_equal(dim(step), c(792L, 29L))
+  expect_equal(dim(step), c(792L, 28L))
   expect_equal(range(step$t), c(4.8, 1756))
-  expect_equal(sum(vapply(step, is.numeric, logical(1))), 27L)
-  expect_equal(attr(step, "metabolic_cart"), "CORTEX")
+  expect_equal(sum(vapply(step, is.numeric, logical(1))), 28L)
 })
 
 test_that("interpolation and averages give the same numbers", {
   interpolated <- interpolate(kin)
-  expect_equal(dim(interpolated), c(2159L, 114L))
+  expect_equal(dim(interpolated), c(2159L, 115L))
   expect_equal(mean(interpolated$VO2), 2049.280402)
 
   binned <- perform_average(interpolated, type = "bin", bins = 30)
-  expect_equal(dim(binned), c(72L, 114L))
+  expect_equal(dim(binned), c(72L, 115L))
   # bins sit at the mean time of their data
   expect_equal(binned$t[1:3], c(16, 45.5, 75.5))
   expect_equal(binned$VO2[2], 1046.300174)
 
   rolled <- perform_average(interpolated, type = "rolling", rolling_window = 30)
-  expect_equal(dim(rolled), c(2130L, 114L))
+  expect_equal(dim(rolled), c(2130L, 115L))
   expect_equal(rolled$t[1], 16.5)
   expect_equal(rolled$VO2[1], 1032.526114)
 
@@ -91,7 +89,7 @@ test_that("VO2 kinetics analysis gives the same numbers", {
   )
 
   processed <- res$data_processed[[1]]
-  expect_equal(dim(processed), c(145L, 114L))
+  expect_equal(dim(processed), c(145L, 115L))
   expect_equal(range(processed$t), c(-360, 358))
   expect_equal(mean(processed$VO2), 2067.534362)
 
@@ -161,7 +159,7 @@ test_that("incremental normalisation gives the same numbers", {
     step_increase = 25,
     step_length = 180
   )
-  expect_equal(dim(step_normalized), c(792L, 33L))
+  expect_equal(dim(step_normalized), c(792L, 32L))
   expect_equal(unique(step_normalized$step_work_rate), c(0, seq(50, 275, 25)))
   expect_equal(max(step_normalized$work_rate), 252.2222222)
   expect_output(

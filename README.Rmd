@@ -47,7 +47,7 @@ library(whippr)
 ## example file that comes with the package for demonstration purposes
 path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
-df <- read_data(path = path_example, metabolic_cart = "cosmed")
+df <- read_data(path = path_example)
 
 df
 ```
@@ -104,7 +104,7 @@ results_kinetics <- vo2_kinetics(
 ### Perform VO<sub>2max</sub> analysis
 
 ```{r}
-df_incremental <- read_data(path = system.file("ramp_cosmed.xlsx", package = "whippr"), metabolic_cart = "cosmed")
+df_incremental <- read_data(path = system.file("ramp_cosmed.xlsx", package = "whippr"))
 
 vo2_max(
   .data = df_incremental, ## data from `read_data()`

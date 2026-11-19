@@ -1,5 +1,12 @@
 # whippr (development version)
 
+* `read_data()` reads the file of any metabolic cart: the data table is found from the contents of the file. The `metabolic_cart` argument is gone (#16).
+* `read_data()` reads text files (comma, semicolon, tab) as well as Excel files, whatever the file extension.
+* `read_data()` keeps the participant, environment and test information of the file in the `metadata` attribute, the units of the columns in `units`, the events of the test in `events`, and a summary of how the file was read in `read_report`.
+* `read_data()` gives every time column in seconds, with the time column first.
+* `read_data()` reads values such as `>.39` as numbers, and `-` or `n/a` as missing (#17).
+* `read_data()` has a `sheet` argument for Excel files with more than one sheet.
+* The print header no longer shows the metabolic cart.
 * `perform_average(type = "bin")` places each bin at the mean time of its data.
 * `perform_average(bin_method = "round")` makes bins of equal length.
 * `perform_average(type = "rolling")` warns when the data are not second-by-second.

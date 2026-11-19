@@ -28,7 +28,7 @@
 #' path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 #'
 #' ## read data
-#' df <- read_data(path = path_example, metabolic_cart = "cosmed")
+#' df <- read_data(path = path_example)
 #'
 #' ## detect outliers
 #' data_outliers <- detect_outliers(
@@ -47,7 +47,7 @@
 #' path_example_ramp <- system.file("ramp_cosmed.xlsx", package = "whippr")
 #'
 #' ## read data from ramp test
-#' df_ramp <- read_data(path = path_example_ramp, metabolic_cart = "cosmed")
+#' df_ramp <- read_data(path = path_example_ramp)
 #'
 #' ## normalize incremental test data
 #' ramp_normalized <- df_ramp %>%

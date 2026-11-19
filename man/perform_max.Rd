@@ -48,7 +48,7 @@ It performs the calculation of VO2max, HRmax, and maximal RER. Additionally, it 
 path_example <- system.file("ramp_cosmed.xlsx", package = "whippr")
 
 ## read data from ramp test
-df <- read_data(path = path_example, metabolic_cart = "cosmed")
+df <- read_data(path = path_example)
 
 ## normalize incremental test data
 ramp_normalized <- df \%>\%

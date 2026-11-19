@@ -14,7 +14,10 @@ new_whippr_tibble <- function(.data, metadata) {
     nrow = nrow(.data),
     class = "whippr",
     read_data = metadata$read_data,
-    metabolic_cart = metadata$metabolic_cart,
+    metadata = metadata$metadata,
+    units = metadata$units,
+    events = metadata$events,
+    read_report = metadata$read_report,
     data_status = metadata$data_status,
     time_column = metadata$time_column,
     vo2_column = metadata$vo2_column,
@@ -45,7 +48,7 @@ new_whippr_tibble <- function(.data, metadata) {
 #' @export
 print.whippr <- function(x, ...) {
 
-  header <- paste("# Metabolic cart:", attr(x, "metabolic_cart"), "\n")
+  header <- ""
 
   if(!is.null(attr(x, "data_status")))
     header <- paste0(header, "# Data status: ", attr(x, "data_status"), "\n")

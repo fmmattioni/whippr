@@ -1,7 +1,7 @@
 test_that("core vo2 kinetics function works", {
   path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
-  df <- read_data(path = path_example, metabolic_cart = "cosmed")
+  df <- read_data(path = path_example)
 
   ## detect outliers
   data_outliers <- detect_outliers(
