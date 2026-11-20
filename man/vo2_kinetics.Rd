@@ -8,11 +8,13 @@ vo2_kinetics(
   .data,
   intensity_domain = c("moderate", "heavy", "severe"),
   vo2_column = "VO2",
-  protocol_n_transitions,
+  protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
+  cleaning_method = NULL,
+  cleaning_sd = 3,
+  cleaning_baseline_fit = "linear",
+  cleaning_keep_early = 20,
   fit_level = 0.95,
   fit_bin_average,
   fit_phase_1_length,
@@ -29,15 +31,21 @@ vo2_kinetics(
 
 \item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to \code{"VO2"}.}
 
-\item{protocol_n_transitions}{Number of transitions performed.}
+\item{protocol_onsets}{The time, in seconds, at which each transition started. For example, \code{c(360, 1080, 1800)}
+for three transitions that started 6, 18 and 30 minutes into the file.}
 
-\item{protocol_baseline_length}{The length of the baseline (in seconds).}
+\item{protocol_baseline_length}{How many seconds before each onset are used as baseline.}
 
-\item{protocol_transition_length}{The length of the transition (in seconds).}
+\item{protocol_transition_length}{How many seconds after each onset are used as transition.}
 
-\item{cleaning_level}{A numeric scalar between 0 and 1 giving the confidence level for the intervals to be calculated during the data cleaning process. Breaths lying outside the prediction bands will be excluded. Default to \code{0.95}.}
+\item{cleaning_method}{How the band that finds the outliers is drawn: \code{"model"} (the default) or \code{"local"}. See \code{?detect_outliers}.}
 
-\item{cleaning_baseline_fit}{A vector of the same length as the number in \code{protocol_n_transitions}, indicating what kind of fit to perform for each baseline. Either \emph{linear} or \emph{exponential}.}
+\item{cleaning_sd}{Half the width of that band, in standard deviations. Breaths outside the band are excluded. Default to \code{3}.}
+
+\item{cleaning_baseline_fit}{How each baseline is fitted during the data cleaning: \code{"linear"} or \code{"exponential"}.
+Either one value for all the transitions, or one value per transition.}
+
+\item{cleaning_keep_early}{For how many seconds after each onset no breath is flagged as an outlier. Default to \code{20}. See \code{?detect_outliers}.}
 
 \item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to \code{0.95}.}
 
@@ -188,10 +196,9 @@ results_kinetics <- vo2_kinetics(
   .data = df,
   intensity_domain = "moderate",
   vo2_column = "VO2",
-  protocol_n_transitions = 3,
+  protocol_onsets = c(360, 1080, 1800),
   protocol_baseline_length = 360,
   protocol_transition_length = 360,
-  cleaning_level = 0.95,
   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
   fit_level = 0.95,
   fit_bin_average = 5,

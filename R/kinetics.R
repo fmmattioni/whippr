@@ -8,11 +8,15 @@
 #' @param .data Data retrieved from `read_data()`.
 #' @param intensity_domain The exercise-intensity domain that the test was performed. Either *moderate*, *heavy*, or *severe*.
 #' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to `"VO2"`.
-#' @param protocol_n_transitions Number of transitions performed.
-#' @param protocol_baseline_length The length of the baseline (in seconds).
-#' @param protocol_transition_length The length of the transition (in seconds).
-#' @param cleaning_level A numeric scalar between 0 and 1 giving the confidence level for the intervals to be calculated during the data cleaning process. Breaths lying outside the prediction bands will be excluded. Default to `0.95`.
-#' @param cleaning_baseline_fit A vector of the same length as the number in `protocol_n_transitions`, indicating what kind of fit to perform for each baseline. Either *linear* or *exponential*.
+#' @param protocol_onsets The time, in seconds, at which each transition started. For example, `c(360, 1080, 1800)`
+#' for three transitions that started 6, 18 and 30 minutes into the file.
+#' @param protocol_baseline_length How many seconds before each onset are used as baseline.
+#' @param protocol_transition_length How many seconds after each onset are used as transition.
+#' @param cleaning_method How the band that finds the outliers is drawn: `"model"` (the default) or `"local"`. See `?detect_outliers`.
+#' @param cleaning_sd Half the width of that band, in standard deviations. Breaths outside the band are excluded. Default to `3`.
+#' @param cleaning_baseline_fit How each baseline is fitted during the data cleaning: `"linear"` or `"exponential"`.
+#' Either one value for all the transitions, or one value per transition.
+#' @param cleaning_keep_early For how many seconds after each onset no breath is flagged as an outlier. Default to `20`. See `?detect_outliers`.
 #' @param fit_level A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to `0.95`.
 #' @param fit_bin_average The bin average to be performed for the final fit.
 #' @param fit_phase_1_length The length of the phase I that you wish to exclude from the final exponential fit, in seconds. See  `VO2 kinetics` section for more details.
@@ -155,10 +159,9 @@
 #'   .data = df,
 #'   intensity_domain = "moderate",
 #'   vo2_column = "VO2",
-#'   protocol_n_transitions = 3,
+#'   protocol_onsets = c(360, 1080, 1800),
 #'   protocol_baseline_length = 360,
 #'   protocol_transition_length = 360,
-#'   cleaning_level = 0.95,
 #'   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
 #'   fit_level = 0.95,
 #'   fit_bin_average = 5,
@@ -172,11 +175,13 @@ vo2_kinetics <- function(
   .data,
   intensity_domain = c("moderate", "heavy", "severe"),
   vo2_column = "VO2",
-  protocol_n_transitions,
+  protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
+  cleaning_method = NULL,
+  cleaning_sd = 3,
+  cleaning_baseline_fit = "linear",
+  cleaning_keep_early = 20,
   fit_level = 0.95,
   fit_bin_average,
   fit_phase_1_length,
@@ -216,11 +221,13 @@ vo2_kinetics <- function(
     .data = .data,
     test_type = "kinetics",
     vo2_column = "VO2",
-    protocol_n_transitions = protocol_n_transitions,
+    cleaning_method = cleaning_method,
+    cleaning_sd = cleaning_sd,
+    cleaning_baseline_fit = cleaning_baseline_fit,
+    cleaning_keep_early = cleaning_keep_early,
+    protocol_onsets = protocol_onsets,
     protocol_baseline_length = protocol_baseline_length,
     protocol_transition_length = protocol_transition_length,
-    cleaning_level = cleaning_level,
-    cleaning_baseline_fit = cleaning_baseline_fit,
     verbose = verbose
   )
 
@@ -243,7 +250,6 @@ vo2_kinetics <- function(
   # process data ------------------------------------------------------------
   data_processed <- process_data(
     .data_outliers = data_outliers,
-    protocol_baseline_length = protocol_baseline_length,
     fit_bin_average = fit_bin_average
   )
 
@@ -496,59 +502,30 @@ perform_kinetics.heavy <- function(
 #' Process data for VO2 kinetics fitting
 #'
 #' It removes the outliers detected through `detect_outliers()`, interpolates each transition,
-#' ensemble-averages all the transitions into one, performs a bin-average, and normalizes the time column
-#' (time zero will indicate the end of baseline and the start of the transition phase).
+#' ensemble-averages all the transitions into one, and performs a bin-average.
+#' Time zero is the onset of the transition: the baseline has negative times.
 #'
 #' @param .data_outliers The data retrived from `detect_outliers()`.
-#' @param protocol_baseline_length The length of the baseline (in seconds).
 #' @param fit_bin_average The bin average to be performed for the final fit.
-#'
-#' @details
-#' TODO
 #'
 #' @return a [tibble][tibble::tibble-package] with the time-aligned, ensembled-averaged, and bin-averaged data.
 #' @export
-process_data <- function(
-  .data_outliers,
-  protocol_baseline_length,
-  fit_bin_average
-) {
-  pre_process <- .data_outliers %>%
-    ## remove outliers
-    dplyr::filter(outlier == "no") %>%
-    ## remove columns not needed anymore
-    dplyr::select(-c(cleaning_baseline_fit:outlier)) %>%
-    ## interpolate each transition separately
-    tidyr::nest(data = -transition)
+process_data <- function(.data_outliers, fit_bin_average) {
+  not_data <- c("x", "y", ".fitted", ".resid", "lwr_pred", "upr_pred", "outlier", "phase")
+  clean <- .data_outliers[!.data_outliers$outlier, setdiff(names(.data_outliers), not_data)]
 
-  ## if 1 transition, there is no need to ensemble-average
-  n_transitions <- nrow(pre_process)
-
-  if(n_transitions > 1) {
-    out <- pre_process %>%
-      dplyr::mutate(data = purrr::map(data, interpolate)) %>%
-      tidyr::unnest(cols = data) %>%
-      dplyr::select(2:ncol(.)) %>%
-      ## ensemble-average transitions
-      perform_average(.data = ., type = "ensemble") %>%
-      ## perform bin-average for fitting
-      perform_average(.data = ., type = "bin", bins = fit_bin_average) %>%
-      normalize_time(.data = ., protocol_baseline_length = protocol_baseline_length)
-  } else {
-    out <- pre_process %>%
-      dplyr::mutate(data = purrr::map(data, interpolate)) %>%
-      tidyr::unnest(cols = data) %>%
-      dplyr::select(2:ncol(.)) %>%
-      ## perform bin-average for fitting
-      perform_average(.data = ., type = "bin", bins = fit_bin_average) %>%
-      normalize_time(.data = ., protocol_baseline_length = protocol_baseline_length)
-  }
+  ## each transition is interpolated on its own, to the same whole seconds from its onset
+  transitions <- lapply(split(clean, clean$transition), interpolate)
+  in_all <- Reduce(intersect, lapply(transitions, names))
+  stacked <- do.call(rbind, lapply(transitions, function(transition) as.data.frame(transition)[in_all]))
 
   metadata <- attributes(.data_outliers)
-  metadata$data_status <- glue::glue("processed data - {fit_bin_average}-s bin averaged")
   metadata$processed_data <- TRUE
 
-  out <- new_whippr_tibble(out, metadata)
+  out <- new_whippr_tibble(stacked, metadata) |>
+    perform_average(type = "ensemble") |>
+    perform_average(type = "bin", bins = fit_bin_average)
 
+  attr(out, "data_status") <- paste0("processed data - ", fit_bin_average, "-s bin averaged")
   out
 }

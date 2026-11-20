@@ -37,90 +37,60 @@
 #' df <- read_data(path = path_example)
 #'
 #' ## interpolate and perform 30-s bin-average
-#' df %>%
-#'  interpolate() %>%
+#' df |>
+#'  interpolate() |>
 #'  perform_average(type = "bin", bins = 30)
 #'
 #' ## interpolate and perform 30-s rolling-average
-#' df %>%
-#'  interpolate() %>%
+#' df |>
+#'  interpolate() |>
 #'  perform_average(type = "rolling", rolling_window = 30)
 #' }
 perform_average <- function(.data, type = c("bin", "rolling", "ensemble"), bins = 30, bin_method = c("ceiling", "round", "floor"), rolling_window = 30) {
-  if(missing(type))
+  if (missing(type)) {
     stop("You must specify the type of average you would like to perform.", call. = FALSE)
-
+  }
   type <- match.arg(type)
   bin_method <- match.arg(bin_method)
 
-  class(.data) <- type
+  numeric <- numeric_columns(.data)
+  time <- numeric[[1]]
 
-  UseMethod("perform_average", .data)
-}
-
-#' @export
-perform_average.bin <- function(.data, type = c("bin", "rolling", "ensemble"), bins = 30, bin_method = c("ceiling", "round", "floor"), rolling_window = 30) {
-  bin_method <- match.arg(bin_method)
-  # select the appropriate rounding function
-  rounding_func <- switch(bin_method,
-                          "ceiling" = ceiling,
-                          ## round() rounds half to even, which gives uneven bins
-                          "round" = function(x) floor(x + 0.5),
-                          "floor" = floor)
-  ## first make sure data only contains numeric columns
-  data_num <- .data %>%
-    dplyr::select_if(is.numeric)
-
-  ## every column is averaged within the bin, time included:
-  ## each bin is placed at the mean time of its data, not at its edge
-  out <- data_num %>%
-    dplyr::group_by(.bin = rounding_func(data_num[[1]] / bins)) %>%
-    dplyr::summarise_all(mean, na.rm = TRUE) %>%
-    dplyr::select(-1)
-
-  metadata <- attributes(.data)
-  metadata$data_status <- glue::glue("averaged data - {bins}-s bins")
-
-  out <- new_whippr_tibble(out, metadata)
-
-  out
-}
-
-#' @export
-perform_average.rolling <- function(.data, type = c("bin", "rolling", "ensemble"), bins = 30, bin_method = c("ceiling", "round", "floor"), rolling_window = 30) {
-  ## first make sure data only contains numeric columns
-  data_num <- .data %>%
-    dplyr::select_if(is.numeric)
-
-  if(any(abs(diff(data_num[[1]]) - 1) > 1e-6, na.rm = TRUE))
-    warning("`rolling_window` counts rows. Your data are not second-by-second, so the window is not in seconds. Use `interpolate()` first.", call. = FALSE)
-
-  out <- data_num %>%
-    zoo::rollmean(x = ., k = rolling_window) %>%
-    dplyr::as_tibble()
+  if (type == "rolling") {
+    if (any(abs(diff(time) - 1) > 1e-6, na.rm = TRUE)) {
+      warning("`rolling_window` counts rows. Your data are not second-by-second, so the window is not in seconds. Use `interpolate()` first.", call. = FALSE)
+    }
+    ## the mean of every run of `rolling_window` rows, from the sum of all rows up to each row
+    out <- lapply(numeric, function(values) {
+      total <- cumsum(values)
+      n <- length(values)
+      (total[rolling_window:n] - c(0, total[seq_len(n - rolling_window)])) / rolling_window
+    })
+    status <- paste0("averaged data - ", rolling_window, "-s rolling average")
+  } else {
+    ## every column is averaged within its group, time included:
+    ## a bin is placed at the mean time of its data, not at its edge
+    group <- if (type == "ensemble") {
+      time
+    } else {
+      switch(
+        bin_method,
+        ceiling = ceiling(time / bins),
+        ## round() rounds half to even, which gives uneven bins
+        round = floor(time / bins + 0.5),
+        floor = floor(time / bins)
+      )
+    }
+    ## the mean of each group, leaving missing values out: sums and counts of all columns at once
+    values <- as.matrix(numeric)
+    is_value <- !is.na(values)
+    values[!is_value] <- 0
+    out <- as.data.frame(rowsum(values, group) / rowsum(is_value * 1, group), check.names = FALSE)
+    status <- if (type == "ensemble") "ensemble-averaged data" else paste0("averaged data - ", bins, "-s bins")
+  }
 
   metadata <- attributes(.data)
-  metadata$data_status <- glue::glue("averaged data - {rolling_window}-s rolling average")
+  metadata$data_status <- status
 
-  out <- new_whippr_tibble(out, metadata)
-
-  out
-}
-
-#' @export
-perform_average.ensemble <- function(.data, type = c("bin", "rolling", "ensemble"), bins = 30, bin_method = c("ceiling", "round", "floor"), rolling_window = 30) {
-  ## first make sure data only contains numeric columns
-  data_num <- .data %>%
-    dplyr::select_if(is.numeric)
-
-  out <- data_num %>%
-    dplyr::group_by_at(1) %>%
-    dplyr::summarise_all(mean, na.rm = TRUE)
-
-  metadata <- attributes(.data)
-  metadata$data_status <- "ensemble-averaged data"
-
-  out <- new_whippr_tibble(out, metadata)
-
-  out
+  new_whippr_tibble(tibble::as_tibble(out, .name_repair = "minimal"), metadata)
 }

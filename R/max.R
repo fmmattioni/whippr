@@ -15,10 +15,11 @@
 #' @param average_length The length, in seconds, of the average to be used. For example, if `average_method = bin`, and `average_length = 30`, it will perform a 30-s bin-average.
 #' Only full bins are used: a shorter bin at the start or at the end of the test is left out.
 #' @param detect_outliers A boolean indicating whether to detect outliers. Default to `TRUE`.
+#' @param cleaning_sd Half the width of the band that finds the outliers, in standard deviations. Default to `3`. See `?detect_outliers`.
 #' @param mrt A boolean indicating whether to calculate the mean response time. To be implemented soon <-  currently ignored.
 #' @param plot A boolean indicating whether to produce a plot with the summary results. Default to `TRUE`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
-#' @param ... Additional arguments passed onto `incremental_normalize()`, `detect_outliers()` if `detect_outliers = TRUE`, and  `incremental_mrt()` if `mrt = TRUE`.
+#' @param ... Additional arguments passed onto `incremental_normalize()`.
 #'
 #' @return a [tibble][tibble::tibble-package] containing one row and the following columns:
 #' \item{VO2max_absolute}{The absolute VO2max.}
@@ -58,8 +59,6 @@
 #'  .data = ramp_normalized,
 #'  test_type = "incremental",
 #'  vo2_column = "VO2",
-#'  cleaning_level = 0.95,
-#'  method_incremental = "linear",
 #'  verbose = TRUE
 #' )
 #'
@@ -84,6 +83,7 @@ vo2_max <- function(
   heart_rate_column = NULL,
   rer_column = NULL,
   detect_outliers = TRUE,
+  cleaning_sd = 3,
   average_method = c("bin", "rolling"),
   average_length = 30,
   mrt,
@@ -107,12 +107,13 @@ vo2_max <- function(
   ## detect outliers
   if(detect_outliers) {
 
-    data_normalized <- data_normalized %>%
-      detect_outliers(
-        .data = .,
-        verbose = verbose,
-        ...
-      )
+    data_normalized <- detect_outliers(
+      .data = data_normalized,
+      test_type = "incremental",
+      vo2_column = vo2_column,
+      cleaning_sd = cleaning_sd,
+      verbose = verbose
+    )
   }
 
   ## perform VO2max
@@ -174,8 +175,6 @@ vo2_max <- function(
 #'  .data = ramp_normalized,
 #'  test_type = "incremental",
 #'  vo2_column = "VO2",
-#'  cleaning_level = 0.95,
-#'  method_incremental = "linear",
 #'  verbose = TRUE
 #' )
 #'
@@ -243,7 +242,7 @@ perform_max <- function(
     if(verbose)
       cli::cli_alert_success("Filtering out outliers...")
 
-    data_normalized_filtered <- dplyr::filter(data_normalized, outlier == "no")
+    data_normalized_filtered <- data_normalized[!data_normalized$outlier, ]
   }
 
   if(verbose) {

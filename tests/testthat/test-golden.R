@@ -68,10 +68,9 @@ test_that("VO2 kinetics analysis gives the same numbers", {
     .data = kin,
     intensity_domain = "moderate",
     vo2_column = "VO2",
-    protocol_n_transitions = 3,
+    protocol_onsets = c(360, 1080, 1800),
     protocol_baseline_length = 360,
     protocol_transition_length = 360,
-    cleaning_level = 0.95,
     cleaning_baseline_fit = c("linear", "exponential", "exponential"),
     fit_level = 0.95,
     fit_bin_average = 5,
@@ -82,23 +81,23 @@ test_that("VO2 kinetics analysis gives the same numbers", {
   )
 
   outliers <- res$data_outliers[[1]]
-  expect_equal(nrow(outliers), 757L)
+  expect_equal(nrow(outliers), 754L)
   expect_equal(
     as.vector(table(outliers$transition, outliers$outlier)),
-    c(225L, 253L, 237L, 14L, 15L, 13L)
+    c(236L, 265L, 247L, 2L, 2L, 2L)
   )
 
   processed <- res$data_processed[[1]]
-  expect_equal(dim(processed), c(145L, 115L))
-  expect_equal(range(processed$t), c(-360, 358))
-  expect_equal(mean(processed$VO2), 2067.534362)
+  expect_equal(dim(processed), c(144L, 115L))
+  expect_equal(range(processed$t), c(-357, 358))
+  expect_equal(mean(processed$VO2), 2052.926374)
 
   # looser tolerance: nonlinear fits differ in the last digits across platforms
   fit <- res$model_summary[[1]]
   expect_equal(fit$term, c("baseline", "Amp", "TD", "tau"))
-  expect_equal(fit$estimate, c(1027.8801, 2055.9915, 12.6514, 20.6483), tolerance = 1e-4)
-  expect_equal(fit$conf.low, c(997.2015, 2034.8197, 10.2043, 18.0242), tolerance = 1e-4)
-  expect_equal(fit$conf.high, c(1058.5587, 2077.1634, 15.0986, 23.2724), tolerance = 1e-4)
+  expect_equal(fit$estimate, c(1028.7878, 2046.9001, 13.2800, 20.0606), tolerance = 1e-4)
+  expect_equal(fit$conf.low, c(989.4639, 2021.3469, 10.4446, 16.9750), tolerance = 1e-4)
+  expect_equal(fit$conf.high, c(1068.1118, 2072.4532, 16.1155, 23.1462), tolerance = 1e-4)
 })
 
 test_that("outliers are detected when the time column is not called t", {
@@ -110,16 +109,15 @@ test_that("outliers are detected when the time column is not called t", {
     renamed,
     test_type = "kinetics",
     vo2_column = "VO2",
-    cleaning_level = 0.95,
     cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-    protocol_n_transitions = 3,
+    protocol_onsets = c(360, 1080, 1800),
     protocol_baseline_length = 360,
     protocol_transition_length = 360,
     verbose = FALSE
   )
   expect_equal(
     as.vector(table(outliers$transition, outliers$outlier)),
-    c(225L, 253L, 237L, 14L, 15L, 13L)
+    c(236L, 265L, 247L, 2L, 2L, 2L)
   )
 })
 

@@ -11,6 +11,7 @@ vo2_max(
   heart_rate_column = NULL,
   rer_column = NULL,
   detect_outliers = TRUE,
+  cleaning_sd = 3,
   average_method = c("bin", "rolling"),
   average_length = 30,
   mrt,
@@ -32,6 +33,8 @@ vo2_max(
 
 \item{detect_outliers}{A boolean indicating whether to detect outliers. Default to \code{TRUE}.}
 
+\item{cleaning_sd}{Half the width of the band that finds the outliers, in standard deviations. Default to \code{3}. See \code{?detect_outliers}.}
+
 \item{average_method}{The average method to be used for VO2max calculation. One of \code{bin} or \code{rolling}.}
 
 \item{average_length}{The length, in seconds, of the average to be used. For example, if \code{average_method = bin}, and \code{average_length = 30}, it will perform a 30-s bin-average.
@@ -43,7 +46,7 @@ Only full bins are used: a shorter bin at the start or at the end of the test is
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 
-\item{...}{Additional arguments passed onto \code{incremental_normalize()}, \code{detect_outliers()} if \code{detect_outliers = TRUE}, and  \code{incremental_mrt()} if \code{mrt = TRUE}.}
+\item{...}{Additional arguments passed onto \code{incremental_normalize()}.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} containing one row and the following columns:
@@ -89,8 +92,6 @@ data_ramp_outliers <- detect_outliers(
  .data = ramp_normalized,
  test_type = "incremental",
  vo2_column = "VO2",
- cleaning_level = 0.95,
- method_incremental = "linear",
  verbose = TRUE
 )
 

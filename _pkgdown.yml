@@ -75,10 +75,8 @@ reference:
     Tools for performing VO2 kinetics analysis
   contents:
   - vo2_kinetics
-  - starts_with("normalize")
   - detect_outliers
   - plot_outliers
-  - starts_with("predict")
   - process_data
   - perform_kinetics
   - get_residuals

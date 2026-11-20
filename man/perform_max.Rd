@@ -67,8 +67,6 @@ data_ramp_outliers <- detect_outliers(
  .data = ramp_normalized,
  test_type = "incremental",
  vo2_column = "VO2",
- cleaning_level = 0.95,
- method_incremental = "linear",
  verbose = TRUE
 )
 

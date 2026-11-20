@@ -9,31 +9,12 @@ new_whippr_tibble <- function(.data, metadata) {
   if(!is.data.frame(.data))
     stop("You can only pass a data frame to this function.", call. = FALSE)
 
-  whippr_tibble <- tibble::new_tibble(
-    x = .data,
-    nrow = nrow(.data),
-    class = "whippr",
-    read_data = metadata$read_data,
-    metadata = metadata$metadata,
-    units = metadata$units,
-    events = metadata$events,
-    read_report = metadata$read_report,
-    data_status = metadata$data_status,
-    time_column = metadata$time_column,
-    vo2_column = metadata$vo2_column,
-    test_type = metadata$test_type,
-    processed_data = metadata$processed_data,
-    incremental = metadata$incremental,
-    normalized = metadata$normalized,
-    incremental_type = metadata$incremental_type,
-    has_baseline = metadata$has_baseline,
-    baseline_length = metadata$baseline_length,
-    baseline_intensity = metadata$baseline_intensity,
-    ramp_increase = metadata$ramp_increase,
-    step_start = metadata$step_start,
-    step_increase = metadata$step_increase,
-    step_length = metadata$step_length,
-    outliers_detected = metadata$outliers_detected
+  ## everything that is known about the data travels with it,
+  ## except what a data frame already keeps by itself
+  metadata <- metadata[setdiff(names(metadata), c("names", "row.names", "class"))]
+  whippr_tibble <- do.call(
+    tibble::new_tibble,
+    c(list(x = .data, nrow = nrow(.data), class = "whippr"), metadata)
   )
 
   tibble::validate_tibble(whippr_tibble)

@@ -1,5 +1,14 @@
 # whippr (development version)
 
+* `detect_outliers()` and `vo2_kinetics()` describe a kinetics protocol by the onset time of each transition (`protocol_onsets`). `protocol_n_transitions` is gone.
+* `detect_outliers()` flags the breaths more than three standard deviations from the response (`cleaning_sd = 3`). `cleaning_level` is gone.
+* `detect_outliers()` has two ways of drawing the band, chosen with `cleaning_method`: `"model"` for kinetics tests and `"local"`, which needs no model, for any test. `method_incremental` is gone.
+* `detect_outliers()` does not flag breaths in the first 20 seconds after an onset when it uses the model band (`cleaning_keep_early`).
+* `detect_outliers()` returns the `outlier` column as `TRUE` or `FALSE`.
+* `detect_outliers()`, `interpolate()` and `perform_average()` find the time column by its name, wherever it is in the data.
+* `interpolate()` gives the data at whole seconds and leaves out empty columns.
+* `process_data()` no longer needs `protocol_baseline_length`.
+* `normalize_first_breath()`, `normalize_time()`, `normalize_transitions()`, `predict_bands()`, `predict_bands_baseline()` and `predict_bands_transition()` are gone.
 * `read_data()` reads the file of any metabolic cart: the data table is found from the contents of the file. The `metabolic_cart` argument is gone (#16).
 * `read_data()` reads text files (comma, semicolon, tab) as well as Excel files, whatever the file extension.
 * `read_data()` keeps the participant, environment and test information of the file in the `metadata` attribute, the units of the columns in `units`, the events of the test in `events`, and a summary of how the file was read in `read_report`.

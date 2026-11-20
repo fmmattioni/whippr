@@ -8,52 +8,100 @@ detect_outliers(
   .data,
   test_type = c("incremental", "kinetics"),
   vo2_column = "VO2",
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
-  protocol_n_transitions,
+  cleaning_method = NULL,
+  cleaning_sd = 3,
+  cleaning_baseline_fit = "linear",
+  cleaning_keep_early = 20,
+  protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
-  method_incremental = c("linear", "anomaly"),
-  verbose = TRUE,
-  ...
+  verbose = TRUE
 )
 }
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()} for a \strong{kinetics} test, or
-the data retrieved from \code{incremental_normalize()} for a \strong{incremental} test.}
+the data retrieved from \code{incremental_normalize()} for an \strong{incremental} test.}
 
 \item{test_type}{The test to be analyzed. Either 'incremental' or 'kinetics'.}
 
 \item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to \code{VO2}.}
 
-\item{cleaning_level}{A numeric scalar between 0 and 1 giving the confidence level for the intervals to be calculated. Default to \code{0.95}.}
+\item{cleaning_method}{How the band is drawn. \code{"model"} fits the response
+(kinetics tests only) and \code{"local"} uses the breaths around each breath.
+Default (\code{NULL}) is \code{"model"} for a kinetics test and \code{"local"} for an
+incremental test. See \code{Details}.}
 
-\item{cleaning_baseline_fit}{For \strong{kinetics} test only. A vector of the same length as the number in \code{protocol_n_transitions}, indicating what kind of fit to perform for each baseline. Vector accepts characters either 'linear' or 'exponential'.}
+\item{cleaning_sd}{Half the width of the band, in standard deviations.
+Default to \code{3}.}
 
-\item{protocol_n_transitions}{For \strong{kinetics} test only. Number of transitions performed.}
+\item{cleaning_baseline_fit}{For \strong{kinetics} tests with
+\code{cleaning_method = "model"} only. How each baseline is fitted: \code{"linear"}
+(a flat line) or \code{"exponential"} (for a baseline that is the recovery of
+the transition before it). Either one value for all the transitions, or
+one value per transition.}
 
-\item{protocol_baseline_length}{For \strong{kinetics} test only. The length of the baseline (in seconds).}
+\item{cleaning_keep_early}{For \strong{kinetics} tests with
+\code{cleaning_method = "model"} only. For how many seconds after each onset no
+breath is flagged. Default to \code{20}. See \code{Details}.}
 
-\item{protocol_transition_length}{For \strong{kinetics} test only. The length of the transition (in seconds).}
+\item{protocol_onsets}{For \strong{kinetics} test only. The time, in seconds, at
+which each transition started. For example, \code{c(360, 1080, 1800)} for
+three transitions that started 6, 18 and 30 minutes into the file.}
 
-\item{method_incremental}{The method to be used in detecting outliers from the
-incremental test. Either 'linear' or 'anomaly'. See \code{Details}.}
+\item{protocol_baseline_length}{For \strong{kinetics} test only. How many seconds
+before each onset are used as baseline.}
+
+\item{protocol_transition_length}{For \strong{kinetics} test only. How many
+seconds after each onset are used as transition.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
-
-\item{...}{Additional arguments. Currently ignored.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble}
+a \link[tibble:tibble-package]{tibble} with the data and, for each
+breath, the time (\code{x}) and VO2 (\code{y}) used, the value of the response
+(\code{.fitted}), the residual (\code{.resid}), the band (\code{lwr_pred}, \code{upr_pred})
+and whether the breath is an \code{outlier}.
 }
 \description{
-It detects outliers based on prediction bands for the given level of confidence provided.
+It finds the breaths that do not belong to the response, such as those from
+a swallow, a cough or a sigh. A band is drawn around the response, and the
+breaths outside the band are flagged as outliers.
 }
 \details{
-TODO
+Breath-by-breath data scatter around the underlying response, and that
+scatter is close to a Gaussian distribution (Lamarra et al., 1987). A breath
+more than three standard deviations away is therefore not expected by
+chance: about 3 breaths in 1000 are. Lamarra et al. (1987) deleted the
+breaths more than three standard deviations from the mean, and Benson et
+al. (2017) those outside the 99.7\% band of the fitted response, which is
+the same three standard deviations.
+
+Two ways of drawing the band are available:
+\itemize{
+\item \code{"model"}: each transition is fitted (a flat or exponential baseline, and
+a mono-exponential transition) and the band is the prediction band of the
+fit, as in Keir et al. (2014) and Benson et al. (2017). This is the
+default for kinetics tests. A mono-exponential does not describe the first
+seconds of a transition (phase I), so a breath there can be far from the
+fit without being wrong: Keir et al. (2014) took care not to delete data
+early in the transition. No breath is therefore flagged in the first
+\code{cleaning_keep_early} seconds after each onset. Keir et al. (2014) give no
+duration: the 20 seconds are the usual length of phase I, and a choice of
+this package.
+\item \code{"local"}: for each breath, a line is fitted to the 30 breaths around it,
+and the band is that line plus or minus \code{cleaning_sd} standard deviations
+of those breaths around their line. It needs no model of the response, so
+it suits incremental tests and transitions that a mono-exponential does
+not describe. The published descriptions of this approach ("the local
+mean") do not say how many breaths to use: the 30 breaths are a choice of
+this package, made because shorter windows flag many good breaths.
+}
+
+For a kinetics test, the time column of the result is counted from the
+onset of each transition (the baseline has negative times), and the breaths
+outside the transitions are left out.
 }
 \examples{
-\dontrun{
 ## get file path from example data
 path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
@@ -65,12 +113,11 @@ data_outliers <- detect_outliers(
   .data = df,
   test_type = "kinetics",
   vo2_column = "VO2",
-  cleaning_level = 0.95,
   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-  protocol_n_transitions = 3,
+  protocol_onsets = c(360, 1080, 1800),
   protocol_baseline_length = 360,
   protocol_transition_length = 360,
-  verbose = TRUE
+  verbose = FALSE
  )
 
 ## get file path from example data
@@ -80,25 +127,28 @@ path_example_ramp <- system.file("ramp_cosmed.xlsx", package = "whippr")
 df_ramp <- read_data(path = path_example_ramp)
 
 ## normalize incremental test data
-ramp_normalized <- df_ramp \%>\%
- incremental_normalize(
-   .data = .,
-   incremental_type = "ramp",
-   has_baseline = TRUE,
-   baseline_length = 240,
-   work_rate_magic = TRUE,
-   baseline_intensity = 20,
-   ramp_increase = 25
- )
+ramp_normalized <- incremental_normalize(
+  .data = df_ramp,
+  incremental_type = "ramp",
+  has_baseline = TRUE,
+  baseline_length = 240,
+  work_rate_magic = TRUE,
+  baseline_intensity = 20,
+  ramp_increase = 25
+)
 
 ## detect ramp outliers
 data_ramp_outliers <- detect_outliers(
   .data = ramp_normalized,
   test_type = "incremental",
   vo2_column = "VO2",
-  cleaning_level = 0.95,
-  method_incremental = "linear",
-  verbose = TRUE
+  verbose = FALSE
  )
 }
+\references{
+Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+
+Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+
+Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
 }

@@ -55,13 +55,13 @@ path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 df <- read_data(path = path_example)
 
 ## interpolate and perform 30-s bin-average
-df \%>\%
- interpolate() \%>\%
+df |>
+ interpolate() |>
  perform_average(type = "bin", bins = 30)
 
 ## interpolate and perform 30-s rolling-average
-df \%>\%
- interpolate() \%>\%
+df |>
+ interpolate() |>
  perform_average(type = "rolling", rolling_window = 30)
 }
 }

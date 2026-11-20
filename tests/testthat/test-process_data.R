@@ -8,9 +8,8 @@ test_that("process data works", {
     .data = df,
     test_type = "kinetics",
     vo2_column = "VO2",
-    cleaning_level = 0.95,
     cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-    protocol_n_transitions = 3,
+    protocol_onsets = c(360, 1080, 1800),
     protocol_baseline_length = 360,
     protocol_transition_length = 360,
     verbose = FALSE
@@ -19,7 +18,6 @@ test_that("process data works", {
   ## process data
   data_processed <- process_data(
     .data_outliers = data_outliers,
-    protocol_baseline_length = 360,
     fit_bin_average = 5
   )
 

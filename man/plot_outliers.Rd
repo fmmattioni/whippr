@@ -10,7 +10,7 @@ plot_outliers(.data)
 \item{.data}{The data retrieved from \code{detect_outliers()}.}
 }
 \value{
-a patchwork object
+a patchwork object for a kinetics test, a ggplot object for an incremental test
 }
 \description{
 Plot outliers

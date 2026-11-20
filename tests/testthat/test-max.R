@@ -14,15 +14,13 @@ ramp_outliers <- detect_outliers(
   ramp_normalized,
   test_type = "incremental",
   vo2_column = "VO2",
-  cleaning_level = 0.95,
-  method_incremental = "linear",
   verbose = FALSE
 )
 
 test_that("outliers of the ramp are detected the same", {
   expect_equal(
     as.vector(table(ramp_outliers$protocol_phase, ramp_outliers$outlier)),
-    c(53L, 320L, 2L, 15L)
+    c(54L, 327L, 1L, 8L)
   )
 })
 
@@ -61,10 +59,7 @@ test_that("vo2_max wraps the same steps", {
       baseline_length = 240,
       work_rate_magic = TRUE,
       baseline_intensity = 20,
-      ramp_increase = 25,
-      test_type = "incremental",
-      cleaning_level = 0.95,
-      method_incremental = "linear"
+      ramp_increase = 25
     )
   )
 
@@ -90,7 +85,7 @@ test_that("perform_max works without outlier detection", {
 
 test_that("perform_max uses the chosen average method", {
   rolling <- perform_max(ramp_outliers, average_method = "rolling", plot = FALSE, verbose = FALSE)
-  expect_equal(rolling$VO2max_absolute, 3530.756284)
+  expect_equal(rolling$VO2max_absolute, 3541.43528)
 })
 
 test_that("HRmax ignores missing heart rate", {

@@ -1,0 +1,94 @@
+#' Bands around the response of one transition, from a model
+#'
+#' The baseline and the transition are fitted on their own, and each breath
+#' gets the value the model gives and the band around it. A breath outside the
+#' band is an outlier.
+#'
+#' @param time Time in seconds, with the onset of the transition at zero.
+#' @param vo2 The oxygen uptake of each breath.
+#' @param sd Half the width of the band, in standard deviations.
+#' @param baseline_fit How the baseline is fitted: `"linear"` (a flat line) or
+#'   `"exponential"` (for a baseline that is the recovery of the transition
+#'   before it).
+#'
+#' @return a data frame with the columns `.fitted`, `lwr_pred` and `upr_pred`
+#' @keywords internal
+model_bands <- function(time, vo2, sd, baseline_fit) {
+  is_baseline <- time <= 0
+  baseline <- phase_bands(time[is_baseline], vo2[is_baseline], sd, baseline_fit)
+
+  ## the transition starts from the level reached at the end of the baseline
+  start_level <- mean(utils::tail(baseline$.fitted, 10))
+  transition <- phase_bands(time[!is_baseline], vo2[!is_baseline], sd, "exponential", start_level)
+
+  bands <- rbind(baseline, transition)
+  bands[order(c(which(is_baseline), which(!is_baseline))), ]
+}
+
+phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 3))) {
+  if (fit == "linear") {
+    fitted <- rep(mean(vo2), length(vo2))
+    n <- length(vo2)
+    ## the band for a new breath around a mean
+    half_width <- stats::qt(stats::pnorm(sd), n - 1) * stats::sd(vo2) * sqrt(1 + 1 / n)
+    return(data.frame(.fitted = fitted, lwr_pred = fitted - half_width, upr_pred = fitted + half_width))
+  }
+
+  ## time from the start of the phase, so that the same start values suit baseline and transition
+  data <- data.frame(t = time - min(time), vo2 = vo2)
+  rises <- start_level < mean(utils::tail(vo2, 10))
+  start <- list(Amp = if (rises) max(vo2) - start_level else min(vo2) - start_level, TD = 10, tau = 30)
+
+  model <- tryCatch(
+    minpack.lm::nlsLM(vo2 ~ start_level + Amp * (1 - exp(-(t - TD) / tau)), data = data, start = start),
+    error = function(e) {
+      stop(
+        "The exponential model could not be fitted to one of the phases (", conditionMessage(e), "). ",
+        "Use `cleaning_method = \"local\"`, which needs no model.",
+        call. = FALSE
+      )
+    }
+  )
+
+  ## the variance of the fitted value comes from the gradient of the model at each breath
+  gradient <- model$m$gradient()
+  fit_variance <- rowSums((gradient %*% stats::vcov(model)) * gradient)
+  half_width <- stats::qt(stats::pnorm(sd), stats::df.residual(model)) * sqrt(fit_variance + stats::sigma(model)^2)
+  fitted <- as.vector(stats::fitted(model))
+
+  data.frame(.fitted = fitted, lwr_pred = fitted - half_width, upr_pred = fitted + half_width)
+}
+
+#' Bands around a response, from the breaths around each breath
+#'
+#' For each breath, a line is fitted to the breaths around it (the breath
+#' itself is left out). The band is that line plus or minus `sd` standard
+#' deviations of those breaths around their line. No model of the response is
+#' needed, so it suits any test.
+#'
+#' @param time Time in seconds.
+#' @param vo2 The oxygen uptake of each breath.
+#' @param sd Half the width of the band, in standard deviations.
+#' @param window How many breaths make the neighbourhood of a breath (the
+#'   breath itself counted).
+#'
+#' @return a data frame with the columns `.fitted`, `lwr_pred` and `upr_pred`
+#' @keywords internal
+local_bands <- function(time, vo2, sd, window = 31) {
+  n <- length(vo2)
+  half <- (window - 1) %/% 2
+  fitted <- half_width <- rep(NA_real_, n)
+
+  for (i in seq_len(n)) {
+    around <- setdiff(max(1, i - half):min(n, i + half), i)
+    around <- around[!is.na(vo2[around])]
+    ## a line needs a few breaths to be worth anything
+    if (length(around) < 5) next
+
+    line <- stats::lm.fit(cbind(1, time[around]), vo2[around])
+    fitted[i] <- sum(line$coefficients * c(1, time[i]))
+    half_width[i] <- sd * sqrt(sum(line$residuals^2) / (length(around) - 2))
+  }
+
+  data.frame(.fitted = fitted, lwr_pred = fitted - half_width, upr_pred = fitted + half_width)
+}
