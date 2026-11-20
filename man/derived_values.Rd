@@ -6,9 +6,11 @@
 \usage{
 derived_values(
   fit,
+  amplitude,
   time,
   vo2,
   intensity_domain,
+  transient = "on",
   work_rates = NULL,
   vo2_max = NULL
 )
@@ -16,9 +18,13 @@ derived_values(
 \arguments{
 \item{fit}{The result of \code{fit_summary()}, with the baseline.}
 
+\item{amplitude}{The rise above baseline that phase II is heading to.}
+
 \item{time, vo2}{The transition that was analysed.}
 
 \item{intensity_domain}{The intensity domain of the transition.}
+
+\item{transient}{\code{"on"} for the onset of exercise, \code{"off"} for the recovery.}
 
 \item{work_rates}{The work rate of the baseline and of the transition, or \code{NULL}.}
 

@@ -79,6 +79,7 @@ reference:
   - plot_outliers
   - process_data
   - perform_kinetics
+  - transitions_needed
   - get_residuals
   - model_diagnostics
 - title: VO2 max analysis

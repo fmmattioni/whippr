@@ -11,6 +11,7 @@ vo2_kinetics(
   protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
+  protocol_transient = c("on", "off"),
   protocol_work_rates = NULL,
   cleaning_method = NULL,
   cleaning_sd = 3,
@@ -19,7 +20,8 @@ vo2_kinetics(
   fit_level = 0.95,
   fit_data = c("bins", "breaths"),
   fit_bin_average = 5,
-  fit_model = c("mono", "bi"),
+  fit_model = c("mono", "bi", "tri"),
+  fit_time_delay = TRUE,
   fit_phase_1_length = 20,
   fit_baseline_length = 120,
   fit_transition_length = NULL,
@@ -40,6 +42,10 @@ for three transitions that started 6, 18 and 30 minutes into the file.}
 \item{protocol_baseline_length}{How many seconds before each onset are used as baseline.}
 
 \item{protocol_transition_length}{How many seconds after each onset are used as transition.}
+
+\item{protocol_transient}{\code{"on"} (the default) for the onset of exercise, or \code{"off"} for the recovery. With \code{"off"},
+\code{protocol_onsets} are the times at which exercise stopped, the baseline is the end of exercise, and the
+transition is the recovery. See \code{Recovery} below.}
 
 \item{protocol_work_rates}{The work rate of the baseline and of the transition, in watts, for example \code{c(20, 150)}.
 Default (\code{NULL}) leaves out the gain.}
@@ -62,7 +68,10 @@ or \code{"breaths"} for the breaths of all the transitions together. See \verb{C
 
 \item{fit_bin_average}{The length of the bins, in seconds, for \code{fit_data = "bins"}. Default to \code{5}.}
 
-\item{fit_model}{The model of the transition: \code{"mono"} (the default) or \code{"bi"}. See \verb{VO2 kinetics} below.}
+\item{fit_model}{The model of the transition: \code{"mono"} (the default), \code{"bi"} or \code{"tri"}. See \verb{VO2 kinetics} below.}
+
+\item{fit_time_delay}{Whether the model has a time delay. Default to \code{TRUE}. With \code{FALSE} a mono-exponential
+without delay is fitted from the onset. See \verb{Other signals} below.}
 
 \item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to \code{20}.}
 
@@ -163,8 +172,26 @@ at \code{plot_window}, and give \code{fit_transition_length} in seconds if you r
 
 With \code{fit_model = "bi"} a second exponential with its own time delay is fitted for the slow component, over
 the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
-its value at the end of exercise.
+its value at the end of exercise. With \code{fit_model = "tri"} phase I is not left out: it is fitted with an
+exponential of its own, which starts at the onset and stops where phase II starts (Barstow et al., 1996). The
+rise that phase II is heading to is then the rise of phase I plus the amplitude of phase II.
 }
+}
+
+\section{Recovery}{
+With \code{protocol_transient = "off"} the recovery from exercise is analysed in the same way: VO2 falls from the
+level at the end of exercise (the baseline) with a time delay and a time constant. The first 20 seconds are
+left out, as at the onset (Ozyener et al., 2001). The whole recovery is fitted unless \code{fit_transition_length}
+is given. Ozyener et al. (2001) found one exponential to describe the recovery from moderate and heavy
+exercise, and two exponentials that start together (\code{fit_model = "bi"}) to be needed after very heavy and
+severe exercise.
+}
+
+\section{Other signals}{
+The same analysis applies to any signal that is measured over the transitions: give its column in
+\code{vo2_column}. For heart rate, Gravelle et al. (2012) fitted a mono-exponential without time delay from the
+onset (\code{fit_time_delay = FALSE}). The time constant of that model fitted to VO2 is the mean response time of
+Whipp et al. (1982), provided that the data fitted reach the steady state.
 }
 
 \section{Confidence intervals}{
@@ -198,6 +225,8 @@ results_kinetics$model_summary[[1]]
 results_kinetics$model_derived[[1]]
 }
 \references{
+Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650. \doi{10.1152/jappl.1996.81.4.1642}
+
 Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
 
 Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
@@ -206,9 +235,13 @@ Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. 
 
 Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
 
+Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475. \doi{10.1152/japplphysiol.00884.2011}
+
 Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
 
 Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606. \doi{10.1152/japplphysiol.01092.2010}
+
+Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902. \doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
 
 Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
 

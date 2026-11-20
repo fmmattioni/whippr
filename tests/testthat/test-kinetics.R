@@ -156,3 +156,119 @@ test_that("the parts of the fitting engine do what they say", {
   expect_equal(phase2_end(bent), 150, tolerance = 0.1)
   expect_true(is.na(phase2_end(flat[1:6, ])))
 })
+
+test_that("phase I can be part of the model", {
+  # phase I rises by 400 (time constant 8 s) until phase II starts at 20 s
+  time <- seq(2.5, 480, 5)
+  response <- 1000 + 400 * (1 - exp(-pmin(time, 20) / 8)) +
+    ifelse(time > 20, 1100 * (1 - exp(-(time - 20) / 30)), 0) +
+    ifelse(time > 120, 500 * (1 - exp(-(time - 120) / 200)), 0)
+  model <- fit_exponential(time, response, baseline = 1000, model = "tri")
+  expect_equal(unname(stats::coef(model)), c(400, 8, 1100, 20, 30, 500, 120, 200), tolerance = 0.01)
+
+  result <- analyse_heavy(fit_model = "tri", protocol_work_rates = c(20, 200))
+  fit <- estimates(result)
+  values <- derived(result)
+  expect_named(fit, c("baseline", "Amp_p1", "tau_p1", "Amp", "TD", "tau", "Amp_sc", "TD_sc", "tau_sc"))
+  # nothing is left out of the fit
+  expect_lt(min(result$data_fitted[[1]]$t[result$data_fitted[[1]]$t > 0]), 5)
+  # the rise that phase II is heading to includes the rise of phase I
+  expect_equal(values[["primary_amplitude"]], fit[["Amp"]] + fit[["Amp_p1"]] * (1 - exp(-fit[["TD"]] / fit[["tau_p1"]])))
+  expect_equal(values[["gain"]], values[["primary_amplitude"]] / 180)
+  expect_equal(values[["primary_amplitude"]], 1500, tolerance = 0.06)
+})
+
+test_that("the recovery from exercise is analysed", {
+  # VO2 falls from 2000 by 1000, with a time delay of 10 s and a time constant of 35 s
+  simulate_recovery <- function(slow = 0) {
+    set.seed(1)
+    time <- cumsum(runif(900, 2, 4))
+    time <- time[time <= 1800]
+    since <- time - 600
+    fall <- ifelse(since > 10, 1000 * (1 - exp(-(since - 10) / 35)) + slow * (1 - exp(-(since - 10) / 400)), 0)
+    data <- tibble::tibble(t = time, VO2 = 2000 + slow - fall + rnorm(length(time), 0, 80))
+    new_whippr_tibble(data, list(read_data = TRUE, data_status = "raw data", time_column = "t"))
+  }
+  analyse_recovery <- function(data, ...) {
+    vo2_kinetics(data, protocol_onsets = 600, protocol_baseline_length = 240, protocol_transient = "off", verbose = FALSE, ...)
+  }
+
+  result <- analyse_recovery(simulate_recovery(), protocol_transition_length = 600, protocol_work_rates = c(20, 150))
+  fit <- estimates(result)
+  values <- derived(result)
+  expect_equal(fit[["baseline"]], 2000, tolerance = 0.02)
+  expect_equal(fit[["Amp"]], -1000, tolerance = 0.03)
+  expect_equal(fit[["tau"]], 35, tolerance = 0.15)
+  # the whole recovery is fitted, and the values that describe the onset are left out
+  expect_gt(max(result$data_fitted[[1]]$t), 590)
+  expect_named(values, c("mean_response_time", "time_to_steady_state", "recovery_vo2"))
+  expect_equal(values[["recovery_vo2"]], fit[["baseline"]] + fit[["Amp"]])
+
+  # after severe exercise a second exponential that starts with the first: 300, time constant 400 s
+  two <- analyse_recovery(simulate_recovery(slow = 300), intensity_domain = "severe", protocol_transition_length = 1200, fit_model = "bi")
+  fit <- estimates(two)
+  expect_named(fit, c("baseline", "Amp", "TD", "tau", "Amp_sc", "tau_sc"))
+  expect_equal(fit[["tau"]], 35, tolerance = 0.15)
+  expect_equal(fit[["Amp_sc"]], -300, tolerance = 0.15)
+  expect_equal(derived(two)[["recovery_vo2"]], 1000, tolerance = 0.03)
+
+  processed <- result$data_processed[[1]]
+  expect_error(perform_kinetics(processed, protocol_transient = "off", fit_model = "tri"), "onset of exercise")
+  expect_error(perform_kinetics(processed, protocol_transient = "off", fit_transition_length = "auto"), "onset of exercise")
+})
+
+test_that("a model without time delay is fitted from the onset", {
+  result <- analyse_heavy(fit_transition_length = 150, fit_time_delay = FALSE)
+  fit <- estimates(result)
+
+  expect_named(fit, c("baseline", "Amp", "tau"))
+  expect_lt(min(result$data_fitted[[1]]$t[result$data_fitted[[1]]$t > 0]), 5)
+  expect_equal(derived(result)[["mean_response_time"]], fit[["tau"]])
+
+  # when a steady state is reached, its time constant is the mean response time:
+  # about the time delay plus the time constant of the model with a delay
+  kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  analyse_moderate <- function(...) {
+    vo2_kinetics(
+      kin,
+      protocol_onsets = c(360, 1080, 1800),
+      protocol_baseline_length = 360,
+      protocol_transition_length = 360,
+      cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+      verbose = FALSE,
+      ...
+    )
+  }
+  with_delay <- estimates(analyse_moderate())
+  without_delay <- estimates(analyse_moderate(fit_time_delay = FALSE))
+  expect_equal(without_delay[["tau"]], with_delay[["TD"]] + with_delay[["tau"]], tolerance = 0.05)
+
+  processed <- result$data_processed[[1]]
+  expect_error(perform_kinetics(processed, fit_model = "bi", fit_time_delay = FALSE), "mono")
+  expect_error(perform_kinetics(processed, intensity_domain = "heavy", fit_time_delay = FALSE), "time delay in the model")
+
+  constant <- processed
+  constant$VO2 <- 1000
+  expect_error(perform_kinetics(constant), "same value throughout")
+})
+
+test_that("the number of transitions needed follows the noise and the amplitude", {
+  plan <- transitions_needed(noise_sd = 100, amplitude = 1000)
+  expect_named(plan, c("transitions", "tau_interval", "enough"))
+  expect_equal(plan$transitions, 1:10)
+  # a simulation of 4 transitions with these values needed 3.8 s
+  expect_equal(plan$tau_interval[4], 3.8, tolerance = 0.05)
+  expect_equal(plan$enough, plan$tau_interval <= 5)
+  expect_equal(min(plan$transitions[plan$enough]), 3)
+
+  # the interval follows the noise relative to the amplitude ...
+  expect_equal(transitions_needed(200, 1000)$tau_interval, 2 * plan$tau_interval)
+  expect_equal(transitions_needed(100, 500)$tau_interval, 2 * plan$tau_interval)
+  # ... and shrinks with the square root of the number of transitions
+  expect_equal(plan$tau_interval[4] / plan$tau_interval[1], sqrt(1 / 4), tolerance = 0.02)
+  # a slower response gives more data in the transient, but a wider interval in seconds
+  expect_gt(transitions_needed(100, 1000, tau = 60)$tau_interval[1], plan$tau_interval[1])
+
+  expect_error(transitions_needed(noise_sd = -1, amplitude = 1000), "positive")
+  expect_error(transitions_needed(noise_sd = 100, amplitude = c(1, 2)), "positive")
+})

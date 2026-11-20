@@ -1,5 +1,10 @@
 # whippr (development version)
 
+* New `fit_model = "tri"` also fits phase I, as a third exponential.
+* New `protocol_transient = "off"` analyses the recovery from exercise.
+* New `fit_time_delay = FALSE` fits a mono-exponential without time delay from the onset, as used for heart rate and for the mean response time.
+* New `transitions_needed()` gives the confidence interval of the time constant to expect from a number of transitions, before they are performed.
+* `perform_kinetics()` stops with a clear message when the signal does not change.
 * `vo2_kinetics()` and `perform_kinetics()` analyse transitions in the heavy and severe domains: phase II is fitted on its own and the slow component is the VO2 at the end of exercise above the level phase II is heading to.
 * `fit_transition_length = "auto"` (the default in the heavy and severe domains) finds where phase II ends. `fit_window` and `plot_window` show the fits it is based on.
 * New `fit_model = "bi"` fits a second exponential for the slow component.

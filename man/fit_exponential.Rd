@@ -4,7 +4,14 @@
 \alias{fit_exponential}
 \title{Fit an exponential model to a transition}
 \usage{
-fit_exponential(time, vo2, baseline, model = c("mono", "bi"))
+fit_exponential(
+  time,
+  vo2,
+  baseline,
+  model = c("mono", "bi", "tri"),
+  transient = c("on", "off"),
+  time_delay = TRUE
+)
 }
 \arguments{
 \item{time}{Time from the onset of the transition, in seconds.}
@@ -13,8 +20,13 @@ fit_exponential(time, vo2, baseline, model = c("mono", "bi"))
 
 \item{baseline}{The baseline oxygen uptake.}
 
-\item{model}{\code{"mono"} for one exponential, \code{"bi"} for a second, delayed
-exponential (the slow component) on top of it.}
+\item{model}{\code{"mono"} for one exponential (phase II), \code{"bi"} for a second,
+delayed exponential (the slow component) on top of it, \code{"tri"} for these
+two and an exponential for phase I before them.}
+
+\item{transient}{\code{"on"} for the onset of exercise, \code{"off"} for the recovery.}
+
+\item{time_delay}{Whether the model has a time delay.}
 }
 \value{
 a \code{nls} object

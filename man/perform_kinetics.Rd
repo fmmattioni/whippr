@@ -8,10 +8,12 @@ perform_kinetics(
   .data_processed,
   intensity_domain = c("moderate", "heavy", "severe"),
   fit_level = 0.95,
-  fit_model = c("mono", "bi"),
+  fit_model = c("mono", "bi", "tri"),
+  fit_time_delay = TRUE,
   fit_phase_1_length = 20,
   fit_baseline_length = 120,
   fit_transition_length = NULL,
+  protocol_transient = c("on", "off"),
   protocol_work_rates = NULL,
   vo2_max = NULL,
   verbose = TRUE
@@ -24,7 +26,10 @@ perform_kinetics(
 
 \item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to \code{0.95}.}
 
-\item{fit_model}{The model of the transition: \code{"mono"} (the default) or \code{"bi"}. See \verb{VO2 kinetics} below.}
+\item{fit_model}{The model of the transition: \code{"mono"} (the default), \code{"bi"} or \code{"tri"}. See \verb{VO2 kinetics} below.}
+
+\item{fit_time_delay}{Whether the model has a time delay. Default to \code{TRUE}. With \code{FALSE} a mono-exponential
+without delay is fitted from the onset. See \verb{Other signals} below.}
 
 \item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to \code{20}.}
 
@@ -33,6 +38,10 @@ perform_kinetics(
 \item{fit_transition_length}{The length of the transition to perform the final exponential fit, in seconds,
 or \code{"auto"} to find where phase II ends. Default (\code{NULL}) is \code{240} for the moderate domain and \code{"auto"} for the
 heavy and severe domains. See \verb{VO2 kinetics} below.}
+
+\item{protocol_transient}{\code{"on"} (the default) for the onset of exercise, or \code{"off"} for the recovery. With \code{"off"},
+\code{protocol_onsets} are the times at which exercise stopped, the baseline is the end of exercise, and the
+transition is the recovery. See \code{Recovery} below.}
 
 \item{protocol_work_rates}{The work rate of the baseline and of the transition, in watts, for example \code{c(20, 150)}.
 Default (\code{NULL}) leaves out the gain.}
@@ -71,6 +80,7 @@ definition.
 \item \code{o2_deficit} (moderate domain): the amplitude times the mean response time, the oxygen that was not taken
 up while VO2 lagged behind its steady state (Whipp et al., 1982). In the heavy and severe domains there is no
 steady state to compare with, so it is not given.
+\item \code{recovery_vo2} (\code{protocol_transient = "off"}): the level that VO2 is heading to in recovery.
 \item \code{gain}: the amplitude per watt of the step in work rate (with \code{protocol_work_rates}).
 \item \code{end_exercise_vo2}, \code{slow_component}, \code{slow_component_percent} (heavy and severe domains): the VO2 of the last
 30 seconds, how far it is above the level phase II is heading to, and that as a percentage of the whole

@@ -12,6 +12,9 @@
 #' for three transitions that started 6, 18 and 30 minutes into the file.
 #' @param protocol_baseline_length How many seconds before each onset are used as baseline.
 #' @param protocol_transition_length How many seconds after each onset are used as transition.
+#' @param protocol_transient `"on"` (the default) for the onset of exercise, or `"off"` for the recovery. With `"off"`,
+#' `protocol_onsets` are the times at which exercise stopped, the baseline is the end of exercise, and the
+#' transition is the recovery. See `Recovery` below.
 #' @param protocol_work_rates The work rate of the baseline and of the transition, in watts, for example `c(20, 150)`.
 #' Default (`NULL`) leaves out the gain.
 #' @param cleaning_method How the band that finds the outliers is drawn: `"model"` or `"local"`.
@@ -25,7 +28,9 @@
 #' @param fit_data The data that are fitted: `"bins"` (the default) for the ensemble average of the transitions in bins,
 #' or `"breaths"` for the breaths of all the transitions together. See `Confidence intervals` below.
 #' @param fit_bin_average The length of the bins, in seconds, for `fit_data = "bins"`. Default to `5`.
-#' @param fit_model The model of the transition: `"mono"` (the default) or `"bi"`. See `VO2 kinetics` below.
+#' @param fit_model The model of the transition: `"mono"` (the default), `"bi"` or `"tri"`. See `VO2 kinetics` below.
+#' @param fit_time_delay Whether the model has a time delay. Default to `TRUE`. With `FALSE` a mono-exponential
+#' without delay is fitted from the onset. See `Other signals` below.
 #' @param fit_phase_1_length The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to `20`.
 #' @param fit_baseline_length The length of the baseline that gives the baseline value, in seconds. Default to `120`.
 #' @param fit_transition_length The length of the transition to perform the final exponential fit, in seconds,
@@ -97,7 +102,25 @@
 #'
 #' With `fit_model = "bi"` a second exponential with its own time delay is fitted for the slow component, over
 #' the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
-#' its value at the end of exercise.
+#' its value at the end of exercise. With `fit_model = "tri"` phase I is not left out: it is fitted with an
+#' exponential of its own, which starts at the onset and stops where phase II starts (Barstow et al., 1996). The
+#' rise that phase II is heading to is then the rise of phase I plus the amplitude of phase II.
+#'
+#' @details # Recovery
+#'
+#' With `protocol_transient = "off"` the recovery from exercise is analysed in the same way: VO2 falls from the
+#' level at the end of exercise (the baseline) with a time delay and a time constant. The first 20 seconds are
+#' left out, as at the onset (Ozyener et al., 2001). The whole recovery is fitted unless `fit_transition_length`
+#' is given. Ozyener et al. (2001) found one exponential to describe the recovery from moderate and heavy
+#' exercise, and two exponentials that start together (`fit_model = "bi"`) to be needed after very heavy and
+#' severe exercise.
+#'
+#' @details # Other signals
+#'
+#' The same analysis applies to any signal that is measured over the transitions: give its column in
+#' `vo2_column`. For heart rate, Gravelle et al. (2012) fitted a mono-exponential without time delay from the
+#' onset (`fit_time_delay = FALSE`). The time constant of that model fitted to VO2 is the mean response time of
+#' Whipp et al. (1982), provided that the data fitted reach the steady state.
 #'
 #' @details # Confidence intervals
 #'
@@ -109,6 +132,8 @@
 #' about 5 seconds are within the error of the method (Benson et al., 2017).
 #'
 #' @references
+#' Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650. \doi{10.1152/jappl.1996.81.4.1642}
+#'
 #' Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
 #'
 #' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
@@ -117,9 +142,13 @@
 #'
 #' Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
 #'
+#' Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475. \doi{10.1152/japplphysiol.00884.2011}
+#'
 #' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
 #'
 #' Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606. \doi{10.1152/japplphysiol.01092.2010}
+#'
+#' Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902. \doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
 #'
 #' Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
 #'
@@ -168,6 +197,7 @@ vo2_kinetics <- function(
   protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
+  protocol_transient = c("on", "off"),
   protocol_work_rates = NULL,
   cleaning_method = NULL,
   cleaning_sd = 3,
@@ -176,7 +206,8 @@ vo2_kinetics <- function(
   fit_level = 0.95,
   fit_data = c("bins", "breaths"),
   fit_bin_average = 5,
-  fit_model = c("mono", "bi"),
+  fit_model = c("mono", "bi", "tri"),
+  fit_time_delay = TRUE,
   fit_phase_1_length = 20,
   fit_baseline_length = 120,
   fit_transition_length = NULL,
@@ -219,9 +250,11 @@ vo2_kinetics <- function(
     intensity_domain = intensity_domain,
     fit_level = fit_level,
     fit_model = fit_model,
+    fit_time_delay = fit_time_delay,
     fit_phase_1_length = fit_phase_1_length,
     fit_baseline_length = fit_baseline_length,
     fit_transition_length = fit_transition_length,
+    protocol_transient = protocol_transient,
     protocol_work_rates = protocol_work_rates,
     vo2_max = vo2_max,
     verbose = verbose
@@ -262,6 +295,7 @@ vo2_kinetics <- function(
 #' * `o2_deficit` (moderate domain): the amplitude times the mean response time, the oxygen that was not taken
 #' up while VO2 lagged behind its steady state (Whipp et al., 1982). In the heavy and severe domains there is no
 #' steady state to compare with, so it is not given.
+#' * `recovery_vo2` (`protocol_transient = "off"`): the level that VO2 is heading to in recovery.
 #' * `gain`: the amplitude per watt of the step in work rate (with `protocol_work_rates`).
 #' * `end_exercise_vo2`, `slow_component`, `slow_component_percent` (heavy and severe domains): the VO2 of the last
 #' 30 seconds, how far it is above the level phase II is heading to, and that as a percentage of the whole
@@ -289,10 +323,12 @@ perform_kinetics <- function(
   .data_processed,
   intensity_domain = c("moderate", "heavy", "severe"),
   fit_level = 0.95,
-  fit_model = c("mono", "bi"),
+  fit_model = c("mono", "bi", "tri"),
+  fit_time_delay = TRUE,
   fit_phase_1_length = 20,
   fit_baseline_length = 120,
   fit_transition_length = NULL,
+  protocol_transient = c("on", "off"),
   protocol_work_rates = NULL,
   vo2_max = NULL,
   verbose = TRUE
@@ -302,11 +338,16 @@ perform_kinetics <- function(
   }
   intensity_domain <- match.arg(intensity_domain)
   fit_model <- match.arg(fit_model)
+  protocol_transient <- match.arg(protocol_transient)
   if (any(c(fit_phase_1_length, fit_baseline_length) < 0)) {
     stop("All the `fit_*` arguments must be positive values.", call. = FALSE)
   }
   if (!is.null(protocol_work_rates) && (!is.numeric(protocol_work_rates) || length(protocol_work_rates) != 2 || diff(protocol_work_rates) <= 0)) {
     stop("`protocol_work_rates` must hold the work rate of the baseline and the higher work rate of the transition.", call. = FALSE)
+  }
+  if (protocol_transient == "off") {
+    ## the gain and the slow component describe the onset of exercise
+    protocol_work_rates <- vo2_max <- NULL
   }
 
   time_column <- attr(.data_processed, "time_column")
@@ -316,6 +357,9 @@ perform_kinetics <- function(
 
   if (min(time) >= 0) {
     stop("It looks like you forgot to normalize the time column. At this point, the time at baseline should have negative values.", call. = FALSE)
+  }
+  if (isTRUE(stats::sd(vo2, na.rm = TRUE) == 0)) {
+    stop("The `", vo2_column, "` column has the same value throughout: there is no response to fit.", call. = FALSE)
   }
 
   # baseline -----------------------------------------------------------------
@@ -335,15 +379,25 @@ perform_kinetics <- function(
 
   # where the fit ends ---------------------------------------------------------
   if (is.null(fit_transition_length)) {
-    fit_transition_length <- if (intensity_domain == "moderate") 240 else "auto"
+    fit_transition_length <- if (protocol_transient == "off") {
+      ## the whole recovery
+      max(time)
+    } else if (intensity_domain == "moderate") {
+      240
+    } else {
+      "auto"
+    }
   }
   in_transition <- time > 0
   fit_window <- NULL
 
-  if (fit_model == "bi") {
-    ## the second exponential describes the slow component, so the whole transition is fitted
+  if (fit_model != "mono") {
+    ## these models describe the slow component, so the whole transition is fitted
     fit_end <- max(time)
   } else if (identical(fit_transition_length, "auto")) {
+    if (protocol_transient == "off" || !fit_time_delay) {
+      stop("`fit_transition_length = \"auto\"` looks for the slow component at the onset of exercise, with a time delay in the model.", call. = FALSE)
+    }
     fit_window <- phase2_windows(time[in_transition], vo2[in_transition], baseline, fit_phase_1_length, fit_level)
     fit_end <- phase2_end(fit_window)
     if (is.na(fit_end)) {
@@ -359,9 +413,12 @@ perform_kinetics <- function(
   }
 
   # fit ------------------------------------------------------------------------
-  in_fit <- time >= fit_phase_1_length & time <= fit_end
-  model <- fit_exponential(time[in_fit], vo2[in_fit], baseline, fit_model)
+  ## phase I is left out, unless the model describes it or has no time delay
+  from_onset <- fit_model == "tri" || !fit_time_delay
+  in_fit <- time <= fit_end & if (from_onset) time > 0 else time >= fit_phase_1_length
+  model <- fit_exponential(time[in_fit], vo2[in_fit], baseline, fit_model, protocol_transient, fit_time_delay)
   model_summary <- rbind(baseline_summary, fit_summary(model, fit_level))
+  estimate <- stats::setNames(model_summary$estimate, model_summary$term)
 
   shown <- in_baseline | in_fit
   data_fitted <- data.frame(
@@ -373,12 +430,26 @@ perform_kinetics <- function(
   data_fitted$.resid <- data_fitted$vo2 - data_fitted$.fitted
   names(data_fitted)[1:2] <- c(time_column, vo2_column)
 
-  model_derived <- derived_values(model_summary, time[in_transition], vo2[in_transition], intensity_domain, protocol_work_rates, vo2_max)
-  if (fit_model == "bi") {
+  ## the rise that phase II is heading to; with phase I in the model, phase I is part of it
+  amplitude <- estimate[["Amp"]]
+  if (fit_model == "tri") {
+    amplitude <- amplitude + estimate[["Amp_p1"]] * (1 - exp(-estimate[["TD"]] / estimate[["tau_p1"]]))
+  }
+  if (fit_model == "bi" && protocol_transient == "off") {
+    ## in recovery both exponentials lead to the final level
+    amplitude <- amplitude + estimate[["Amp_sc"]]
+  }
+  model_derived <- derived_values(
+    model_summary, amplitude, time[in_transition], vo2[in_transition],
+    intensity_domain, protocol_transient, protocol_work_rates, vo2_max
+  )
+  if (fit_model != "mono" && protocol_transient == "on") {
     ## the slow component of the model, at the end of exercise
-    estimate <- stats::setNames(model_summary$estimate, model_summary$term)
     slow_component <- estimate[["Amp_sc"]] * (1 - exp(-(max(time) - estimate[["TD_sc"]]) / estimate[["tau_sc"]]))
-    model_derived <- rbind(model_derived, data.frame(value = "slow_component_model", estimate = slow_component, unit = "VO2 unit"))
+    model_derived <- rbind(
+      model_derived,
+      data.frame(value = c("primary_amplitude", "slow_component_model"), estimate = c(amplitude, slow_component), unit = "VO2 unit")
+    )
   }
 
   model_residuals <- get_residuals(model)
