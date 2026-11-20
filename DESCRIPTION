@@ -21,16 +21,13 @@ Imports:
     stringr (>= 1.4.0),
     magrittr,
     tibble,
-    purrr,
     tidyr (>= 1.1.1),
-    broom (>= 0.7.0),
     cli,
     ggplot2 (>= 3.4.0),
     glue,
     minpack.lm,
     patchwork (>= 1.0.1),
     rlang,
-    nlstools,
     pillar
 Suggests:
     knitr,

@@ -13,9 +13,8 @@ work_rate_ramp <- function(
   baseline_intensity,
   ramp_increase
 ) {
-  model <- lm(work_rate ~ time, data = data.frame(work_rate = c(baseline_intensity, baseline_intensity + ramp_increase), time = c(0, 60)))
-
-  slope <- model$coefficients[2]
+  ## watts per second
+  slope <- ramp_increase / 60
 
   ## get time column name
   time_column <- colnames(.data)[1]

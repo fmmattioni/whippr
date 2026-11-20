@@ -7,7 +7,7 @@
 model_diagnostics(.residuals_tbl)
 }
 \arguments{
-\item{.residuals_tbl}{The data retrived from \code{get_residuals()}.}
+\item{.residuals_tbl}{The data retrieved from \code{get_residuals()}.}
 }
 \value{
 a patchwork object

@@ -8,11 +8,13 @@ perform_kinetics(
   .data_processed,
   intensity_domain = c("moderate", "heavy", "severe"),
   fit_level = 0.95,
-  fit_phase_1_length,
-  fit_baseline_length,
-  fit_transition_length,
-  verbose = TRUE,
-  ...
+  fit_model = c("mono", "bi"),
+  fit_phase_1_length = 20,
+  fit_baseline_length = 120,
+  fit_transition_length = NULL,
+  protocol_work_rates = NULL,
+  vo2_max = NULL,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -22,26 +24,34 @@ perform_kinetics(
 
 \item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to \code{0.95}.}
 
-\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. See  \verb{VO2 kinetics} section in \code{?vo2_kinetics} for more details.}
+\item{fit_model}{The model of the transition: \code{"mono"} (the default) or \code{"bi"}. See \verb{VO2 kinetics} below.}
 
-\item{fit_baseline_length}{The length the baseline to perform the final linear fit, in seconds. See \verb{VO2 kinetics} section \code{?vo2_kinetics} for more details.}
+\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to \code{20}.}
 
-\item{fit_transition_length}{The length of the transition to perform the final exponential fit, in seconds. See \verb{VO2 kinetics} section \code{?vo2_kinetics} for more details.}
+\item{fit_baseline_length}{The length of the baseline that gives the baseline value, in seconds. Default to \code{120}.}
+
+\item{fit_transition_length}{The length of the transition to perform the final exponential fit, in seconds,
+or \code{"auto"} to find where phase II ends. Default (\code{NULL}) is \code{240} for the moderate domain and \code{"auto"} for the
+heavy and severe domains. See \verb{VO2 kinetics} below.}
+
+\item{protocol_work_rates}{The work rate of the baseline and of the transition, in watts, for example \code{c(20, 150)}.
+Default (\code{NULL}) leaves out the gain.}
+
+\item{vo2_max}{The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (\code{NULL}) leaves
+out the values that are relative to it.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
-
-\item{...}{Additional arguments when fitting VO2 kinetics in the heavy- or severe-intensity domains. Arguments may be the following:
-\describe{
-\item{\code{TODO}}{}
-}}
 }
 \value{
 a \code{\link[tibble:tibble-package]{tibble}} containing one row and the nested columns:
-\item{data_fitted}{The data containing the time and VO2 columns, as well as the fitted data and its residuals for each data point.}
+\item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
-\item{model_summary}{The tidied summary of the \code{model}.}
+\item{model_summary}{The parameters of the model, with their confidence intervals.}
+\item{model_derived}{The values derived from the parameters.}
 \item{model_residuals}{The residuals of the \code{model}.}
+\item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 \item{plot_model}{The final plot of the fitted \code{model}.}
+\item{plot_window}{The plot of \code{fit_window}.}
 \item{plot_residuals}{The residuals plot for the \code{model} diagnostics.}
 }
 \description{
@@ -49,5 +59,27 @@ Performs the fitting process for the VO2 kinetics analysis. At this point, the d
 (interpolated, time-aligned, ensembled-averaged, and bin-averaged).
 }
 \details{
-See \code{?vo2_kinetics} for details.
+See \code{?vo2_kinetics} for the models and how the end of phase II is found.
+
+The values derived from the parameters (\code{model_derived}) are:
+\itemize{
+\item \code{mean_response_time}: the time delay plus the time constant, the time to cover 63\% of the rise counted
+from the onset of the transition (Bell et al., 2001).
+\item \code{time_to_steady_state}: the time delay plus four time constants, when 98\% of the rise that phase II is
+heading to is covered. Keir et al. (2014) took the steady state from this time on; there is no agreed
+definition.
+\item \code{o2_deficit} (moderate domain): the amplitude times the mean response time, the oxygen that was not taken
+up while VO2 lagged behind its steady state (Whipp et al., 1982). In the heavy and severe domains there is no
+steady state to compare with, so it is not given.
+\item \code{gain}: the amplitude per watt of the step in work rate (with \code{protocol_work_rates}).
+\item \code{end_exercise_vo2}, \code{slow_component}, \code{slow_component_percent} (heavy and severe domains): the VO2 of the last
+30 seconds, how far it is above the level phase II is heading to, and that as a percentage of the whole
+response.
+\item \code{slow_component_reserve_percent}, \code{end_exercise_percent_max} (with \code{vo2_max}): the slow component as a
+percentage of the room left between the level phase II is heading to and VO2max (Keir et al., 2016), and the
+VO2 at the end of exercise as a percentage of VO2max.
+}
+}
+\references{
+Keir, D. A., Copithorne, D. B., Hodgson, M. D., Pogliaghi, S., Rice, C. L., & Kowalchuk, J. M. (2016). The slow component of pulmonary O2 uptake accompanies peripheral muscle fatigue during high-intensity exercise. Journal of Applied Physiology, 121(2), 493-502. \doi{10.1152/japplphysiol.00249.2016}
 }

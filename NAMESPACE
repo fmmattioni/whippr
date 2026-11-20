@@ -2,8 +2,6 @@
 
 S3method(incremental_normalize,ramp)
 S3method(incremental_normalize,step)
-S3method(perform_kinetics,heavy)
-S3method(perform_kinetics,moderate)
 S3method(plot_incremental,ramp)
 S3method(plot_incremental,step)
 S3method(print,whippr)
@@ -33,5 +31,4 @@ importFrom(ggplot2,
   theme_light
 )
 importFrom(magrittr,"%>%")
-importFrom(stats,lm)
 importFrom(tibble,tibble)

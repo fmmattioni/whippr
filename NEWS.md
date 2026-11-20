@@ -1,5 +1,13 @@
 # whippr (development version)
 
+* `vo2_kinetics()` and `perform_kinetics()` analyse transitions in the heavy and severe domains: phase II is fitted on its own and the slow component is the VO2 at the end of exercise above the level phase II is heading to.
+* `fit_transition_length = "auto"` (the default in the heavy and severe domains) finds where phase II ends. `fit_window` and `plot_window` show the fits it is based on.
+* New `fit_model = "bi"` fits a second exponential for the slow component.
+* New `fit_data = "breaths"` fits the breaths of all the transitions together.
+* New `model_derived` in the results: mean response time, time to steady state, O2 deficit, gain, slow component.
+* New `protocol_work_rates` and `vo2_max` arguments for the gain and the values relative to VO2max.
+* `fit_bin_average`, `fit_phase_1_length`, `fit_baseline_length` and `fit_transition_length` have default values.
+* `vo2_kinetics()` and `perform_kinetics()` no longer print with the cli package; `...` is gone.
 * `run_manual_cleaner()` returns the data with the breaths excluded by hand in the `outlier` column, starts from the outliers found by `detect_outliers()`, and prints the `set_outliers()` call that repeats the cleaning. It needs the shiny package only.
 * New `set_outliers()` sets the outliers of the data by row.
 * `detect_outliers()` and `vo2_kinetics()` describe a kinetics protocol by the onset time of each transition (`protocol_onsets`). `protocol_n_transitions` is gone.
