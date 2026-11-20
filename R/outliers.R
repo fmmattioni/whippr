@@ -146,6 +146,9 @@ detect_outliers <- function(
   if (!vo2_column %in% colnames(.data)) {
     stop("It looks like the name of the VO2 column you chose does not exist.", call. = FALSE)
   }
+  if ("outlier" %in% colnames(.data)) {
+    stop("These data already have their outliers. `detect_outliers()` starts from data without outliers.", call. = FALSE)
+  }
   if (!is.numeric(cleaning_sd) || length(cleaning_sd) != 1 || cleaning_sd <= 0) {
     stop("`cleaning_sd` must be one positive number.", call. = FALSE)
   }

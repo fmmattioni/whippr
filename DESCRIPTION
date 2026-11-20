@@ -39,10 +39,6 @@ Suggests:
     collapsibleTree,
     testthat,
     shiny,
-    miniUI,
-    datapasta,
-    rstudioapi,
-    htmltools,
     ggforce,
     ggtext
 Config/roxygen2/version: 8.1.1

@@ -1,5 +1,7 @@
 # whippr (development version)
 
+* `run_manual_cleaner()` returns the data with the breaths excluded by hand in the `outlier` column, starts from the outliers found by `detect_outliers()`, and prints the `set_outliers()` call that repeats the cleaning. It needs the shiny package only.
+* New `set_outliers()` sets the outliers of the data by row.
 * `detect_outliers()` and `vo2_kinetics()` describe a kinetics protocol by the onset time of each transition (`protocol_onsets`). `protocol_n_transitions` is gone.
 * `detect_outliers()` flags the breaths more than three standard deviations from the response (`cleaning_sd = 3`). `cleaning_level` is gone.
 * `detect_outliers()` has two ways of drawing the band, chosen with `cleaning_method`: `"model"` for kinetics tests and `"local"`, which needs no model, for any test. `method_incremental` is gone.
