@@ -1,5 +1,9 @@
 # whippr (development version)
 
+* New `incremental_indices()` gives the indices of an incremental test: OUES, VE/VCO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve.
+* New `cycling_efficiency()` and `running_economy()` for step tests.
+* New `vo2max_percentile()` places a VO2max among the FRIEND reference values (`friend_reference`). New `fatmax_reference` data.
+* New `plot_nine_panel()` draws the nine-panel plot of an incremental test.
 * New `substrate_oxidation()` calculates fat and carbohydrate oxidation and energy expenditure from VO2 and VCO2.
 * New `fatmax()` finds the maximal fat oxidation, Fatmax, the Fatmax zone, Fatmin and the crossover point of a step test, and `autoplot()` draws them.
 * New `incremental_mrt()` estimates the mean response time of a ramp test, from a moderate bout before the ramp, a flat baseline followed by a straight rise, the back-extrapolation, or an exponential.

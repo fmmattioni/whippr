@@ -61,7 +61,8 @@ utils::globalVariables(
     "colour",
     "part",
     "t",
-    "fat_oxidation"),
+    "fat_oxidation",
+    "friend_reference"),
   package = "whippr",
   add = FALSE
 )

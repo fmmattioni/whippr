@@ -102,6 +102,17 @@ reference:
   contents:
   - substrate_oxidation
   - fatmax
+- title: Incremental test indices
+  desc: >
+    Ventilatory efficiency, efficiency and economy, reference values, and the nine-panel plot
+  contents:
+  - incremental_indices
+  - cycling_efficiency
+  - running_economy
+  - vo2max_percentile
+  - friend_reference
+  - fatmax_reference
+  - plot_nine_panel
 - title: Additional tools
   desc: >
     Collection of a few additional helpful tools

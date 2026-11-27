@@ -1,0 +1,204 @@
+# a ramp test with known gas exchange: 240 s at 50 W, then 30 W/min for 600 s to 350 W, a breath every 2 s.
+# VO2 = 0.5 + 0.01 * work rate (L/min, no lag), VCO2 = 0.9 * VO2, VE = 25 * VCO2 + 2 (L/min),
+# heart rate = 60 + 0.4 * work rate, breathing frequency = 15 + 0.1 * work rate, tidal volume = VE / frequency.
+# With `test_end`, two minutes of recovery at 50 W follow.
+simulate_gas <- function(test_end = NULL) {
+  time <- seq(2, 240 + 600 + if (is.null(test_end)) 0 else 120, by = 2)
+  work_rate <- ifelse(time <= 240 | time > 840, 50, 50 + 0.5 * (time - 240))
+  vo2 <- 0.5 + 0.01 * work_rate
+  ve <- 25 * 0.9 * vo2 + 2
+  rf <- 15 + 0.1 * work_rate
+  data <- tibble::tibble(
+    t = time, VO2 = 1000 * vo2, VCO2 = 900 * vo2, VE = ve, HR = 60 + 0.4 * work_rate, Rf = rf, VT = ve / rf,
+    PetO2 = 100, PetCO2 = 40
+  )
+  data <- new_whippr_tibble(
+    data, list(read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "ml/min", VCO2 = "ml/min", VE = "l/min"))
+  )
+  incremental_normalize(
+    data, incremental_type = "ramp", baseline_length = 240, test_end = test_end, work_rate_magic = TRUE,
+    baseline_intensity = 50, ramp_increase = 30
+  )
+}
+
+test_that("the FRIEND reference values are those of the paper", {
+  expect_equal(dim(friend_reference), c(28L, 15L))
+  expect_named(friend_reference, c("mode", "sex", "age_group", "n", "mean", "sd", paste0("p", seq(10, 90, 10))))
+  # a few values of tables 3 and 4 of Kaminsky et al. (2022)
+  first <- friend_reference[1, ]
+  expect_equal(unlist(first[c("n", "mean", "sd", "p10", "p50", "p90")]), c(n = 1278, mean = 45.2, sd = 11.8, p10 = 28.6, p50 = 46.5, p90 = 58.6))
+  last <- friend_reference[28, ]
+  expect_equal(c(last$mode, last$sex, last$age_group), c("cycle", "female", "80-89"))
+  expect_equal(unlist(last[c("n", "p10", "p90")]), c(n = 27, p10 = 7.8, p90 = 18.1))
+  expect_equal(sum(friend_reference$n), 22379)
+  # percentiles rise within every group
+  percentiles <- as.matrix(friend_reference[paste0("p", seq(10, 90, 10))])
+  expect_true(all(apply(percentiles, 1, function(row) all(diff(row) > 0))))
+
+  expect_equal(dim(fatmax_reference), c(10L, 10L))
+  expect_equal(fatmax_reference$mean[fatmax_reference$measure == "mfo"], c(0.53, 0.46, 0.35, 0.28, 0.16))
+  expect_equal(fatmax_reference$p80[fatmax_reference$measure == "fatmax"], c(63, 58, 58, 57, 70))
+})
+
+test_that("a VO2max is placed among the FRIEND values", {
+  res <- vo2max_percentile(c(20, 39.7, 41.55, 70), age = 34, sex = "male")
+  expect_named(res, c("vo2max", "age_group", "n", "percentile", "position"))
+  expect_equal(res$age_group, rep("30-39", 4))
+  # 39.7 is the median of men aged 30 to 39 on a treadmill; 41.55 is halfway to the 60th percentile, 43.4
+  expect_equal(res$percentile, c(NA, 50, 55, NA))
+  expect_equal(res$position[c(1, 4)], c("below the 10th percentile", "above the 90th percentile"))
+
+  # women, on a cycle ergometer: the 30th percentile at 50 to 59 years is 15.2
+  expect_equal(vo2max_percentile(15.2, age = 59, sex = "female", mode = "cycle")$percentile, 30)
+  # the result of vo2_max()
+  expect_equal(vo2max_percentile(data.frame(VO2max_relative = 39.7), age = 30)$percentile, 50)
+
+  expect_error(vo2max_percentile(40, age = 18), "ages 20 to 89")
+  expect_error(vo2max_percentile(3500, age = 30), "relative to body mass")
+  expect_error(vo2max_percentile("40", age = 30), "must be numbers")
+})
+
+test_that("the indices of a test with known gas exchange are recovered", {
+  test <- simulate_gas()
+  res <- incremental_indices(
+    test, heart_rate_column = "HR", rf_column = "Rf", vo2_get = 2000, vo2_rcp = 3000,
+    age = 40, sex = "female", height = 170, heart_rate_rest = 60, mvv = 200
+  )
+  expect_named(res, c("index", "value", "unit", "predicted"))
+  value <- stats::setNames(res$value, res$index)
+  predicted <- stats::setNames(res$predicted, res$index)
+
+  vo2_at <- function(work_rate) 0.5 + 0.01 * work_rate
+  ## the work rate at the middle of a window that ends with the test, 600 s into the ramp
+  in_last <- function(seconds) 350 - 0.5 * (seconds - 1) / 2
+  # VE = 25 VCO2 + 2
+  expect_equal(value[["VE/VCO2 slope"]], 25, tolerance = 1e-8)
+  expect_equal(value[["VE/VCO2 slope, up to the RCP"]], 25, tolerance = 1e-8)
+  # the lowest VE/VCO2, 25 + 2 / VCO2, is in the last three 30-s averages
+  ratios <- 25 + 2 / (0.9 * vo2_at(50 + 0.5 * c(525.5, 555.5, 585.5)))
+  expect_equal(value[["VE/VCO2 nadir"]], mean(ratios), tolerance = 1e-4)
+  expect_gt(value[["VE/VCO2 at GET"]], value[["VE/VCO2 nadir"]])
+  # VO2 = 0.5 + 0.01 work rate, in mL/min per watt
+  expect_equal(value[["dVO2/dWR"]], 10, tolerance = 1e-8)
+  # O2 pulse in the last 30 s, which hold the highest VO2
+  expect_equal(value[["O2 pulse"]], 1000 * vo2_at(in_last(30)) / (60 + 0.4 * in_last(30)), tolerance = 1e-4)
+  expect_equal(value[["peak heart rate"]], 200)
+  expect_equal(value[["heart rate reserve used"]], 100 * (200 - 60) / (220 - 40 - 60))
+  expect_equal(value[["peak breathing frequency"]], 15 + 0.1 * in_last(10), tolerance = 1e-4)
+  expect_equal(value[["breathing reserve"]], 100 * (1 - (22.5 * vo2_at(in_last(30)) + 2) / 200), tolerance = 1e-4)
+
+  # OUES: VO2 in mL/min against log10 VE in L/min, by hand from five-breath averages
+  in_test <- test[test$protocol_phase == "ramp", ]
+  smooth <- function(x) as.vector(stats::filter(x, rep(1 / 5, 5), sides = 1))[-(1:4)]
+  by_hand <- coef(lm(smooth(in_test$VO2) ~ log10(smooth(in_test$VE))))[[2]]
+  expect_equal(value[["OUES"]], by_hand)
+
+  # the predicted values of Sun et al. (2002), for a woman of 40 and 170 cm
+  expect_equal(predicted[["VE/VCO2 slope"]], 34.38 + 0.082 * 40 - 0.0723 * 170)
+  expect_equal(predicted[["VE/VCO2 nadir"]], 27.94 + 0.108 * 40 + 0.97 - 0.0376 * 170)
+  expect_equal(predicted[["VE/VCO2 at GET"]], 28.25 + 0.105 * 40 + 1.00 - 0.0375 * 170)
+  expect_true(is.na(predicted[["OUES"]]))
+})
+
+test_that("only the indices whose data and inputs are there are given", {
+  basic <- incremental_indices(simulate_gas())
+  expect_equal(basic$index, c("OUES", "OUES, first 90% of the test", "VE/VCO2 slope", "VE/VCO2 nadir", "dVO2/dWR"))
+  expect_true(all(is.na(basic$predicted)))
+
+  # heart rate recovery needs the recovery: here 140 beats/min, against the mean of the last 10 s of the test
+  with_recovery <- simulate_gas(test_end = 840)
+  with_recovery$HR[with_recovery$protocol_phase == "recovery"] <- 140
+  recovery <- incremental_indices(with_recovery, heart_rate_column = "HR")
+  expect_equal(recovery$value[recovery$index == "heart rate recovery, 1 min"], 60 + 0.4 * (350 - 0.5 * 4.5) - 140)
+  expect_false("heart rate recovery, 1 min" %in% incremental_indices(simulate_gas(), heart_rate_column = "HR")$index)
+
+  # a heart rate of zero throughout is not recorded
+  no_heart_rate <- simulate_gas()
+  no_heart_rate$HR <- 0
+  expect_equal(incremental_indices(no_heart_rate, heart_rate_column = "HR")$index, basic$index)
+
+  expect_error(incremental_indices(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
+  expect_error(incremental_indices(simulate_gas(), ve_column = "V'E"), "column V'E does not exist")
+  expect_error(incremental_indices(simulate_gas(), vo2_rcp = 9000), "is not reached during the ramp")
+})
+
+test_that("the indices of the example ramp test are the same", {
+  ramp <- incremental_normalize(
+    read_data(system.file("ramp_cosmed.xlsx", package = "whippr")), "ramp", baseline_length = 240,
+    test_end = 900, work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25
+  )
+  ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
+  res <- incremental_indices(ramp, heart_rate_column = "HR", vo2_get = 2000, vo2_rcp = 2900, age = 30, sex = "male", height = 180)
+  value <- stats::setNames(res$value, res$index)
+  expect_equal(
+    unname(value[c("OUES", "VE/VCO2 slope", "VE/VCO2 slope, up to the RCP", "VE/VCO2 nadir", "VE/VCO2 at GET", "dVO2/dWR", "O2 pulse")]),
+    c(3301.11296, 37.24007, 31.27658, 26.60341, 27.46586, 10.77278, 18.80796),
+    tolerance = 1e-6
+  )
+})
+
+# a cycling step test with known gas exchange: 120 s of baseline, then six steps of 180 s and 40 W from 80 W;
+# VO2 = 0.3 + 0.0115 * work rate (L/min) and an RER of 0.9, then 1.05 in the last step
+simulate_steps <- function(work_rates = seq(80, 280, 40), speeds = FALSE) {
+  time <- seq(2, 120 + length(work_rates) * 180, by = 2)
+  step <- pmax(ceiling((time - 120) / 180), 0)
+  load <- ifelse(step == 0, 30, work_rates[pmax(step, 1)])
+  vo2 <- if (speeds) 0.2 * load * 70 / 60 * 3.5 / 3.5 else 0.3 + 0.0115 * load
+  rer <- ifelse(step == length(work_rates), 1.05, 0.9)
+  data <- tibble::tibble(t = time, VO2 = vo2, VCO2 = rer * vo2)
+  data <- new_whippr_tibble(
+    data, list(read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "l/min", VCO2 = "l/min"))
+  )
+  incremental_normalize(
+    data, incremental_type = "step", baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 30,
+    step_start = work_rates[1], step_increase = diff(work_rates)[1], step_length = 180
+  )
+}
+
+test_that("gross and delta efficiency are recovered", {
+  expect_message(res <- cycling_efficiency(simulate_steps()), "Delta efficiency: .*from 5 steps \\(80 to 240 W\\)")
+  expect_named(res, c("step", "work_rate", "vo2", "rer", "energy_expenditure", "gross_efficiency", "valid"))
+  expect_equal(res$work_rate, seq(80, 280, 40))
+  expect_equal(res$valid, c(rep(TRUE, 5), FALSE))
+
+  # by hand: the energy of Jeukendrup and Wallis (2005) at an RER of 0.9, in watts
+  energy <- substrate_oxidation(data.frame(VO2 = 0.3 + 0.0115 * res$work_rate, VCO2 = 0.9 * (0.3 + 0.0115 * res$work_rate)))$energy_expenditure * 4186.8 / 60
+  expect_equal(res$energy_expenditure[1:5], energy[1:5])
+  expect_equal(res$gross_efficiency[1:5], 100 * res$work_rate[1:5] / energy[1:5])
+  # at a constant RER the energy rises in proportion to VO2: delta efficiency from its slope
+  expect_equal(attr(res, "delta_efficiency"), 100 / ((energy[5] - energy[1]) / 160))
+  # in the range of Moseley and Jeukendrup (2001)
+  expect_true(all(res$gross_efficiency[1:5] > 15 & res$gross_efficiency[1:5] < 25))
+
+  expect_message(cycling_efficiency(simulate_steps(seq(80, 160, 40))), "at least three steps")
+  expect_error(cycling_efficiency(simulate_gas()), "for step tests")
+  expect_error(cycling_efficiency(simulate_steps(), vco2_column = "CO2"), "column CO2 does not exist")
+})
+
+test_that("running economy is given as oxygen cost and energy cost", {
+  # speeds of 10 to 15 km/h; VO2 = 3.5 mL/kg/min per km/h for 70 kg: 210 mL/kg/km at every speed
+  test <- simulate_steps(10:15)
+  test$VO2 <- ifelse(test$protocol_phase == "step", 3.5 * test$step_work_rate * 70 / 1000, 0.5)
+  test$VCO2 <- 0.85 * test$VO2
+  res <- running_economy(test, body_mass = 70)
+  expect_named(res, c("step", "speed", "vo2", "rer", "oxygen_cost", "energy_cost", "valid"))
+  expect_equal(res$speed, 10:15)
+  expect_equal(res$oxygen_cost, rep(210, 6))
+  energy <- substrate_oxidation(data.frame(VO2 = res$vo2, VCO2 = 0.85 * res$vo2))$energy_expenditure
+  expect_equal(res$energy_cost, energy / 70 / (res$speed / 60))
+
+  expect_error(running_economy(test), "`body_mass` must be one number")
+})
+
+test_that("the nine-panel plot is drawn", {
+  plot <- plot_nine_panel(simulate_gas(), mvv = 200)
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot$patches$plots, 8)
+
+  # without heart rate, end-tidal pressures and tidal volume: panels 2, 7 and 9 are left out
+  fewer <- plot_nine_panel(simulate_gas(), heart_rate_column = "FC", peto2_column = "x", vt_column = "y")
+  expect_length(fewer$patches$plots, 5)
+
+  expect_error(plot_nine_panel(simulate_gas(), ve_column = "V'E"), "needs at least VO2, VCO2 and VE")
+  expect_error(plot_nine_panel(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
+})

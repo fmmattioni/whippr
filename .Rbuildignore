@@ -13,3 +13,4 @@
 ^dev$
 ^\.claude$
 ^\.lintr$
+^data-raw$
