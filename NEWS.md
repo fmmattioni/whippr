@@ -1,5 +1,7 @@
 # whippr (development version)
 
+* New `incremental_mrt()` estimates the mean response time of a ramp test, from a moderate bout before the ramp, a flat baseline followed by a straight rise, the back-extrapolation, or an exponential.
+* New `incremental_work_rate()` gives the constant work rate at which a VO2 of the ramp test is reached, with a correction above the gas exchange threshold (Caen's gap, or step-ramp-step).
 * `perform_max()` and `vo2_max()` take the highest 30 consecutive seconds by default (`average_method = "rolling"`), and can average in breaths (`average_unit`).
 * `perform_max()` and `vo2_max()` test whether VO2 reached a plateau (`plateau`, `final_increase`, `expected_increase`), for ramp and step tests.
 * `perform_max()` and `vo2_max()` analyse the test itself: the baseline and the recovery are left out. New `test_end` in `incremental_normalize()` marks the recovery.

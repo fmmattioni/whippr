@@ -59,7 +59,8 @@ utils::globalVariables(
     "xend",
     "yend",
     "colour",
-    "part"),
+    "part",
+    "t"),
   package = "whippr",
   add = FALSE
 )

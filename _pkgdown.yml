@@ -94,6 +94,8 @@ reference:
   - perform_max
   - vo2_max
   - vo2_verification
+  - incremental_mrt
+  - incremental_work_rate
 - title: Additional tools
   desc: >
     Collection of a few additional helpful tools
