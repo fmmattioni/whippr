@@ -1,0 +1,270 @@
+kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+analyse <- function(data = kin, onsets = c(360, 1080, 1800), baseline_fit = c("linear", "exponential", "exponential"), ...) {
+  vo2_kinetics(
+    data,
+    intensity_domain = "moderate",
+    protocol_onsets = onsets,
+    protocol_baseline_length = 360,
+    protocol_transition_length = 360,
+    cleaning_baseline_fit = baseline_fit,
+    verbose = FALSE,
+    ...
+  )
+}
+analyse_simulated <- function(data, onsets, intensity_domain = "moderate", ...) {
+  vo2_kinetics(
+    data,
+    intensity_domain = intensity_domain,
+    protocol_onsets = onsets,
+    protocol_baseline_length = 240,
+    protocol_transition_length = 480,
+    verbose = FALSE,
+    ...
+  )
+}
+moderate <- analyse()
+heavy <- simulate_heavy(c(300, 1500))
+status <- function(checks) stats::setNames(checks$status, checks$check)
+flags <- function(result) kinetics_transitions(result)$flags
+
+test_that("the result carries how it was analysed", {
+  expect_s3_class(moderate, c("whippr_kinetics", "tbl_df"))
+  info <- attr(moderate, "kinetics")
+  expect_equal(info$protocol_onsets, c(360, 1080, 1800))
+  expect_equal(info[c("fit_start", "fit_end", "fit_data", "fit_bin_average")], list(fit_start = 20, fit_end = 240, fit_data = "bins", fit_bin_average = 5))
+
+  # every start ended at the solution that is reported
+  starts <- attr(moderate$model[[1]], "starts")
+  expect_equal(starts$tau, rep(20.0606, 3), tolerance = 1e-4)
+
+  expect_error(kinetics_checks(mtcars), "result of `vo2_kinetics\\(\\)`")
+  expect_error(kinetics_transitions(moderate["model"]), "result of `vo2_kinetics\\(\\)`")
+})
+
+test_that("the runs test counts runs and knows how many chance gives", {
+  # every order of four residuals above and three below the curve
+  orders <- utils::combn(7, 4, function(above) { signs <- rep(-1, 7); signs[above] <- 1; signs })
+  runs <- apply(orders, 2, function(signs) 1 + sum(diff(signs) != 0))
+  spread <- sqrt(mean((runs - mean(runs))^2))
+
+  test <- runs_test(c(1, 2, -1, -3, 2, 1, -1))
+  expect_equal(test$runs, 4)
+  expect_equal(test$expected, mean(runs))
+  expect_equal(test$p.value, stats::pnorm((4 - mean(runs)) / spread))
+
+  # residuals on the curve are not counted
+  expect_equal(runs_test(c(1, 0, 2, -1, -3, 2, 1, -1))$runs, 4)
+  # a curve that misses the shape leaves few runs
+  expect_lt(runs_test(rep(c(1, -1), each = 15))$p.value, 0.001)
+  expect_gt(runs_test(rep(c(1, -1), 15))$p.value, 0.99)
+  # nothing to count when every residual is on one side, or there is none
+  expect_true(is.na(runs_test(c(1, 2, 3))$p.value))
+  expect_true(is.na(runs_test(numeric())$p.value))
+  expect_equal(format_p(NA_real_), "no p-value")
+})
+
+test_that("the residuals of the breaths are averaged in bins", {
+  breaths <- clean_breaths(moderate)
+  expect_equal(nrow(breaths), 748)
+  expect_false(is.unsorted(breaths$time))
+
+  residuals <- breath_residuals(breaths, moderate$model[[1]], 20, 240, 5)
+  expect_equal(sum(residuals$breaths), sum(breaths$time >= 20 & breaths$time <= 240))
+  expect_true(all(diff(residuals$time) > 0))
+  # one bin, by hand
+  in_bin <- breaths$time >= 100 & breaths$time < 105
+  by_hand <- mean(breaths$vo2[in_bin] - predict(moderate$model[[1]], newdata = data.frame(t = breaths$time[in_bin])))
+  expect_equal(residuals$residual[residuals$time >= 100 & residuals$time < 105], by_hand)
+})
+
+test_that("an analysis without problems passes every check", {
+  checks <- kinetics_checks(moderate)
+  expect_s3_class(checks, "whippr_checks")
+  expect_named(checks, c("check", "status", "details"))
+  expect_equal(
+    checks$check,
+    c("Transitions", "Time constant", "Bins", "Residuals", "Fit window", "Slow component", "Starts", "Single transitions")
+  )
+  expect_true(all(checks$status == "ok"))
+  expect_output(print(checks), "8 checks: 8 passed, 0 notes, 0 warnings")
+  expect_output(print(checks), "Time constant +20.1 s, 95% interval 17.0 to 23.1 s.")
+})
+
+test_that("the checks flag what stands out in the analysis", {
+  one <- analyse(onsets = 360, baseline_fit = "linear")
+  expect_equal(status(kinetics_checks(one))[["Transitions"]], "note")
+  expect_equal(kinetics_checks(one)$details[8], "One transition.")
+
+  # bins shorter than the 2.9 s between breaths
+  expect_equal(status(kinetics_checks(analyse(fit_bin_average = 2)))[["Bins"]], "note")
+  expect_false("Bins" %in% kinetics_checks(analyse(fit_data = "breaths"))$check)
+
+  short <- status(kinetics_checks(analyse(fit_transition_length = 60)))
+  expect_equal(short[c("Time constant", "Fit window")], c("Time constant" = "note", "Fit window" = "note"))
+
+  # no time delay from the onset: the curve cuts through phase I
+  expect_equal(status(kinetics_checks(analyse(fit_time_delay = FALSE)))[["Residuals"]], "warning")
+})
+
+test_that("a slow component is flagged where it is not expected, and its absence where it is", {
+  as_moderate <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), fit_transition_length = 480))
+  expect_equal(status(as_moderate)[c("Residuals", "Slow component")], c(Residuals = "warning", "Slow component" = "warning"))
+  expect_match(as_moderate$details[as_moderate$check == "Slow component"], "p < 0.001")
+
+  as_heavy <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), "heavy"))
+  expect_equal(status(as_heavy)[["Slow component"]], "ok")
+  expect_false("Fit window" %in% as_heavy$check)
+
+  # the example file is moderate exercise
+  no_slow_component <- vo2_kinetics(
+    kin, "heavy", protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360,
+    protocol_transition_length = 360, verbose = FALSE
+  )
+  expect_equal(status(kinetics_checks(no_slow_component))[["Slow component"]], "note")
+})
+
+test_that("heavy bouts that follow each other within 45 minutes are flagged", {
+  soon <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), "heavy"))
+  expect_equal(status(soon)[["Prior exercise"]], "warning")
+  expect_match(soon$details[soon$check == "Prior exercise"], "Transition 2 started 12 min after")
+
+  # 47 minutes from the end of the first bout to the start of the second
+  apart <- simulate_heavy(c(300, 3600))
+  expect_equal(status(kinetics_checks(analyse_simulated(apart, c(300, 3600), "heavy")))[["Prior exercise"]], "ok")
+
+  expect_false("Prior exercise" %in% kinetics_checks(moderate)$check)
+})
+
+test_that("each transition is described, alone and left out", {
+  transitions <- kinetics_transitions(moderate)
+  expect_named(transitions, c(
+    "transition", "onset", "breaths", "outliers", "baseline", "baseline_slope", "noise_sd", "amplitude_to_noise",
+    "tau", "tau_interval", "tau_without", "tau_interval_without", "flags"
+  ))
+  expect_equal(transitions$onset, c(360, 1080, 1800))
+  expect_equal(transitions$breaths, c(238, 267, 249))
+  expect_equal(transitions$outliers, c(2, 2, 2))
+  expect_equal(transitions$tau, c(21.7846, 18.9076, 19.5140), tolerance = 1e-4)
+  expect_equal(transitions$tau_without, c(19.2147, 20.6334, 20.3428), tolerance = 1e-4)
+  expect_equal(transitions$flags, c("", "", ""))
+
+  # the analysis of the other two, done by hand
+  without_first <- analyse(
+    kin[kin$t > 720, ], onsets = c(1080, 1800), baseline_fit = c("exponential", "exponential")
+  )$model_summary[[1]]
+  expect_equal(transitions$tau_without[1], without_first$estimate[4], tolerance = 1e-3)
+
+  # one transition: it is the analysis
+  one <- kinetics_transitions(analyse(onsets = 360, baseline_fit = "linear"))
+  expect_equal(one$tau, 21.7846, tolerance = 1e-4)
+  expect_true(is.na(one$tau_without))
+  expect_equal(one$flags, "")
+})
+
+test_that("a transition that stands out is flagged", {
+  noisy <- kin
+  second <- noisy$t > 720 & noisy$t <= 1440
+  set.seed(2)
+  noisy$VO2[second] <- noisy$VO2[second] + rnorm(sum(second), 0, 400)
+  expect_equal(flags(analyse(noisy)), c("", "adds noise", ""))
+
+  shifted <- kin
+  baseline_3 <- shifted$t > 1440 & shifted$t <= 1800
+  shifted$VO2[baseline_3] <- shifted$VO2[baseline_3] + 400
+  expect_equal(flags(analyse(shifted)), c("", "", "has another baseline"))
+
+  drifting <- kin
+  baseline_1 <- drifting$t > 240 & drifting$t <= 360
+  drifting$VO2[baseline_1] <- drifting$VO2[baseline_1] + 4 * (drifting$t[baseline_1] - 240)
+  expect_equal(flags(analyse(drifting)), c("has another baseline, has a drifting baseline", "", ""))
+
+  # a time constant of 80 s in the third transition, 30 s in the others
+  onsets <- c(300, 1100, 1900)
+  slow <- analyse_simulated(simulate_kinetics(onsets, tau = c(30, 30, 80)), onsets)
+  expect_equal(flags(slow), c("", "", "has another time constant"))
+  checks <- kinetics_checks(slow)
+  expect_equal(status(checks)[["Single transitions"]], "note")
+  expect_match(checks$details[checks$check == "Single transitions"], "Transition 3 has another time constant")
+})
+
+test_that("one exponential is compared with two", {
+  quality <- kinetics_fit_quality(moderate)
+  expect_named(quality, c("model", "n_points", "parameters", "residual_sd", "aic", "runs_p", "f", "f_p"))
+  expect_equal(quality$model, c("mono", "bi"))
+  expect_equal(quality$parameters, c(3, 6))
+  # the breaths of the three transitions from 20 s on
+  expect_equal(quality$n_points, rep(sum(clean_breaths(moderate)$time >= 20), 2))
+  expect_gt(quality$f_p[2], 0.05)
+  expect_lt(quality$aic[1], quality$aic[2])
+
+  # the F test is the one of `anova()`
+  with_slow_component <- analyse_simulated(heavy, c(300, 1500), "heavy")
+  quality <- kinetics_fit_quality(with_slow_component)
+  fits <- whole_transition_fits(with_slow_component, attr(with_slow_component, "kinetics"))
+  reference <- stats::anova(fits$mono, fits$bi)
+  expect_equal(quality$f[2], reference$`F value`[2])
+  expect_equal(quality$f_p[2], reference$`Pr(>F)`[2])
+  expect_lt(quality$f_p[2], 0.001)
+  expect_lt(quality$aic[2], quality$aic[1])
+  expect_lt(quality$runs_p[1], 0.05)
+})
+
+test_that("the diagnostics summarise the fit and plot it", {
+  diagnostics <- kinetics_diagnostics(moderate)
+  expect_s3_class(diagnostics, "kinetics_diagnostics")
+  expect_named(
+    diagnostics,
+    c("fit", "residuals", "runs", "parameters", "starts", "models", "curves", "transitions", "windows", "info")
+  )
+  expect_named(diagnostics$fit, c("time", "vo2", "fitted"))
+  expect_equal(nrow(diagnostics$fit), 44)
+  expect_named(diagnostics$residuals, c("time", "residual", "breaths", "standardized"))
+  expect_equal(stats::sd(diagnostics$residuals$standardized), 1)
+  expect_equal(diagnostics$models, kinetics_fit_quality(moderate))
+  expect_equal(diagnostics$transitions, kinetics_transitions(moderate))
+
+  expect_output(print(diagnostics), "Mono-exponential fitted to 44 points from 23 to 238 s \\(3 transitions\\)")
+  expect_output(print(diagnostics), "Time constant: 20.1 s \\(95% interval 17.0 to 23.1 s\\); 3 of 3 starts")
+  expect_output(print(diagnostics), "Each transition alone: 21.8, 18.9, 19.5 s. Without each in turn: 19.2, 20.6, 20.3 s.")
+
+  # five panels: the fit, the residuals, their normality, the two models, each transition
+  plot <- autoplot(diagnostics)
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot$patches$plots, 4)
+
+  # a sixth when the end of phase II was looked for
+  with_window <- kinetics_diagnostics(analyse_simulated(heavy, c(300, 1500), "heavy"))
+  expect_length(autoplot(with_window)$patches$plots, 5)
+  expect_output(print(with_window), "the AIC is lower for two")
+
+  # four with one transition
+  one <- kinetics_diagnostics(analyse(onsets = 360, baseline_fit = "linear"))
+  expect_length(autoplot(one)$patches$plots, 3)
+  expect_output(print(one), "\\(1 transition\\)")
+})
+
+test_that("the checks work for the other models, the recovery and the breaths", {
+  for (model in c("bi", "tri")) {
+    checks <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), "heavy", fit_model = model))
+    expect_equal(status(checks)[["Slow component"]], "ok")
+  }
+  two_exponentials <- kinetics_transitions(analyse_simulated(heavy, c(300, 1500), "heavy", fit_model = "bi"))
+  expect_equal(two_exponentials$tau, rev(two_exponentials$tau_without))
+  # a model that cannot be fitted to one transition alone leaves its time constant empty
+  three_exponentials <- kinetics_transitions(analyse_simulated(heavy, c(300, 1500), "heavy", fit_model = "tri"))
+  expect_true(is.na(three_exponentials$tau[1]))
+  expect_equal(three_exponentials$flags, c("", ""))
+
+  breaths <- analyse(fit_data = "breaths")
+  expect_true(all(kinetics_checks(breaths)$status == "ok"))
+  expect_equal(kinetics_transitions(breaths)$flags, c("", "", ""))
+
+  recovery <- vo2_kinetics(
+    kin, "moderate", protocol_onsets = c(720, 1440), protocol_baseline_length = 120, protocol_transition_length = 300,
+    protocol_transient = "off", verbose = FALSE
+  )
+  checks <- kinetics_checks(recovery)
+  expect_false("Slow component" %in% checks$check)
+  expect_true("Fit window" %in% checks$check)
+  expect_s3_class(autoplot(kinetics_diagnostics(recovery)), "patchwork")
+})

@@ -47,7 +47,15 @@ utils::globalVariables(
     "work_rate",
     "desc",
     "X1",
-    "X2"),
+    "X2",
+    "vo2",
+    "residual",
+    "fitted",
+    "bi",
+    "mono",
+    "end",
+    "tau",
+    "tau_interval"),
   package = "whippr",
   add = FALSE
 )

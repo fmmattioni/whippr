@@ -80,8 +80,10 @@ reference:
   - process_data
   - perform_kinetics
   - transitions_needed
-  - get_residuals
-  - model_diagnostics
+  - kinetics_checks
+  - kinetics_transitions
+  - kinetics_fit_quality
+  - kinetics_diagnostics
 - title: VO2 max analysis
   desc: >
     Tools for performing incremental test analysis
@@ -99,3 +101,4 @@ reference:
   - set_outliers
   - theme_whippr
   - print.whippr
+  - reexports

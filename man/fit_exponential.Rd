@@ -34,6 +34,7 @@ a \code{nls} object
 \description{
 The baseline is given, not fitted. The fit is started from several values
 of the time constant and the best one is kept, so that it does not stop at
-a poor local solution (Bell et al., 2001).
+a poor local solution (Bell et al., 2001). The solution of every start is
+kept in the \code{starts} attribute of the result.
 }
 \keyword{internal}

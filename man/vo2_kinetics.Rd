@@ -95,11 +95,11 @@ a \link[tibble:tibble-package]{tibble} containing one row and the nested columns
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
 \item{model_summary}{The parameters of the model, with their confidence intervals.}
 \item{model_derived}{The values derived from the parameters. See \code{?perform_kinetics}.}
-\item{model_residuals}{The residuals of the \code{model}.}
 \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 \item{plot_model}{The final plot of the fitted \code{model}.}
 \item{plot_window}{The plot of \code{fit_window}.}
-\item{plot_residuals}{The residuals plot for the \code{model} diagnostics.}
+
+Check the analysis with \code{\link[=kinetics_checks]{kinetics_checks()}}, \code{\link[=kinetics_transitions]{kinetics_transitions()}} and \code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
 }
 \description{
 It performs the whole process of the VO2 kinetics data analysis, which includes:
@@ -126,7 +126,7 @@ and flags the breaths outside the band as outliers.
 ensemble-averages all the transitions into one, and performs a bin-average.
 Time zero is the onset of the transition.
 \item \code{perform_kinetics( )} = performs the VO2 kinetics fitting based on the \strong{fit_} parameters given.
-It also calculates the residuals, and plots the final fit as well as residuals for model diagnostics.
+It also plots the final fit.
 }
 }
 \section{VO2 kinetics}{

@@ -1,16 +1,3 @@
-# heavy exercise with a known response: baseline 1000, phase II amplitude 1500, time delay 15 s,
-# time constant 30 s, and a slow component of 500 (time constant 200 s) that starts at 120 s
-simulate_heavy <- function(onsets, seed = 1, noise = 100) {
-  set.seed(seed)
-  time <- cumsum(runif(1500, 2, 4))
-  time <- time[time <= max(onsets) + 480]
-  since <- vapply(time, function(t) { before <- onsets[onsets <= t]; if (length(before)) t - max(before) else Inf }, numeric(1))
-  exercising <- since <= 480
-  response <- ifelse(exercising & since > 15, 1500 * (1 - exp(-(since - 15) / 30)), 0) +
-    ifelse(exercising & since > 120, 500 * (1 - exp(-(since - 120) / 200)), 0)
-  data <- tibble::tibble(t = time, VO2 = 1000 + response + rnorm(length(time), 0, noise))
-  new_whippr_tibble(data, list(read_data = TRUE, data_status = "raw data", time_column = "t"))
-}
 heavy <- simulate_heavy(c(300, 1500))
 analyse_heavy <- function(...) {
   vo2_kinetics(

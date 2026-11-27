@@ -1,5 +1,11 @@
 # whippr (development version)
 
+* New `kinetics_checks()` runs a list of checks on a VO2 kinetics analysis.
+* New `kinetics_transitions()` describes each transition, alone and left out, and flags the ones that stand out.
+* New `kinetics_fit_quality()` compares one exponential with two.
+* New `kinetics_diagnostics()` summarises the fit, and `autoplot()` draws it.
+* `vo2_kinetics()` returns a `whippr_kinetics` tibble that carries the settings of the analysis.
+* `get_residuals()` and `model_diagnostics()` are gone, with the `model_residuals` and `plot_residuals` columns: use `kinetics_diagnostics()`.
 * New `fit_model = "tri"` also fits phase I, as a third exponential.
 * New `protocol_transient = "off"` analyses the recovery from exercise.
 * New `fit_time_delay = FALSE` fits a mono-exponential without time delay from the onset, as used for heart rate and for the mean response time.

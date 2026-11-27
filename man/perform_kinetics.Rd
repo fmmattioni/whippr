@@ -57,11 +57,9 @@ a \code{\link[tibble:tibble-package]{tibble}} containing one row and the nested 
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
 \item{model_summary}{The parameters of the model, with their confidence intervals.}
 \item{model_derived}{The values derived from the parameters.}
-\item{model_residuals}{The residuals of the \code{model}.}
 \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 \item{plot_model}{The final plot of the fitted \code{model}.}
 \item{plot_window}{The plot of \code{fit_window}.}
-\item{plot_residuals}{The residuals plot for the \code{model} diagnostics.}
 }
 \description{
 Performs the fitting process for the VO2 kinetics analysis. At this point, the data should already have been cleaned (outliers removed) and processed

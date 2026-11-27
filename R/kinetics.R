@@ -58,7 +58,7 @@
 #' ensemble-averages all the transitions into one, and performs a bin-average.
 #' Time zero is the onset of the transition.
 #' * `perform_kinetics( )` = performs the VO2 kinetics fitting based on the \strong{fit_} parameters given.
-#' It also calculates the residuals, and plots the final fit as well as residuals for model diagnostics.
+#' It also plots the final fit.
 #'
 #' @details # VO2 kinetics
 #'
@@ -162,11 +162,11 @@
 #' \item{model}{A `nls` object. The model used in the VO2 kinetics fitting.}
 #' \item{model_summary}{The parameters of the model, with their confidence intervals.}
 #' \item{model_derived}{The values derived from the parameters. See `?perform_kinetics`.}
-#' \item{model_residuals}{The residuals of the `model`.}
 #' \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 #' \item{plot_model}{The final plot of the fitted `model`.}
 #' \item{plot_window}{The plot of `fit_window`.}
-#' \item{plot_residuals}{The residuals plot for the `model` diagnostics.}
+#'
+#' Check the analysis with [kinetics_checks()], [kinetics_transitions()] and [kinetics_diagnostics()].
 #'
 #' @export
 #'
@@ -263,15 +263,27 @@ vo2_kinetics <- function(
   ## built before the result: inside `tibble()` a name refers to the column that was just made
   outliers_plot <- plot_outliers(data_outliers)
 
-  cbind(
+  out <- cbind(
     tibble::tibble(
       data_outliers = list(data_outliers),
       plot_outliers = list(outliers_plot),
       data_processed = list(data_processed)
     ),
     data_kinetics
-  ) |>
-    tibble::as_tibble()
+  )
+
+  ## how the analysis was done travels with it, so that it can be checked and repeated
+  settings <- c(
+    attr(data_kinetics, "kinetics"),
+    list(
+      protocol_onsets = sort(protocol_onsets),
+      protocol_baseline_length = protocol_baseline_length,
+      protocol_transition_length = protocol_transition_length,
+      fit_data = attr(data_processed, "fit_data"),
+      fit_bin_average = fit_bin_average
+    )
+  )
+  tibble::new_tibble(out, nrow = 1L, class = "whippr_kinetics", kinetics = settings)
 }
 
 #' Perform VO2 kinetics fitting
@@ -312,11 +324,9 @@ vo2_kinetics <- function(
 #' \item{model}{A `nls` object. The model used in the VO2 kinetics fitting.}
 #' \item{model_summary}{The parameters of the model, with their confidence intervals.}
 #' \item{model_derived}{The values derived from the parameters.}
-#' \item{model_residuals}{The residuals of the `model`.}
 #' \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 #' \item{plot_model}{The final plot of the fitted `model`.}
 #' \item{plot_window}{The plot of `fit_window`.}
-#' \item{plot_residuals}{The residuals plot for the `model` diagnostics.}
 #'
 #' @export
 perform_kinetics <- function(
@@ -363,7 +373,7 @@ perform_kinetics <- function(
   }
 
   # baseline -----------------------------------------------------------------
-  in_baseline <- time >= -fit_baseline_length & time <= 0
+  in_baseline <- is_baseline(time, fit_baseline_length)
   baseline <- mean(vo2[in_baseline])
   baseline_error <- stats::sd(vo2[in_baseline]) / sqrt(sum(in_baseline))
   baseline_half_width <- stats::qt((1 + fit_level) / 2, sum(in_baseline) - 1) * baseline_error
@@ -414,8 +424,8 @@ perform_kinetics <- function(
 
   # fit ------------------------------------------------------------------------
   ## phase I is left out, unless the model describes it or has no time delay
-  from_onset <- fit_model == "tri" || !fit_time_delay
-  in_fit <- time <= fit_end & if (from_onset) time > 0 else time >= fit_phase_1_length
+  fit_start <- if (fit_model == "tri" || !fit_time_delay) 0 else fit_phase_1_length
+  in_fit <- is_fitted(time, fit_start, fit_end)
   model <- fit_exponential(time[in_fit], vo2[in_fit], baseline, fit_model, protocol_transient, fit_time_delay)
   model_summary <- rbind(baseline_summary, fit_summary(model, fit_level))
   estimate <- stats::setNames(model_summary$estimate, model_summary$term)
@@ -452,23 +462,33 @@ perform_kinetics <- function(
     )
   }
 
-  model_residuals <- get_residuals(model)
   ## built before the result: inside `tibble()` a name refers to the column that was just made
   plot_model <- plot_kinetics(time, vo2, data_fitted, model, fit_baseline_length, time_column, vo2_column)
   plot_window <- if (is.null(fit_window)) NULL else plot_fit_window(fit_window, fit_end)
-  plot_residuals <- model_diagnostics(model_residuals)
 
-  tibble::tibble(
+  out <- tibble::tibble(
     data_fitted = list(tibble::as_tibble(data_fitted)),
     model = list(model),
     model_summary = list(tibble::as_tibble(model_summary)),
     model_derived = list(tibble::as_tibble(model_derived)),
-    model_residuals = list(model_residuals),
     fit_window = list(if (is.null(fit_window)) NULL else tibble::as_tibble(fit_window)),
     plot_model = list(plot_model),
-    plot_window = list(plot_window),
-    plot_residuals = list(plot_residuals)
+    plot_window = list(plot_window)
   )
+  attr(out, "kinetics") <- list(
+    intensity_domain = intensity_domain,
+    fit_level = fit_level,
+    fit_model = fit_model,
+    fit_time_delay = fit_time_delay,
+    fit_phase_1_length = fit_phase_1_length,
+    fit_baseline_length = fit_baseline_length,
+    fit_start = fit_start,
+    fit_end = fit_end,
+    protocol_transient = protocol_transient,
+    protocol_work_rates = protocol_work_rates,
+    vo2_max = vo2_max
+  )
+  out
 }
 
 plot_kinetics <- function(time, vo2, data_fitted, model, fit_baseline_length, time_column, vo2_column) {

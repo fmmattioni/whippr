@@ -2,7 +2,8 @@
 #'
 #' The baseline is given, not fitted. The fit is started from several values
 #' of the time constant and the best one is kept, so that it does not stop at
-#' a poor local solution (Bell et al., 2001).
+#' a poor local solution (Bell et al., 2001). The solution of every start is
+#' kept in the `starts` attribute of the result.
 #'
 #' @param time Time from the onset of the transition, in seconds.
 #' @param vo2 The oxygen uptake at each time.
@@ -80,13 +81,24 @@ fit_exponential <- function(time, vo2, baseline, model = c("mono", "bi", "tri"),
       error = function(e) NULL
     )
   })
-  fits <- fits[!vapply(fits, is.null, logical(1))]
-  if (length(fits) == 0) {
+  solved <- !vapply(fits, is.null, logical(1))
+  if (!any(solved)) {
     stop("The ", model, "-exponential model could not be fitted to these data.", call. = FALSE)
   }
 
-  fits[[which.min(vapply(fits, stats::deviance, numeric(1)))]]
+  starts <- data.frame(tau = rep(NA_real_, length(fits)), deviance = NA_real_)
+  starts$tau[solved] <- vapply(fits[solved], function(fit) stats::coef(fit)[["tau"]], numeric(1))
+  starts$deviance[solved] <- vapply(fits[solved], stats::deviance, numeric(1))
+
+  best <- fits[[which.min(starts$deviance)]]
+  attr(best, "starts") <- starts
+  best
 }
+
+## Which data are the baseline, and which are fitted: time is counted from the onset. A fit that starts at the
+## onset does not take the onset itself, which belongs to the baseline.
+is_baseline <- function(time, fit_baseline_length) time >= -fit_baseline_length & time <= 0
+is_fitted <- function(time, fit_start, fit_end) time <= fit_end & if (fit_start == 0) time > 0 else time >= fit_start
 
 #' The parameters of a fit, with their confidence intervals
 #'
