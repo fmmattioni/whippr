@@ -55,7 +55,11 @@ utils::globalVariables(
     "mono",
     "end",
     "tau",
-    "tau_interval"),
+    "tau_interval",
+    "xend",
+    "yend",
+    "colour",
+    "part"),
   package = "whippr",
   add = FALSE
 )

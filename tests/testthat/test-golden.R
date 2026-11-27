@@ -43,7 +43,7 @@ test_that("interpolation and averages give the same numbers", {
 })
 
 test_that("bins are even and sit at the mean time of their data", {
-  second_by_second <- dplyr::tibble(t = -360:360, VO2 = 1)
+  second_by_second <- tibble::tibble(t = -360:360, VO2 = 1)
 
   for (method in c("ceiling", "round", "floor")) {
     binned <- perform_average(second_by_second, type = "bin", bins = 10, bin_method = method)
@@ -53,7 +53,7 @@ test_that("bins are even and sit at the mean time of their data", {
 
   # a noise-free on-transient is recovered: time delay 15 s, time constant 30 s
   time <- 0:360
-  response <- dplyr::tibble(t = time, VO2 = 1000 + ifelse(time > 15, 1000 * (1 - exp(-(time - 15) / 30)), 0))
+  response <- tibble::tibble(t = time, VO2 = 1000 + ifelse(time > 15, 1000 * (1 - exp(-(time - 15) / 30)), 0))
   binned <- perform_average(response, type = "bin", bins = 5)
   fit <- minpack.lm::nlsLM(
     VO2 ~ 1000 + Amp * (1 - exp(-(t - TD) / tau)),
@@ -196,8 +196,9 @@ test_that("step work rates follow the protocol", {
 })
 
 test_that("a step test without baseline starts in the first step", {
+  transform_time <- function(data) { data$t <- data$t - min(data$t); data }
   no_baseline <- incremental_normalize(
-    dplyr::mutate(step, t = t - min(t)),
+    transform_time(step),
     incremental_type = "step",
     has_baseline = FALSE,
     work_rate_magic = TRUE,

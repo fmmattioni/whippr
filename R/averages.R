@@ -60,12 +60,7 @@ perform_average <- function(.data, type = c("bin", "rolling", "ensemble"), bins 
     if (any(abs(diff(time) - 1) > 1e-6, na.rm = TRUE)) {
       warning("`rolling_window` counts rows. Your data are not second-by-second, so the window is not in seconds. Use `interpolate()` first.", call. = FALSE)
     }
-    ## the mean of every run of `rolling_window` rows, from the sum of all rows up to each row
-    out <- lapply(numeric, function(values) {
-      total <- cumsum(values)
-      n <- length(values)
-      (total[rolling_window:n] - c(0, total[seq_len(n - rolling_window)])) / rolling_window
-    })
+    out <- rolling_rows(numeric, rolling_window)
     status <- paste0("averaged data - ", rolling_window, "-s rolling average")
   } else {
     ## every column is averaged within its group, time included:
@@ -93,4 +88,11 @@ perform_average <- function(.data, type = c("bin", "rolling", "ensemble"), bins 
   metadata$data_status <- status
 
   new_whippr_tibble(tibble::as_tibble(out, .name_repair = "minimal"), metadata)
+}
+
+## The mean of every run of `window` rows, for each column. A run with a missing value is missing.
+rolling_rows <- function(numeric, window) {
+  lapply(numeric, function(values) {
+    as.vector(stats::filter(values, rep(1 / window, window), sides = 1))[window:length(values)]
+  })
 }

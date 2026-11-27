@@ -3,8 +3,8 @@ test_that("bin-averaging works", {
 
   df <- read_data(path = path_example)
 
-  df_averaged <- df %>%
-    interpolate() %>%
+  df_averaged <- df |>
+    interpolate() |>
     perform_average(type = "bin", bins = 30)
 
   expect_s3_class(
@@ -18,8 +18,8 @@ test_that("rolling-averaging works", {
 
   df <- read_data(path = path_example)
 
-  df_averaged <- df %>%
-    interpolate() %>%
+  df_averaged <- df |>
+    interpolate() |>
     perform_average(type = "rolling", rolling_window = 30)
 
   expect_s3_class(

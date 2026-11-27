@@ -4,9 +4,8 @@ test_that("incremental_normalize ramp works", {
   ## read data from ramp test
   df <- read_data(path = path_example)
   ## normalize incremental test data
-  ramp_normalized <- df %>%
+  ramp_normalized <- df |>
     incremental_normalize(
-      .data = .,
       incremental_type = "ramp",
       has_baseline = TRUE,
       baseline_length = 240,
@@ -27,9 +26,8 @@ test_that("incremental_normalize step works", {
   ## read data from ramp test
   df <- read_data(path = path_example)
   ## normalize incremental test data
-  ramp_normalized <- df %>%
+  ramp_normalized <- df |>
     incremental_normalize(
-      .data = .,
       incremental_type = "step",
       has_baseline = TRUE,
       baseline_length = 120,
@@ -52,9 +50,8 @@ test_that("plot_incremental ramp works", {
   ## read data from ramp test
   df <- read_data(path = path_example)
   ## normalize incremental test data
-  ramp_normalized <- df %>%
+  ramp_normalized <- df |>
     incremental_normalize(
-      .data = .,
       incremental_type = "ramp",
       has_baseline = TRUE,
       baseline_length = 240,
@@ -76,9 +73,8 @@ test_that("plot_incremental step works", {
   ## read data from ramp test
   df <- read_data(path = path_example)
   ## normalize incremental test data
-  ramp_normalized <- df %>%
+  ramp_normalized <- df |>
     incremental_normalize(
-      .data = .,
       incremental_type = "step",
       has_baseline = TRUE,
       baseline_length = 120,
@@ -94,4 +90,19 @@ test_that("plot_incremental step works", {
     plot_incremental(ramp_normalized),
     "ggplot"
   )
+})
+
+test_that("incremental_normalize says what is missing", {
+  df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+
+  expect_error(incremental_normalize(), "No data, no fun")
+  expect_error(incremental_normalize(data.frame(t = 1)), "did not read your data")
+  expect_error(incremental_normalize(df, "step", baseline_length = 120), "`step_increase` and `step_length`")
+  expect_error(incremental_normalize(df, "ramp"), "forgot to specify the length of the baseline")
+  expect_error(
+    incremental_normalize(df, "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20),
+    "'baseline_intensity' and 'ramp_increase'"
+  )
+  expect_error(plot_incremental(df), "did not normalized")
+  expect_error(plot_incremental(incremental_normalize(df, "ramp", baseline_length = 240)), "no work rate to plot")
 })

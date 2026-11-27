@@ -12,9 +12,11 @@ vo2_max(
   rer_column = NULL,
   detect_outliers = TRUE,
   cleaning_sd = 3,
-  average_method = c("bin", "rolling"),
+  average_method = c("rolling", "bin"),
   average_length = 30,
-  mrt,
+  average_unit = c("seconds", "breaths"),
+  plateau_interval = 50,
+  plateau_cutoff = NULL,
   plot = TRUE,
   verbose = TRUE,
   ...
@@ -35,78 +37,91 @@ vo2_max(
 
 \item{cleaning_sd}{Half the width of the band that finds the outliers, in standard deviations. Default to \code{3}. See \code{?detect_outliers}.}
 
-\item{average_method}{The average method to be used for VO2max calculation. One of \code{bin} or \code{rolling}.}
+\item{average_method}{\code{"rolling"} (the default) for the highest mean of \code{average_length} consecutive seconds or
+breaths, or \code{"bin"} for the highest of the bins of that length, counted from the start of the test. Only full
+bins are used.}
 
-\item{average_length}{The length, in seconds, of the average to be used. For example, if \code{average_method = bin}, and \code{average_length = 30}, it will perform a 30-s bin-average.
-Only full bins are used: a shorter bin at the start or at the end of the test is left out.}
+\item{average_length}{The length of the average. Default to \code{30}.}
 
-\item{mrt}{A boolean indicating whether to calculate the mean response time. To be implemented soon <-  currently ignored.}
+\item{average_unit}{What \code{average_length} counts: \code{"seconds"} (the default) or \code{"breaths"}.}
+
+\item{plateau_interval}{The work rate range at the end of a ramp test, in watts, over which a plateau is looked
+for. Default to \code{50}. See \code{Plateau}.}
+
+\item{plateau_cutoff}{The increase in VO2 below which there is a plateau, in the unit of VO2 per watt for a ramp
+test and per step for a step test. Default to \code{NULL}: half of the increase of the test itself before its end.}
 
 \item{plot}{A boolean indicating whether to produce a plot with the summary results. Default to \code{TRUE}.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 
-\item{...}{Additional arguments passed onto \code{incremental_normalize()}.}
+\item{...}{Arguments passed onto \code{incremental_normalize()}: the protocol of the test.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} containing one row and the following columns:
-\item{VO2max_absolute}{The absolute VO2max.}
-\item{VO2max_relative}{The relative VO2max.}
-\item{POpeak}{The peak power output.}
-\item{HRmax}{The maximal heart rate.}
-\item{RERmax}{The maximal RER.}
+\item{VO2max_absolute}{The highest VO2. It is a VO2max when \code{plateau} is \code{TRUE}, and a VO2peak otherwise.}
+\item{VO2max_relative}{The same for the VO2 relative to body mass.}
+\item{POpeak}{The peak work rate.}
+\item{HRmax}{The highest heart rate.}
+\item{RERmax}{The highest RER.}
+\item{plateau}{Whether VO2 reached a plateau; missing when it could not be assessed.}
+\item{final_increase}{The increase in VO2 at the end of the test: per watt over the final \code{plateau_interval} of a ramp test, from the next-to-last to the last completed step of a step test.}
+\item{expected_increase}{The increase in VO2 before the end of the test, in the same unit.}
+\item{test_duration}{The duration of the test, in seconds, without the baseline.}
+\item{averaging}{How VO2 and RER were averaged.}
 \item{plot}{The plot, if \code{plot = TRUE}.}
+The units of the columns of the file are in the \code{units} attribute.
 }
 \description{
-It performs the whole process of the VO2max data analysis, which includes:
-data standardization and normalization according to incremental protocol (\code{incremental_normalize()}),
-'bad breaths' detection (\code{detect_outliers()}),
-mean response time calculation (\code{incremental_mrt()}) (currently ignored),
-and maximal values calculation (VO2, PO, HR, RER) (\code{perform_max()}).
-}
-\details{
-TODO
+It performs the whole analysis of a maximal incremental test: the protocol is recognised
+(\code{incremental_normalize()}), the outliers are found (\code{detect_outliers()}), and the highest values are
+calculated, with a test for a plateau in VO2 (\code{perform_max()}).
 }
 \examples{
-\dontrun{
 ## get file path from example data
 path_example <- system.file("ramp_cosmed.xlsx", package = "whippr")
 
 ## read data from ramp test
 df <- read_data(path = path_example)
 
-## normalize incremental test data
-ramp_normalized <- df \%>\%
- incremental_normalize(
-   .data = .,
-   incremental_type = "ramp",
-   has_baseline = TRUE,
-   baseline_length = 240,
-   work_rate_magic = TRUE,
-   baseline_intensity = 20,
-   ramp_increase = 25
- )
-
-## detect outliers
-data_ramp_outliers <- detect_outliers(
- .data = ramp_normalized,
- test_type = "incremental",
- vo2_column = "VO2",
- verbose = TRUE
+results <- vo2_max(
+  df,
+  vo2_relative_column = "VO2/Kg",
+  heart_rate_column = "HR",
+  rer_column = "R",
+  incremental_type = "ramp",
+  baseline_length = 240,
+  work_rate_magic = TRUE,
+  baseline_intensity = 20,
+  ramp_increase = 25,
+  verbose = FALSE
 )
-
-## analyze VO2max
-perform_max(
- .data = data_ramp_outliers,
- vo2_column = "VO2",
- vo2_relative_column = "VO2/Kg",
- heart_rate_column = "HR",
- rer_column = "R",
- average_method = "bin",
- average_length = 30,
- plot = TRUE,
- verbose = FALSE
-)
+results
 }
+\references{
+Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024). A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults. European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
 
+Day, J. R., Rossiter, H. B., Coats, E. M., Skasick, A., & Whipp, B. J. (2003). The maximally attainable VO2 during exercise in humans: the peak vs. maximum issue. Journal of Applied Physiology, 95(5), 1901-1907. \doi{10.1152/japplphysiol.00024.2003}
+
+Knaier, R., Niemeyer, M., Wagner, J., Infanger, D., Hinrichs, T., Klenk, C., Frutig, S., Cajochen, C., & Schmidt-Trucksass, A. (2019). Which cutoffs for secondary VO2max criteria are robust to diurnal variations? Medicine & Science in Sports & Exercise, 51(5), 1006-1013. \doi{10.1249/MSS.0000000000001869}
+
+Kuipers, H., Verstappen, F. T. J., Keizer, H. A., Geurten, P., & van Kranenburg, G. (1985). Variability of aerobic performance in the laboratory and its physiologic correlates. International Journal of Sports Medicine, 6(4), 197-201. \doi{10.1055/s-2008-1025839}
+
+Martin-Rincon, M., Gonzalez-Henriquez, J. J., Losa-Reyna, J., Perez-Suarez, I., Ponce-Gonzalez, J. G., de La Calle-Herrero, J., Perez-Valera, M., Perez-Lopez, A., Curtelin, D., Cherouveim, E. D., Morales-Alamo, D., & Calbet, J. A. L. (2019). Impact of data averaging strategies on VO2max assessment: mathematical modelling and reliability. Scandinavian Journal of Medicine & Science in Sports, 29(10), 1473-1488. \doi{10.1111/sms.13495}
+
+Midgley, A. W., Carroll, S., Marchant, D., McNaughton, L. R., & Siegler, J. (2009). Evaluation of true maximal oxygen uptake based on a novel set of standardized criteria. Applied Physiology, Nutrition, and Metabolism, 34(2), 115-123. \doi{10.1139/H08-146}
+
+Niemeyer, M., Bergmann, T. G. J., & Beneke, R. (2020). Oxygen uptake plateau: calculation artifact or physiological reality? European Journal of Applied Physiology, 120(1), 231-242. \doi{10.1007/s00421-019-04267-7}
+
+Niemeyer, M., Knaier, R., & Beneke, R. (2021). The oxygen uptake plateau - a critical review of the frequently misunderstood phenomenon. Sports Medicine, 51(9), 1815-1834. \doi{10.1007/s40279-021-01471-4}
+
+Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
+
+Poole, D. C., Wilkerson, D. P., & Jones, A. M. (2008). Validity of criteria for establishing maximal O2 uptake during ramp exercise tests. European Journal of Applied Physiology, 102(4), 403-410. \doi{10.1007/s00421-007-0596-3}
+
+Robergs, R. A., Dwyer, D., & Astorino, T. (2010). Recommendations for improved data processing from expired gas analysis indirect calorimetry. Sports Medicine, 40(2), 95-111. \doi{10.2165/11319670-000000000-00000}
+
+Taylor, H. L., Buskirk, E., & Henschel, A. (1955). Maximal oxygen intake as an objective measure of cardio-respiratory performance. Journal of Applied Physiology, 8(1), 73-80. \doi{10.1152/jappl.1955.8.1.73}
+
+Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Streese, L., Hanssen, H., Myers, J., Schmidt-Trucksass, A., & Knaier, R. (2020). New data-based cutoffs for maximal exercise criteria across the lifespan. Medicine & Science in Sports & Exercise, 52(9), 1915-1923. \doi{10.1249/MSS.0000000000002344}
 }

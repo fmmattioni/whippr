@@ -93,6 +93,7 @@ reference:
   - detect_outliers
   - perform_max
   - vo2_max
+  - vo2_verification
 - title: Additional tools
   desc: >
     Collection of a few additional helpful tools

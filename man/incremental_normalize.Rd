@@ -9,13 +9,13 @@ incremental_normalize(
   incremental_type = c("ramp", "step"),
   has_baseline = TRUE,
   baseline_length = NULL,
+  test_end = NULL,
   work_rate_magic = FALSE,
   baseline_intensity = NULL,
   ramp_increase = NULL,
   step_start = NULL,
   step_increase = NULL,
-  step_length = NULL,
-  ...
+  step_length = NULL
 )
 }
 \arguments{
@@ -26,6 +26,9 @@ incremental_normalize(
 \item{has_baseline}{A boolean to indicate whether the data contains a baseline phase. This is used for an incremental test only. Default to \code{TRUE}.}
 
 \item{baseline_length}{The baseline length (in seconds) performed.}
+
+\item{test_end}{The time in the file, in seconds, at which the test ended. Breaths after it are the recovery:
+they are kept, and left out of the analysis. Default to \code{NULL}: the test ends with the file.}
 
 \item{work_rate_magic}{A boolean indicating whether to perform the work rate calculations. When set to \code{TRUE},
 it will calculate the work rate throughout a ramp or step test. In the case of a step test, it will also
@@ -44,8 +47,6 @@ above \code{baseline_intensity}.}
 \verb{25 W} at each step, then pass the number \code{25} to this argument.}
 
 \item{step_length}{A numeric atomic vector indicating the length (in seconds) of each step in the step incremental test.}
-
-\item{...}{Additional arguments. Currently ignored.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble}
@@ -63,9 +64,8 @@ path_example <- system.file("ramp_cosmed.xlsx", package = "whippr")
 df <- read_data(path = path_example)
 
 ## normalize incremental test data
-ramp_normalized <- df \%>\%
- incremental_normalize(
-   .data = .,
+ramp_normalized <- incremental_normalize(
+   df,
    incremental_type = "ramp",
    has_baseline = TRUE,
    baseline_length = 240,
@@ -81,9 +81,8 @@ path_example_step <- system.file("step_cortex.xlsx", package = "whippr")
 df_step <- read_data(path = path_example_step)
 
 ## normalize incremental test data
-step_normalized <- df_step \%>\%
- incremental_normalize(
-   .data = .,
+step_normalized <- incremental_normalize(
+   df_step,
    incremental_type = "step",
    has_baseline = TRUE,
    baseline_length = 120,

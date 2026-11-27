@@ -1,5 +1,13 @@
 # whippr (development version)
 
+* `perform_max()` and `vo2_max()` take the highest 30 consecutive seconds by default (`average_method = "rolling"`), and can average in breaths (`average_unit`).
+* `perform_max()` and `vo2_max()` test whether VO2 reached a plateau (`plateau`, `final_increase`, `expected_increase`), for ramp and step tests.
+* `perform_max()` and `vo2_max()` analyse the test itself: the baseline and the recovery are left out. New `test_end` in `incremental_normalize()` marks the recovery.
+* `perform_max()` and `vo2_max()` return the duration of the test and how the values were averaged, with the units of the file in the `units` attribute. `POpeak` is no longer cut to a whole watt.
+* The VO2max plot shows the plateau test and the unit of the file. It no longer needs the ggforce and ggtext packages.
+* New `vo2_verification()` compares a verification bout with the incremental test.
+* The `mrt` argument of `vo2_max()` and the `...` of `incremental_normalize()` are gone.
+* whippr no longer exports the `%>%` pipe, and no longer depends on dplyr, tidyr, stringr, glue, cli and magrittr.
 * New `kinetics_checks()` runs a list of checks on a VO2 kinetics analysis.
 * New `kinetics_transitions()` describes each transition, alone and left out, and flags the ones that stand out.
 * New `kinetics_fit_quality()` compares one exponential with two.

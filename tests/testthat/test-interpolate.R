@@ -3,7 +3,7 @@ test_that("interpolation works", {
 
   df <- read_data(path = path_example)
 
-  df_interpolated <- df %>%
+  df_interpolated <- df |>
     interpolate()
 
   expect_s3_class(
