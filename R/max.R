@@ -410,19 +410,40 @@ vo2_plateau <- function(time, work_rate, vo2, protocol, interval = 50, cutoff = 
   if (protocol$step_increase < 25 || step_length < 60) {
     return(not_assessed("A plateau is looked for in steps of at least 25 W and one minute only (Niemeyer et al., 2020)."))
   }
-  step <- pmax(ceiling(time / step_length), 1)
-  ## shortcut: a step counts as completed when the test went on to within 5 s of its end
-  completed <- step[step * step_length <= max(time) + 5]
-  last_minute <- step %in% completed & time > step * step_length - 60
-  step_vo2 <- as.vector(tapply(vo2[last_minute], step[last_minute], mean))
-  if (length(step_vo2) < 4) {
+  steps <- step_values(data.frame(time = time, vo2 = vo2), step_length)
+  if (nrow(steps) < 4) {
     return(not_assessed("A plateau is looked for in tests of at least four completed steps."))
   }
-  rises <- diff(step_vo2)
+  rises <- diff(steps$vo2)
   decide(
     rises[length(rises)], mean(rises[-length(rises)]),
-    note = if (max(step) > max(completed)) "The last step was not completed: the plateau was looked for in the steps before it."
+    note = if (!attr(steps, "all_completed")) "The last step was not completed: the plateau was looked for in the steps before it."
   )
+}
+
+#' The values of each completed step of a step test
+#'
+#' @param breaths A data frame with the `time` from the start of the first step, in seconds, and the columns to
+#'   average.
+#' @param step_length The length of the steps, in seconds.
+#' @param last How many seconds at the end of each step are averaged.
+#'
+#' @return a data frame with one row per completed step: `step` and the mean of each column, the time included.
+#'   Its attribute `all_completed` says whether the test ended with a completed step.
+#' @keywords internal
+step_values <- function(breaths, step_length, last = 60) {
+  step <- pmax(ceiling(breaths$time / step_length), 1)
+  ## shortcut: a step counts as completed when the test went on to within 5 s of its end
+  completed <- step * step_length <= max(breaths$time) + 5
+  averaged <- completed & breaths$time > step * step_length - last
+  out <- if (any(averaged)) {
+    stats::aggregate(breaths[averaged, , drop = FALSE], list(step = step[averaged]), mean, na.rm = TRUE)
+  } else {
+    ## no step was completed
+    cbind(step = integer(), breaths[0, , drop = FALSE])
+  }
+  attr(out, "all_completed") <- all(completed)
+  out
 }
 
 ## VO2 against work rate with the two lines of the plateau test, or against time without a work rate

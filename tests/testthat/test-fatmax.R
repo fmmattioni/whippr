@@ -1,0 +1,164 @@
+test_that("substrate oxidation matches the worked example of Jeukendrup and Wallis (2005)", {
+  # their table 3: VO2 2.500 and VCO2 2.250 L/min, no protein oxidation
+  example <- data.frame(VO2 = 2.5, VCO2 = 2.25)
+  rates <- function(...) {
+    res <- substrate_oxidation(example, ...)
+    round(c(res$carbohydrate_oxidation, res$fat_oxidation), 2)
+  }
+  expect_equal(rates(), c(2.07, 0.41))
+  expect_equal(rates(intensity = "low"), c(2.12, 0.41))
+  expect_equal(rates(equation = "frayn"), c(2.21, 0.42))
+  expect_equal(rates(equation = "peronnet"), c(2.25, 0.41))
+
+  res <- substrate_oxidation(example)
+  expect_named(res, c("VO2", "VCO2", "rer", "fat_oxidation", "carbohydrate_oxidation", "energy_expenditure", "fat_energy"))
+  expect_equal(res$rer, 0.9)
+  # their energy equations (table 5): 0.550 VCO2 + 4.471 VO2, and 0.575 VCO2 + 4.435 VO2 at low intensity
+  expect_equal(res$energy_expenditure, 0.550 * 2.25 + 4.471 * 2.5, tolerance = 1e-3)
+  expect_equal(substrate_oxidation(example, intensity = "low")$energy_expenditure, 0.575 * 2.25 + 4.435 * 2.5, tolerance = 1e-3)
+  expect_equal(res$fat_energy, 100 * 9.75 * res$fat_oxidation / res$energy_expenditure)
+
+  # nitrogen excretion takes protein oxidation into account
+  with_protein <- substrate_oxidation(example, nitrogen = 0.01)
+  expect_equal(with_protein$fat_oxidation, res$fat_oxidation - 1.77 * 0.01)
+  expect_equal(with_protein$carbohydrate_oxidation, res$carbohydrate_oxidation - 0.40 * 0.01)
+})
+
+test_that("substrate oxidation handles units, high ratios and the data of a file", {
+  # mL/min gives the same as L/min
+  expect_equal(
+    substrate_oxidation(data.frame(VO2 = 2500, VCO2 = 2250))$fat_oxidation,
+    substrate_oxidation(data.frame(VO2 = 2.5, VCO2 = 2.25))$fat_oxidation
+  )
+
+  # VCO2 above VO2: no fat oxidation; a ratio below 0.7: no carbohydrate oxidation
+  high <- substrate_oxidation(data.frame(VO2 = 3, VCO2 = 3.3))
+  expect_equal(c(high$rer, high$fat_oxidation, high$fat_energy), c(1.1, 0, 0))
+  low <- substrate_oxidation(data.frame(VO2 = 1, VCO2 = 0.65))
+  expect_equal(c(low$carbohydrate_oxidation, low$fat_energy), c(0, 100))
+
+  df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+  res <- substrate_oxidation(df)
+  expect_s3_class(res, "whippr")
+  expect_equal(nrow(res), nrow(df))
+  expect_equal(res$rer, df$VCO2 / df$VO2)
+  expect_equal(res$fat_oxidation, pmax(1.695 * df$VO2 - 1.701 * df$VCO2, 0) / 1000)
+
+  expect_error(substrate_oxidation(1:3), "data frame")
+  expect_error(substrate_oxidation(df, vco2_column = "CO2"), "column CO2 does not exist")
+})
+
+test_that("the values of the completed steps are averaged", {
+  breaths <- data.frame(time = seq(2, 400, by = 2), vo2 = seq(2, 400, by = 2))
+  steps <- step_values(breaths, step_length = 120)
+  # three completed steps; the last 60 s of each
+  expect_equal(steps$step, 1:3)
+  expect_equal(steps$vo2, c(mean(seq(62, 120, 2)), mean(seq(182, 240, 2)), mean(seq(302, 360, 2))))
+  expect_false(attr(steps, "all_completed"))
+
+  expect_true(attr(step_values(breaths[breaths$time <= 358, ], 120), "all_completed"))
+  # a test that stopped in its first step has no completed step
+  expect_equal(nrow(step_values(breaths[breaths$time <= 60, ], 120)), 0)
+  expect_equal(step_values(breaths, 120, last = 20)$vo2[1], mean(seq(102, 120, 2)))
+})
+
+test_that("Fatmax is found from a test with a known fat oxidation", {
+  test <- simulate_fatmax()
+  expect_message(res <- fatmax(test, heart_rate_column = "HR", vo2_max = 3.6), "Maximal fat oxidation: 0.50 g/min at a VO2 of 1.2[0-9]* \\(90 W\\)")
+
+  expect_s3_class(res, "whippr_fatmax")
+  expect_named(res, c("marker", "vo2", "percent_vo2max", "work_rate", "heart_rate", "fat_oxidation"))
+  expect_equal(res$marker, c("Fatmax", "Fatmax zone, lower", "Fatmax zone, upper", "Fatmax (measured)", "Fatmin", "Crossover"))
+  marker <- function(name) as.data.frame(res)[res$marker == name, ]
+
+  # the polynomial is highest at a VO2 of 1.2 L/min, with 0.5 g/min
+  top <- marker("Fatmax")
+  expect_equal(top$vo2, 1.2, tolerance = 1e-3)
+  expect_equal(top$fat_oxidation, 0.5, tolerance = 1e-4)
+  expect_equal(top$percent_vo2max, 100 * top$vo2 / 3.6)
+  # the second step (1.2 L/min) was at 90 W, with a heart rate of 104
+  expect_equal(c(top$work_rate, top$heart_rate), c(90, 104), tolerance = 1e-3)
+
+  # the zone: where fat oxidation is 90% of the maximum
+  zone <- c(marker("Fatmax zone, lower")$vo2, marker("Fatmax zone, upper")$vo2)
+  upper <- uniroot(function(v) fat_of(v) - 0.45, c(1.2, 3))$root
+  # at the first step (0.9 L/min) fat oxidation is 0.47 g/min, inside the zone: the zone starts with the test
+  expect_equal(zone, c(0.9, upper), tolerance = 2e-3)
+  expect_equal(marker("Fatmax zone, upper")$fat_oxidation, 0.45, tolerance = 2e-3)
+
+  # the highest measured step is the same here
+  expect_equal(c(marker("Fatmax (measured)")$vo2, marker("Fatmax (measured)")$fat_oxidation), c(1.2, 0.5), tolerance = 1e-4)
+
+  steps <- attr(res, "steps")
+  expect_equal(steps$vo2, 0.6 + 0.3 * 1:9)
+  expect_equal(steps$fat_oxidation[1:7], fat_of(steps$vo2[1:7]))
+  expect_equal(steps$fat_oxidation[8:9], c(0, 0))
+
+  # Fatmin: the ratio reaches 1 between the seventh and the eighth step
+  by_hand <- 2.7 + (1 - steps$rer[7]) / (1.05 - steps$rer[7]) * 0.3
+  expect_equal(marker("Fatmin")$vo2, by_hand)
+  expect_equal(marker("Fatmin")$fat_oxidation, 0)
+
+  # crossover: half of the energy from fat, between two steps
+  below <- which(steps$fat_energy <= 50)[1]
+  crossover <- steps$vo2[below - 1] +
+    (50 - steps$fat_energy[below - 1]) / (steps$fat_energy[below] - steps$fat_energy[below - 1]) * 0.3
+  expect_equal(marker("Crossover")$vo2, crossover)
+  expect_gt(marker("Crossover")$vo2, top$vo2)
+
+  expect_s3_class(autoplot(res), "ggplot")
+})
+
+test_that("Fatmax takes the options and the result of vo2_max()", {
+  test <- simulate_fatmax()
+  silent <- function(...) fatmax(test, verbose = FALSE, ...)
+
+  expect_true(all(is.na(silent()$percent_vo2max)))
+  expect_true(all(is.na(silent()$heart_rate)))
+  expect_equal(silent(vo2_max = data.frame(VO2max_absolute = 3.6))$percent_vo2max[1], 100 * 1.2 / 3.6, tolerance = 1e-3)
+
+  # a wider zone
+  wide <- silent(zone = 0.2)
+  expect_equal(wide$fat_oxidation[3], 0.4, tolerance = 2e-3)
+
+  # another set of equations gives a slightly different fat oxidation from the same gases
+  expect_false(isTRUE(all.equal(silent(equation = "frayn")$fat_oxidation[1], silent()$fat_oxidation[1])))
+  # the window that is averaged does not matter in a test without noise
+  expect_equal(silent(average_last = 120)$vo2, silent()$vo2)
+})
+
+test_that("Fatmax says what it cannot do and what to keep in mind", {
+  expect_error(fatmax(data.frame(t = 1)), "found from a step test")
+  ramp <- incremental_normalize(
+    read_data(system.file("ramp_cosmed.xlsx", package = "whippr")), "ramp", baseline_length = 240
+  )
+  expect_error(fatmax(ramp), "found from a step test")
+  expect_error(fatmax(simulate_fatmax(), vco2_column = "CO2"), "column CO2 does not exist")
+  expect_error(fatmax(simulate_fatmax(steps = 3), verbose = FALSE), "at least four completed steps with a respiratory exchange ratio of 1 or less: there are 3")
+
+  expect_message(fatmax(simulate_fatmax(step_length = 120)), "The steps lasted 120 s")
+  expect_message(fatmax(simulate_fatmax(), vo2_max = 1.5), "above 75% of VO2max")
+  # fat oxidation falls from the first step on
+  falling <- simulate_fatmax()
+  falling$VO2 <- falling$VO2 + 0.6
+  falling$VCO2 <- ifelse(falling$VCO2 > 1.04 * (falling$VO2 - 0.6), 1.05 * falling$VO2, (1.695 * falling$VO2 - fat_of(falling$VO2)) / 1.701)
+  expect_message(fatmax(falling), "highest at the first step that was analysed")
+})
+
+test_that("the example step test gives the same numbers", {
+  df <- read_data(system.file("step_cortex.xlsx", package = "whippr"))
+  step_test <- incremental_normalize(
+    df, "step", baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 0, step_start = 50,
+    step_increase = 25, step_length = 180
+  )
+  step_test <- detect_outliers(step_test, test_type = "incremental", vo2_column = "V'O2 (STPD)", verbose = FALSE)
+  # not a Fatmax test: the ratio is close to 1 from the start
+  expect_message(
+    res <- fatmax(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", heart_rate_column = "HF"),
+    "no crossover in this test"
+  )
+  expect_equal(res$vo2[1:5], c(1.506236, 1.408495, 1.598264, 1.396870, 1.955558), tolerance = 1e-5)
+  expect_equal(res$fat_oxidation[c(1, 4)], c(0.1983328, 0.2617080), tolerance = 1e-5)
+  expect_true(is.na(res$vo2[6]))
+  expect_equal(nrow(attr(res, "steps")), 9)
+})

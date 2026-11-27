@@ -1,5 +1,7 @@
 # whippr (development version)
 
+* New `substrate_oxidation()` calculates fat and carbohydrate oxidation and energy expenditure from VO2 and VCO2.
+* New `fatmax()` finds the maximal fat oxidation, Fatmax, the Fatmax zone, Fatmin and the crossover point of a step test, and `autoplot()` draws them.
 * New `incremental_mrt()` estimates the mean response time of a ramp test, from a moderate bout before the ramp, a flat baseline followed by a straight rise, the back-extrapolation, or an exponential.
 * New `incremental_work_rate()` gives the constant work rate at which a VO2 of the ramp test is reached, with a correction above the gas exchange threshold (Caen's gap, or step-ramp-step).
 * `perform_max()` and `vo2_max()` take the highest 30 consecutive seconds by default (`average_method = "rolling"`), and can average in breaths (`average_unit`).

@@ -60,7 +60,8 @@ utils::globalVariables(
     "yend",
     "colour",
     "part",
-    "t"),
+    "t",
+    "fat_oxidation"),
   package = "whippr",
   add = FALSE
 )
