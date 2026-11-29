@@ -68,11 +68,18 @@ diagnostics
 if (interactive()) autoplot(diagnostics)
 }
 \references{
-Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+\doi{10.1152/jappl.1987.62.5.2003}
 
-Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
+Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and
+nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
 
-Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606. \doi{10.1152/japplphysiol.01092.2010}
+Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics
+as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606.
+\doi{10.1152/japplphysiol.01092.2010}
 
-Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
+Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic
+asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and
+high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
 }

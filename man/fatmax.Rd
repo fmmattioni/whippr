@@ -103,17 +103,28 @@ step_test <- incremental_normalize(
 fatmax(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", verbose = FALSE)
 }
 \references{
-Achten, J., Gleeson, M., & Jeukendrup, A. E. (2002). Determination of the exercise intensity that elicits maximal fat oxidation. Medicine & Science in Sports & Exercise, 34(1), 92-97. \doi{10.1097/00005768-200201000-00015}
+Achten, J., Gleeson, M., & Jeukendrup, A. E. (2002). Determination of the exercise intensity that elicits maximal
+fat oxidation. Medicine & Science in Sports & Exercise, 34(1), 92-97. \doi{10.1097/00005768-200201000-00015}
 
-Brooks, G. A., & Mercier, J. (1994). Balance of carbohydrate and lipid utilization during exercise: the "crossover" concept. Journal of Applied Physiology, 76(6), 2253-2261. \doi{10.1152/jappl.1994.76.6.2253}
+Brooks, G. A., & Mercier, J. (1994). Balance of carbohydrate and lipid utilization during exercise: the "crossover"
+concept. Journal of Applied Physiology, 76(6), 2253-2261. \doi{10.1152/jappl.1994.76.6.2253}
 
-Cheneviere, X., Malatesta, D., Peters, E. M., & Borrani, F. (2009). A mathematical model to describe fat oxidation kinetics during graded exercise. Medicine & Science in Sports & Exercise, 41(8), 1615-1625. \doi{10.1249/MSS.0b013e31819e2f91}
+Cheneviere, X., Malatesta, D., Peters, E. M., & Borrani, F. (2009). A mathematical model to describe fat oxidation
+kinetics during graded exercise. Medicine & Science in Sports & Exercise, 41(8), 1615-1625.
+\doi{10.1249/MSS.0b013e31819e2f91}
 
-Chrzanowski-Smith, O. J., Edinburgh, R. M., Thomas, M. P., Haralabidis, N., Williams, S., Betts, J. A., & Gonzalez, J. T. (2020). The day-to-day reliability of peak fat oxidation and FATMAX. European Journal of Applied Physiology, 120, 1745-1759. \doi{10.1007/s00421-020-04397-3}
+Chrzanowski-Smith, O. J., Edinburgh, R. M., Thomas, M. P., Haralabidis, N., Williams, S., Betts, J. A., & Gonzalez,
+J. T. (2020). The day-to-day reliability of peak fat oxidation and FATMAX. European Journal of Applied Physiology,
+120, 1745-1759. \doi{10.1007/s00421-020-04397-3}
 
-Croci, I., Borrani, F., Byrne, N., Wood, R., Hickman, I., Cheneviere, X., & Malatesta, D. (2014). Reproducibility of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9, e97930. \doi{10.1371/journal.pone.0097930}
+Croci, I., Borrani, F., Byrne, N., Wood, R., Hickman, I., Cheneviere, X., & Malatesta, D. (2014). Reproducibility
+of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9, e97930.
+\doi{10.1371/journal.pone.0097930}
 
-Hogan, C., Cross, T. J., Tiong, M., Pratheepan, P., Blaxland, A., Machan, E., & Rooney, K. (2026). The agreement between Fatmax and the gas-exchange and blood lactate thresholds: a systematic review and meta-analysis. Medicine & Science in Sports & Exercise, 58, 2145-2162. \doi{10.1249/mss.0000000000004027}
+Hogan, C., Cross, T. J., Tiong, M., Pratheepan, P., Blaxland, A., Machan, E., & Rooney, K. (2026). The agreement
+between Fatmax and the gas-exchange and blood lactate thresholds: a systematic review and meta-analysis. Medicine &
+Science in Sports & Exercise, 58, 2145-2162. \doi{10.1249/mss.0000000000004027}
 
-Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
+Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas
+exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
 }

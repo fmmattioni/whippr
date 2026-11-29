@@ -52,7 +52,9 @@ Steps with a respiratory exchange ratio above 1 are marked as not valid: above t
 state, energy that is not measured by the gas exchange contributes (Fletcher et al., 2009).
 }
 \references{
-Fletcher, J. R., Esau, S. P., & MacIntosh, B. R. (2009). Economy of running: beyond the measurement of oxygen uptake. Journal of Applied Physiology, 107(6), 1918-1922. \doi{10.1152/japplphysiol.00307.2009}
+Fletcher, J. R., Esau, S. P., & MacIntosh, B. R. (2009). Economy of running: beyond the measurement of oxygen
+uptake. Journal of Applied Physiology, 107(6), 1918-1922. \doi{10.1152/japplphysiol.00307.2009}
 
-Shaw, A. J., Ingham, S. A., & Folland, J. P. (2014). The valid measurement of running economy in runners. Medicine & Science in Sports & Exercise, 46(10), 1968-1973. \doi{10.1249/MSS.0000000000000311}
+Shaw, A. J., Ingham, S. A., & Folland, J. P. (2014). The valid measurement of running economy in runners. Medicine
+& Science in Sports & Exercise, 46(10), 1968-1973. \doi{10.1249/MSS.0000000000000311}
 }

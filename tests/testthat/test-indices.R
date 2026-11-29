@@ -13,7 +13,10 @@ simulate_gas <- function(test_end = NULL) {
     PetO2 = 100, PetCO2 = 40
   )
   data <- new_whippr_tibble(
-    data, list(read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "ml/min", VCO2 = "ml/min", VE = "l/min"))
+    data, list(
+      read_data = TRUE, data_status = "raw data", time_column = "t",
+      units = c(t = "s", VO2 = "ml/min", VCO2 = "ml/min", VE = "l/min")
+    )
   )
   incremental_normalize(
     data, incremental_type = "ramp", baseline_length = 240, test_end = test_end, work_rate_magic = TRUE,
@@ -26,7 +29,10 @@ test_that("the FRIEND reference values are those of the paper", {
   expect_named(friend_reference, c("mode", "sex", "age_group", "n", "mean", "sd", paste0("p", seq(10, 90, 10))))
   # a few values of tables 3 and 4 of Kaminsky et al. (2022)
   first <- friend_reference[1, ]
-  expect_equal(unlist(first[c("n", "mean", "sd", "p10", "p50", "p90")]), c(n = 1278, mean = 45.2, sd = 11.8, p10 = 28.6, p50 = 46.5, p90 = 58.6))
+  expect_equal(
+    unlist(first[c("n", "mean", "sd", "p10", "p50", "p90")]),
+    c(n = 1278, mean = 45.2, sd = 11.8, p10 = 28.6, p50 = 46.5, p90 = 58.6)
+  )
   last <- friend_reference[28, ]
   expect_equal(c(last$mode, last$sex, last$age_group), c("cycle", "female", "80-89"))
   expect_equal(unlist(last[c("n", "p10", "p90")]), c(n = 27, p10 = 7.8, p90 = 18.1))
@@ -128,10 +134,14 @@ test_that("the indices of the example ramp test are the same", {
     test_end = 900, work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25
   )
   ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
-  res <- incremental_indices(ramp, heart_rate_column = "HR", vo2_get = 2000, vo2_rcp = 2900, age = 30, sex = "male", height = 180)
+  res <- incremental_indices(
+    ramp, heart_rate_column = "HR", vo2_get = 2000, vo2_rcp = 2900, age = 30, sex = "male", height = 180
+  )
   value <- stats::setNames(res$value, res$index)
   expect_equal(
-    unname(value[c("OUES", "VE/VCO2 slope", "VE/VCO2 slope, up to the RCP", "VE/VCO2 nadir", "VE/VCO2 at GET", "dVO2/dWR", "O2 pulse")]),
+    unname(value[c(
+      "OUES", "VE/VCO2 slope", "VE/VCO2 slope, up to the RCP", "VE/VCO2 nadir", "VE/VCO2 at GET", "dVO2/dWR", "O2 pulse"
+    )]),
     c(3301.11296, 37.24007, 31.27658, 26.60341, 27.46586, 10.77278, 18.80796),
     tolerance = 1e-6
   )
@@ -147,7 +157,9 @@ simulate_steps <- function(work_rates = seq(80, 280, 40), speeds = FALSE) {
   rer <- ifelse(step == length(work_rates), 1.05, 0.9)
   data <- tibble::tibble(t = time, VO2 = vo2, VCO2 = rer * vo2)
   data <- new_whippr_tibble(
-    data, list(read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "l/min", VCO2 = "l/min"))
+    data, list(
+      read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "l/min", VCO2 = "l/min")
+    )
   )
   incremental_normalize(
     data, incremental_type = "step", baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 30,
@@ -162,7 +174,9 @@ test_that("gross and delta efficiency are recovered", {
   expect_equal(res$valid, c(rep(TRUE, 5), FALSE))
 
   # by hand: the energy of Jeukendrup and Wallis (2005) at an RER of 0.9, in watts
-  energy <- substrate_oxidation(data.frame(VO2 = 0.3 + 0.0115 * res$work_rate, VCO2 = 0.9 * (0.3 + 0.0115 * res$work_rate)))$energy_expenditure * 4186.8 / 60
+  energy <- substrate_oxidation(data.frame(
+    VO2 = 0.3 + 0.0115 * res$work_rate, VCO2 = 0.9 * (0.3 + 0.0115 * res$work_rate)
+  ))$energy_expenditure * 4186.8 / 60
   expect_equal(res$energy_expenditure[1:5], energy[1:5])
   expect_equal(res$gross_efficiency[1:5], 100 * res$work_rate[1:5] / energy[1:5])
   # at a constant RER the energy rises in proportion to VO2: delta efficiency from its slope

@@ -10,7 +10,9 @@ simulate_fatmax <- function(step_length = 180, steps = 9) {
   vco2 <- ifelse(step >= 8, 1.05 * vo2, (1.695 * vo2 - fat_of(vo2)) / 1.701)
   data <- tibble::tibble(t = time, VO2 = vo2, VCO2 = vco2, HR = 80 + 12 * step)
   data <- new_whippr_tibble(
-    data, list(read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "l/min", VCO2 = "l/min"))
+    data, list(
+      read_data = TRUE, data_status = "raw data", time_column = "t", units = c(t = "s", VO2 = "l/min", VCO2 = "l/min")
+    )
   )
   incremental_normalize(
     data, incremental_type = "step", baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 30,

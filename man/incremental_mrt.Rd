@@ -34,7 +34,8 @@ rise is fitted. Default to \code{120}.}
 
 \item{fit_level}{The confidence level of the interval. Default to \code{0.95}.}
 
-\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to \code{"VO2"}.}
+\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
+\code{"VO2"}.}
 
 \item{plot}{A boolean indicating whether to produce a plot of the fit. Default to \code{TRUE}.}
 }
@@ -70,7 +71,8 @@ it gets there. The start of the ramp, when VO2 bends, is not in the fit. One to 
 (Wilcox et al., 2016; Markovitz et al., 2004).
 
 \strong{\code{"exponential"}} (Whipp et al., 1981). The response of a first-order system to a ramp,
-\deqn{VO_{2}(t) = baseline + S \cdot (t - \tau' \cdot (1 - e^{-t / \tau'}))}{VO2(t) = baseline + S * (t - tau' * (1 - exp(-t / tau')))}
+\deqn{VO_{2}(t) = baseline + S \cdot (t - \tau' \cdot (1 - e^{-t / \tau'}))}{
+VO2(t) = baseline + S * (t - tau' * (1 - exp(-t / tau')))}
 is fitted from 180 seconds before the ramp to the end of the test, with \code{t} counted from the start of the ramp.
 \code{S} is the rise in VO2 per second and \eqn{\tau'} the effective time constant, which is the lag (Keir et al.,
 2016; Iannetta et al., 2019a).
@@ -105,19 +107,31 @@ incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
 incremental_mrt(ramp, method = "exponential", plot = FALSE)
 }
 \references{
-Boone, J., & Bourgois, J. (2012). The oxygen uptake response to incremental ramp exercise: methodogical and physiological issues. Sports Medicine, 42(6), 511-526. \doi{10.2165/11599690-000000000-00000}
+Boone, J., & Bourgois, J. (2012). The oxygen uptake response to incremental ramp exercise: methodogical and
+physiological issues. Sports Medicine, 42(6), 511-526. \doi{10.2165/11599690-000000000-00000}
 
-Hughson, R. L., & Inman, M. D. (1986). Oxygen uptake kinetics from ramp work tests: variability of single test values. Journal of Applied Physiology, 61(1), 373-376. \doi{10.1152/jappl.1986.61.1.373}
+Hughson, R. L., & Inman, M. D. (1986). Oxygen uptake kinetics from ramp work tests: variability of single test
+values. Journal of Applied Physiology, 61(1), 373-376. \doi{10.1152/jappl.1986.61.1.373}
 
-Iannetta, D., Murias, J. M., & Keir, D. A. (2019a). A simple method to quantify the VO2 mean response time of ramp-incremental exercise. Medicine & Science in Sports & Exercise, 51(5), 1080-1086. \doi{10.1249/MSS.0000000000001880}
+Iannetta, D., Murias, J. M., & Keir, D. A. (2019a). A simple method to quantify the VO2 mean response time of
+ramp-incremental exercise. Medicine & Science in Sports & Exercise, 51(5), 1080-1086.
+\doi{10.1249/MSS.0000000000001880}
 
-Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019b). Establishing the VO2 versus constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal of Applied Physiology, 127, 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
+Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019b). Establishing the VO2 versus
+constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal
+of Applied Physiology, 127, 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
 
-Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of Applied Physiology, 120, 503-513. \doi{10.1152/japplphysiol.00804.2015}
+Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of
+muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of
+Applied Physiology, 120, 503-513. \doi{10.1152/japplphysiol.00804.2015}
 
-Markovitz, G. H., Sayre, J. W., Storer, T. W., & Cooper, C. B. (2004). On issues of confidence in determining the time constant for oxygen uptake kinetics. British Journal of Sports Medicine, 38, 553-560. \doi{10.1136/bjsm.2003.004721}
+Markovitz, G. H., Sayre, J. W., Storer, T. W., & Cooper, C. B. (2004). On issues of confidence in determining the
+time constant for oxygen uptake kinetics. British Journal of Sports Medicine, 38, 553-560.
+\doi{10.1136/bjsm.2003.004721}
 
-Whipp, B. J., Davis, J. A., Torres, F., & Wasserman, K. (1981). A test to determine parameters of aerobic function during exercise. Journal of Applied Physiology, 50(1), 217-221. \doi{10.1152/jappl.1981.50.1.217}
+Whipp, B. J., Davis, J. A., Torres, F., & Wasserman, K. (1981). A test to determine parameters of aerobic function
+during exercise. Journal of Applied Physiology, 50(1), 217-221. \doi{10.1152/jappl.1981.50.1.217}
 
-Wilcox, S. L., Broxterman, R. M., & Barstow, T. J. (2016). Constructing quasi-linear VO2 responses from nonlinear parameters. Journal of Applied Physiology, 120, 121-129. \doi{10.1152/japplphysiol.00507.2015}
+Wilcox, S. L., Broxterman, R. M., & Barstow, T. J. (2016). Constructing quasi-linear VO2 responses from nonlinear
+parameters. Journal of Applied Physiology, 120, 121-129. \doi{10.1152/japplphysiol.00507.2015}
 }

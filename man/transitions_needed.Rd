@@ -75,7 +75,12 @@ transitions_needed(noise_sd = 100, amplitude = 1000)
 transitions_needed(noise_sd = 100, amplitude = 500)
 }
 \references{
-Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+\doi{10.1152/japplphysiol.00988.2016}
 
-Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+\doi{10.1152/jappl.1987.62.5.2003}
 }

@@ -43,13 +43,18 @@
 #' `energy_expenditure` (kcal/min) and `fat_energy` (the percentage of the energy that comes from fat).
 #'
 #' @references
-#' Frayn, K. N. (1983). Calculation of substrate oxidation rates in vivo from gaseous exchange. Journal of Applied Physiology, 55(2), 628-634. \doi{10.1152/jappl.1983.55.2.628}
+#' Frayn, K. N. (1983). Calculation of substrate oxidation rates in vivo from gaseous exchange. Journal of Applied
+#' Physiology, 55(2), 628-634. \doi{10.1152/jappl.1983.55.2.628}
 #'
-#' Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
+#' Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas
+#' exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
 #'
-#' Peronnet, F., & Massicotte, D. (1991). Table of nonprotein respiratory quotient: an update. Canadian Journal of Sport Sciences, 16, 23-29.
+#' Peronnet, F., & Massicotte, D. (1991). Table of nonprotein respiratory quotient: an update. Canadian Journal of
+#' Sport Sciences, 16, 23-29.
 #'
-#' Robles-Gonzalez, L., Gutierrez-Hellin, J., Aguilar-Navarro, M., Ruiz-Moreno, C., Munoz, A., Del-Coso, J., Ruiz, J. R., & Amaro-Gahete, F. J. (2021). Inter-day reliability of resting metabolic rate and maximal fat oxidation during exercise in healthy men using the Ergostik gas analyzer. Nutrients, 13, 4308. \doi{10.3390/nu13124308}
+#' Robles-Gonzalez, L., Gutierrez-Hellin, J., Aguilar-Navarro, M., Ruiz-Moreno, C., Munoz, A., Del-Coso, J., Ruiz, J.
+#' R., & Amaro-Gahete, F. J. (2021). Inter-day reliability of resting metabolic rate and maximal fat oxidation during
+#' exercise in healthy men using the Ergostik gas analyzer. Nutrients, 13, 4308. \doi{10.3390/nu13124308}
 #'
 #' @export
 #'
@@ -83,7 +88,8 @@ substrate_oxidation <- function(
   vo2 <- .data[[vo2_column]] / per_litre
   vco2 <- .data[[vco2_column]] / per_litre
 
-  coefficient <- substrate_equations[[if (equation == "jeukendrup" && intensity == "low") "jeukendrup_low" else equation]]
+  set <- if (equation == "jeukendrup" && intensity == "low") "jeukendrup_low" else equation
+  coefficient <- substrate_equations[[set]]
   carbohydrate <- coefficient[["cho_vco2"]] * vco2 - coefficient[["cho_vo2"]] * vo2 - coefficient[["cho_n"]] * nitrogen
   fat <- coefficient[["fat_vo2"]] * vo2 - coefficient[["fat_vco2"]] * vco2 - coefficient[["fat_n"]] * nitrogen
   ## a negative rate is not an oxidation rate: fat when VCO2 is above VO2, carbohydrate at a ratio below 0.7
@@ -103,8 +109,16 @@ substrate_oxidation <- function(
 ## Per L/min of VCO2 and VO2 and per g/min of urinary nitrogen, and the energy of a gram of the carbohydrate
 ## that each set assumes (Jeukendrup and Wallis, 2005, tables 1, 3 and 5; Frayn, 1983, equations 5 and 6)
 substrate_equations <- list(
-  jeukendrup = c(cho_vco2 = 4.210, cho_vo2 = 2.962, cho_n = 0.40, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 4.07),
-  jeukendrup_low = c(cho_vco2 = 4.344, cho_vo2 = 3.061, cho_n = 0.40, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 3.95),
-  frayn = c(cho_vco2 = 4.55, cho_vo2 = 3.21, cho_n = 2.87, fat_vo2 = 1.67, fat_vco2 = 1.67, fat_n = 1.92, cho_kcal = 3.74),
-  peronnet = c(cho_vco2 = 4.585, cho_vo2 = 3.226, cho_n = 0, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 0, cho_kcal = 3.74)
+  jeukendrup = c(
+    cho_vco2 = 4.210, cho_vo2 = 2.962, cho_n = 0.40, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 4.07
+  ),
+  jeukendrup_low = c(
+    cho_vco2 = 4.344, cho_vo2 = 3.061, cho_n = 0.40, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 3.95
+  ),
+  frayn = c(
+    cho_vco2 = 4.55, cho_vo2 = 3.21, cho_n = 2.87, fat_vo2 = 1.67, fat_vco2 = 1.67, fat_n = 1.92, cho_kcal = 3.74
+  ),
+  peronnet = c(
+    cho_vco2 = 4.585, cho_vo2 = 3.226, cho_n = 0, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 0, cho_kcal = 3.74
+  )
 )

@@ -146,9 +146,16 @@ data_ramp_outliers <- detect_outliers(
  )
 }
 \references{
-Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+\doi{10.1152/japplphysiol.00988.2016}
 
-Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+1511-1522. \doi{10.1113/expphysiol.2014.080812}
 
-Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+\doi{10.1152/jappl.1987.62.5.2003}
 }

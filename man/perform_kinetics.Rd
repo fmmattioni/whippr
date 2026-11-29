@@ -22,16 +22,19 @@ perform_kinetics(
 \arguments{
 \item{.data_processed}{The data retrieved from \code{process_data()}.}
 
-\item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or \emph{severe}.}
+\item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or
+\emph{severe}.}
 
-\item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to \code{0.95}.}
+\item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the
+final VO2 kinetics fit. Default to \code{0.95}.}
 
 \item{fit_model}{The model of the transition: \code{"mono"} (the default), \code{"bi"} or \code{"tri"}. See \verb{VO2 kinetics} below.}
 
 \item{fit_time_delay}{Whether the model has a time delay. Default to \code{TRUE}. With \code{FALSE} a mono-exponential
 without delay is fitted from the onset. See \verb{Other signals} below.}
 
-\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to \code{20}.}
+\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in
+seconds. Default to \code{20}.}
 
 \item{fit_baseline_length}{The length of the baseline that gives the baseline value, in seconds. Default to \code{120}.}
 
@@ -62,7 +65,8 @@ a \code{\link[tibble:tibble-package]{tibble}} containing one row and the nested 
 \item{plot_window}{The plot of \code{fit_window}.}
 }
 \description{
-Performs the fitting process for the VO2 kinetics analysis. At this point, the data should already have been cleaned (outliers removed) and processed
+Performs the fitting process for the VO2 kinetics analysis. At this point, the data should already have been
+cleaned (outliers removed) and processed
 (interpolated, time-aligned, ensembled-averaged, and bin-averaged).
 }
 \details{
@@ -89,5 +93,7 @@ VO2 at the end of exercise as a percentage of VO2max.
 }
 }
 \references{
-Keir, D. A., Copithorne, D. B., Hodgson, M. D., Pogliaghi, S., Rice, C. L., & Kowalchuk, J. M. (2016). The slow component of pulmonary O2 uptake accompanies peripheral muscle fatigue during high-intensity exercise. Journal of Applied Physiology, 121(2), 493-502. \doi{10.1152/japplphysiol.00249.2016}
+Keir, D. A., Copithorne, D. B., Hodgson, M. D., Pogliaghi, S., Rice, C. L., & Kowalchuk, J. M. (2016). The slow
+component of pulmonary O2 uptake accompanies peripheral muscle fatigue during high-intensity exercise. Journal of
+Applied Physiology, 121(2), 493-502. \doi{10.1152/japplphysiol.00249.2016}
 }

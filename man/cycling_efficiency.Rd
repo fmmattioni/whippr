@@ -67,7 +67,9 @@ step_test <- incremental_normalize(
 cycling_efficiency(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", verbose = FALSE)
 }
 \references{
-Ettema, G., & Loras, H. W. (2009). Efficiency in cycling: a review. European Journal of Applied Physiology, 106(1), 1-14. \doi{10.1007/s00421-009-1008-7}
+Ettema, G., & Loras, H. W. (2009). Efficiency in cycling: a review. European Journal of Applied Physiology, 106(1),
+1-14. \doi{10.1007/s00421-009-1008-7}
 
-Moseley, L., & Jeukendrup, A. E. (2001). The reliability of cycling efficiency. Medicine & Science in Sports & Exercise, 33(4), 621-627. \doi{10.1097/00005768-200104000-00017}
+Moseley, L., & Jeukendrup, A. E. (2001). The reliability of cycling efficiency. Medicine & Science in Sports &
+Exercise, 33(4), 621-627. \doi{10.1097/00005768-200104000-00017}
 }

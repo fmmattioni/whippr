@@ -28,9 +28,11 @@
 #' `delta_efficiency` attribute.
 #'
 #' @references
-#' Ettema, G., & Loras, H. W. (2009). Efficiency in cycling: a review. European Journal of Applied Physiology, 106(1), 1-14. \doi{10.1007/s00421-009-1008-7}
+#' Ettema, G., & Loras, H. W. (2009). Efficiency in cycling: a review. European Journal of Applied Physiology, 106(1),
+#' 1-14. \doi{10.1007/s00421-009-1008-7}
 #'
-#' Moseley, L., & Jeukendrup, A. E. (2001). The reliability of cycling efficiency. Medicine & Science in Sports & Exercise, 33(4), 621-627. \doi{10.1097/00005768-200104000-00017}
+#' Moseley, L., & Jeukendrup, A. E. (2001). The reliability of cycling efficiency. Medicine & Science in Sports &
+#' Exercise, 33(4), 621-627. \doi{10.1097/00005768-200104000-00017}
 #'
 #' @export
 #'
@@ -77,7 +79,9 @@ cycling_efficiency <- function(
     })
   }
 
-  out <- tibble::as_tibble(steps[c("step", "work_rate", "vo2", "rer", "energy_expenditure", "gross_efficiency", "valid")])
+  out <- tibble::as_tibble(steps[c(
+    "step", "work_rate", "vo2", "rer", "energy_expenditure", "gross_efficiency", "valid"
+  )])
   attr(out, "delta_efficiency") <- delta
   out
 }
@@ -112,9 +116,11 @@ cycling_efficiency <- function(
 #' `rer`, `oxygen_cost` (mL/kg/km), `energy_cost` (kcal/kg/km) and `valid`.
 #'
 #' @references
-#' Fletcher, J. R., Esau, S. P., & MacIntosh, B. R. (2009). Economy of running: beyond the measurement of oxygen uptake. Journal of Applied Physiology, 107(6), 1918-1922. \doi{10.1152/japplphysiol.00307.2009}
+#' Fletcher, J. R., Esau, S. P., & MacIntosh, B. R. (2009). Economy of running: beyond the measurement of oxygen
+#' uptake. Journal of Applied Physiology, 107(6), 1918-1922. \doi{10.1152/japplphysiol.00307.2009}
 #'
-#' Shaw, A. J., Ingham, S. A., & Folland, J. P. (2014). The valid measurement of running economy in runners. Medicine & Science in Sports & Exercise, 46(10), 1968-1973. \doi{10.1249/MSS.0000000000000311}
+#' Shaw, A. J., Ingham, S. A., & Folland, J. P. (2014). The valid measurement of running economy in runners. Medicine
+#' & Science in Sports & Exercise, 46(10), 1968-1973. \doi{10.1249/MSS.0000000000000311}
 #'
 #' @export
 running_economy <- function(
@@ -147,7 +153,9 @@ running_economy <- function(
 
 ## The energy expenditure of each completed step of a step test, in kcal/min
 step_energy <- function(.data, vo2_column, vco2_column, equation, average_last) {
-  if (is.null(attr(.data, "normalized")) || !identical(attr(.data, "incremental_type"), "step") || !"step_work_rate" %in% names(.data)) {
+  if (is.null(attr(.data, "normalized")) || !identical(
+    attr(.data, "incremental_type"), "step"
+  ) || !"step_work_rate" %in% names(.data)) {
     stop(
       "This is for step tests: use `incremental_normalize(incremental_type = \"step\", work_rate_magic = TRUE)` first.",
       call. = FALSE

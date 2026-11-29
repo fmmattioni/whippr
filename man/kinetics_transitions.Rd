@@ -65,11 +65,20 @@ results <- vo2_kinetics(
 kinetics_transitions(results)
 }
 \references{
-Bowen, T. S., Murgatroyd, S. R., Cannon, D. T., Cuff, T. J., Lainey, A. F., Marjerrison, A. D., Spencer, M. D., Benson, A. P., Paterson, D. H., Kowalchuk, J. M., & Rossiter, H. B. (2011). A raised metabolic rate slows pulmonary O2 uptake kinetics on transition to moderate-intensity exercise in humans independently of work rate. Experimental Physiology, 96(10), 1049-1061. \doi{10.1113/expphysiol.2011.058321}
+Bowen, T. S., Murgatroyd, S. R., Cannon, D. T., Cuff, T. J., Lainey, A. F., Marjerrison, A. D., Spencer, M. D.,
+Benson, A. P., Paterson, D. H., Kowalchuk, J. M., & Rossiter, H. B. (2011). A raised metabolic rate slows pulmonary
+O2 uptake kinetics on transition to moderate-intensity exercise in humans independently of work rate. Experimental
+Physiology, 96(10), 1049-1061. \doi{10.1113/expphysiol.2011.058321}
 
-Brittain, C. J., Rossiter, H. B., Kowalchuk, J. M., & Whipp, B. J. (2001). Effect of prior metabolic rate on the kinetics of oxygen uptake during moderate-intensity exercise. European Journal of Applied Physiology, 86(2), 125-134. \doi{10.1007/s004210100514}
+Brittain, C. J., Rossiter, H. B., Kowalchuk, J. M., & Whipp, B. J. (2001). Effect of prior metabolic rate on the
+kinetics of oxygen uptake during moderate-intensity exercise. European Journal of Applied Physiology, 86(2),
+125-134. \doi{10.1007/s004210100514}
 
-Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+1511-1522. \doi{10.1113/expphysiol.2014.080812}
 
-Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+\doi{10.1152/jappl.1987.62.5.2003}
 }

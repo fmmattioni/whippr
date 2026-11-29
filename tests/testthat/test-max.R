@@ -64,10 +64,15 @@ test_that("the average can be in bins or in breaths", {
 
   breath_bins <- max_of(ramp_outliers, average_method = "bin", average_unit = "breaths", average_length = 15)
   expect_equal(breath_bins$VO2max_absolute, 3541.987813)
-  expect_equal(breath_bins$VO2max_absolute, max(vapply(seq(1, length(vo2) - 14, by = 15), function(i) mean(vo2[i:(i + 14)]), numeric(1))))
+  expect_equal(
+    breath_bins$VO2max_absolute,
+    max(vapply(seq(1, length(vo2) - 14, by = 15), function(i) mean(vo2[i:(i + 14)]), numeric(1)))
+  )
 
   # the longer the average, the lower the highest value
-  lengths <- vapply(c(10, 30, 60), function(length) max_of(ramp_outliers, average_length = length)$VO2max_absolute, numeric(1))
+  lengths <- vapply(
+    c(10, 30, 60), function(length) max_of(ramp_outliers, average_length = length)$VO2max_absolute, numeric(1)
+  )
   expect_true(all(diff(lengths) < 0))
 
   expect_error(max_of(ramp_outliers, average_length = 5000), "fewer than `average_length` seconds")
@@ -161,7 +166,10 @@ test_that("a plateau is found when VO2 levels off, and not when it does not", {
   expect_message(analyse_ramp(simulate_ramp(flat = 50), verbose = TRUE), "^VO2max: ")
 
   # a test too short for the definition, and a slow ramp
-  short <- vo2_plateau(seq(1, 400, by = 2), 50 + seq(1, 400, by = 2) / 4, seq(1, 400, by = 2), list(incremental_type = "ramp", ramp_increase = 15))
+  short <- vo2_plateau(
+    seq(1, 400, by = 2), 50 + seq(1, 400, by = 2) / 4, seq(1, 400, by = 2),
+    list(incremental_type = "ramp", ramp_increase = 15)
+  )
   expect_true(is.na(short$plateau))
   expect_match(short$note, "too short")
   expect_true(is.na(analyse_ramp(simulate_ramp(rate = 15, peak = 150), rate = 15)$plateau))
@@ -184,7 +192,9 @@ test_that("the plateau of a step test compares the last two completed steps", {
   level <- vo2_plateau(time, 30 * step_number, 1000 + 300 * pmin(step_number, 4) + 100 * (step_number == 5), protocol)
   expect_true(level$plateau)
   expect_equal(c(level$final_increase, level$expected_increase), c(100, 300))
-  expect_false(vo2_plateau(time, 30 * step_number, 1000 + 300 * pmin(step_number, 4) + 100 * (step_number == 5), protocol, cutoff = 50)$plateau)
+  expect_false(vo2_plateau(
+    time, 30 * step_number, 1000 + 300 * pmin(step_number, 4) + 100 * (step_number == 5), protocol, cutoff = 50
+  )$plateau)
 
   # the test stopped 40 s into the sixth step
   stopped <- seq(1, 640, by = 2)
@@ -193,8 +203,13 @@ test_that("the plateau of a step test compares the last two completed steps", {
   expect_equal(unfinished$final_increase, 300)
   expect_match(unfinished$note, "last step was not completed")
 
-  expect_match(vo2_plateau(time, step_number, step_number, list(incremental_type = "step", step_increase = 20, step_length = 120))$note, "at least 25 W")
-  expect_match(vo2_plateau(time[time <= 360], step_number[time <= 360], step_number[time <= 360], protocol)$note, "four completed steps")
+  expect_match(vo2_plateau(
+    time, step_number, step_number, list(incremental_type = "step", step_increase = 20, step_length = 120)
+  )$note, "at least 25 W")
+  expect_match(
+    vo2_plateau(time[time <= 360], step_number[time <= 360], step_number[time <= 360], protocol)$note,
+    "four completed steps"
+  )
 
   # the example step test: 25 W every 180 s, VO2 in L/min
   res <- max_of_step(verbose = FALSE)
@@ -226,7 +241,8 @@ test_that("without a work rate the plateau is not assessed", {
 test_that("perform_max returns a plot", {
   res <- perform_max(ramp_outliers, plot = TRUE, verbose = FALSE)
   expect_s3_class(res$plot[[1]], "ggplot")
-  expect_equal(res$plot[[1]]$labels$title, "VO2peak (no plateau): 3541 ml/min")
+  expect_equal(res$plot[[1]]$labels$title, "VO2peak")
+  expect_true(all(c("3,541 ml/min", "highest 30 s, rolling\nno plateau") %in% plot_text(res$plot[[1]])))
   expect_equal(res$plot[[1]]$labels$y, "VO2 (ml/min)")
 
   no_work_rate <- suppressWarnings(perform_max(normalize_ramp(), plot = TRUE, verbose = FALSE))
@@ -237,7 +253,8 @@ test_that("a verification bout is compared with the incremental test", {
   # the last three minutes of the file stand in for a bout
   res <- vo2_verification(ramp, vo2_max = 3500, bout_start = 740, verbose = FALSE)
   expect_named(res, c(
-    "VO2max_incremental", "VO2_verification", "difference", "difference_percent", "bout_duration", "verified", "averaging"
+    "VO2max_incremental", "VO2_verification", "difference", "difference_percent", "bout_duration", "verified",
+    "averaging"
   ))
   expect_equal(res$VO2_verification, 3541.43528)
   expect_equal(res$difference, 41.43527951)

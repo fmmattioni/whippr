@@ -113,19 +113,33 @@ ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 incremental_indices(ramp, heart_rate_column = "HR", age = 30, sex = "male", height = 180)
 }
 \references{
-Arena, R., Humphrey, R., & Peberdy, M. A. (2003). Technical considerations related to the minute ventilation/carbon dioxide output slope in patients with heart failure. Chest, 124(2), 720-727. \doi{10.1378/chest.124.2.720}
+Arena, R., Humphrey, R., & Peberdy, M. A. (2003). Technical considerations related to the minute ventilation/carbon
+dioxide output slope in patients with heart failure. Chest, 124(2), 720-727. \doi{10.1378/chest.124.2.720}
 
-Baba, R., Nagashima, M., Goto, M., Nagano, Y., Yokota, M., Tauchi, N., & Nishibata, K. (1996). Oxygen uptake efficiency slope: a new index of cardiorespiratory functional reserve derived from the relation between oxygen uptake and minute ventilation during incremental exercise. Journal of the American College of Cardiology, 28(6), 1567-1572. \doi{10.1016/S0735-1097(96)00412-3}
+Baba, R., Nagashima, M., Goto, M., Nagano, Y., Yokota, M., Tauchi, N., & Nishibata, K. (1996). Oxygen uptake
+efficiency slope: a new index of cardiorespiratory functional reserve derived from the relation between oxygen
+uptake and minute ventilation during incremental exercise. Journal of the American College of Cardiology, 28(6),
+1567-1572. \doi{10.1016/S0735-1097(96)00412-3}
 
-Balady, G. J., Arena, R., Sietsema, K., et al. (2010). Clinician's guide to cardiopulmonary exercise testing in adults: a scientific statement from the American Heart Association. Circulation, 122(2), 191-225. \doi{10.1161/CIR.0b013e3181e52e69}
+Balady, G. J., Arena, R., Sietsema, K., et al. (2010). Clinician's guide to cardiopulmonary exercise testing in
+adults: a scientific statement from the American Heart Association. Circulation, 122(2), 191-225.
+\doi{10.1161/CIR.0b013e3181e52e69}
 
-Brubaker, P. H., & Kitzman, D. W. (2011). Chronotropic incompetence: causes, consequences, and management. Circulation, 123(9), 1010-1020. \doi{10.1161/CIRCULATIONAHA.110.940577}
+Brubaker, P. H., & Kitzman, D. W. (2011). Chronotropic incompetence: causes, consequences, and management.
+Circulation, 123(9), 1010-1020. \doi{10.1161/CIRCULATIONAHA.110.940577}
 
-Guazzi, M., Adams, V., Conraads, V., et al. (2012). Clinical recommendations for cardiopulmonary exercise testing data assessment in specific patient populations. Circulation, 126(18), 2261-2274. \doi{10.1161/CIR.0b013e31826fb946}
+Guazzi, M., Adams, V., Conraads, V., et al. (2012). Clinical recommendations for cardiopulmonary exercise testing
+data assessment in specific patient populations. Circulation, 126(18), 2261-2274.
+\doi{10.1161/CIR.0b013e31826fb946}
 
-Guazzi, M., Arena, R., Halle, M., Piepoli, M. F., Myers, J., & Lavie, C. J. (2016). 2016 focused update: clinical recommendations for cardiopulmonary exercise testing data assessment in specific patient populations. Circulation, 133(24), e694-e711. \doi{10.1161/CIR.0000000000000406}
+Guazzi, M., Arena, R., Halle, M., Piepoli, M. F., Myers, J., & Lavie, C. J. (2016). 2016 focused update: clinical
+recommendations for cardiopulmonary exercise testing data assessment in specific patient populations. Circulation,
+133(24), e694-e711. \doi{10.1161/CIR.0000000000000406}
 
-Nicolo, A., Massaroni, C., & Passfield, L. (2017). Respiratory frequency during exercise: the neglected physiological measure. Frontiers in Physiology, 8, 922. \doi{10.3389/fphys.2017.00922}
+Nicolo, A., Massaroni, C., & Passfield, L. (2017). Respiratory frequency during exercise: the neglected
+physiological measure. Frontiers in Physiology, 8, 922. \doi{10.3389/fphys.2017.00922}
 
-Sun, X. G., Hansen, J. E., Garatachea, N., Storer, T. W., & Wasserman, K. (2002). Ventilatory efficiency during exercise in healthy subjects. American Journal of Respiratory and Critical Care Medicine, 166(11), 1443-1448. \doi{10.1164/rccm.2202033}
+Sun, X. G., Hansen, J. E., Garatachea, N., Storer, T. W., & Wasserman, K. (2002). Ventilatory efficiency during
+exercise in healthy subjects. American Journal of Respiratory and Critical Care Medicine, 166(11), 1443-1448.
+\doi{10.1164/rccm.2202033}
 }

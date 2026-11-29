@@ -42,7 +42,10 @@ test_that("phase II is isolated from the slow component in heavy exercise", {
   # the slow component is 411 at the end of exercise; it is found, and somewhat underestimated
   expect_gt(values[["slow_component"]], 250)
   expect_lt(values[["slow_component"]], 450)
-  expect_equal(values[["slow_component_reserve_percent"]], 100 * values[["slow_component"]] / (3600 - fit[["baseline"]] - fit[["Amp"]]))
+  expect_equal(
+    values[["slow_component_reserve_percent"]],
+    100 * values[["slow_component"]] / (3600 - fit[["baseline"]] - fit[["Amp"]])
+  )
   expect_equal(values[["end_exercise_percent_max"]], 100 * values[["end_exercise_vo2"]] / 3600)
 })
 
@@ -160,7 +163,9 @@ test_that("phase I can be part of the model", {
   # nothing is left out of the fit
   expect_lt(min(result$data_fitted[[1]]$t[result$data_fitted[[1]]$t > 0]), 5)
   # the rise that phase II is heading to includes the rise of phase I
-  expect_equal(values[["primary_amplitude"]], fit[["Amp"]] + fit[["Amp_p1"]] * (1 - exp(-fit[["TD"]] / fit[["tau_p1"]])))
+  expect_equal(
+    values[["primary_amplitude"]], fit[["Amp"]] + fit[["Amp_p1"]] * (1 - exp(-fit[["TD"]] / fit[["tau_p1"]]))
+  )
   expect_equal(values[["gain"]], values[["primary_amplitude"]] / 180)
   expect_equal(values[["primary_amplitude"]], 1500, tolerance = 0.06)
 })
@@ -177,7 +182,9 @@ test_that("the recovery from exercise is analysed", {
     new_whippr_tibble(data, list(read_data = TRUE, data_status = "raw data", time_column = "t"))
   }
   analyse_recovery <- function(data, ...) {
-    vo2_kinetics(data, protocol_onsets = 600, protocol_baseline_length = 240, protocol_transient = "off", verbose = FALSE, ...)
+    vo2_kinetics(
+      data, protocol_onsets = 600, protocol_baseline_length = 240, protocol_transient = "off", verbose = FALSE, ...
+    )
   }
 
   result <- analyse_recovery(simulate_recovery(), protocol_transition_length = 600, protocol_work_rates = c(20, 150))
@@ -192,7 +199,9 @@ test_that("the recovery from exercise is analysed", {
   expect_equal(values[["recovery_vo2"]], fit[["baseline"]] + fit[["Amp"]])
 
   # after severe exercise a second exponential that starts with the first: 300, time constant 400 s
-  two <- analyse_recovery(simulate_recovery(slow = 300), intensity_domain = "severe", protocol_transition_length = 1200, fit_model = "bi")
+  two <- analyse_recovery(
+    simulate_recovery(slow = 300), intensity_domain = "severe", protocol_transition_length = 1200, fit_model = "bi"
+  )
   fit <- estimates(two)
   expect_named(fit, c("baseline", "Amp", "TD", "tau", "Amp_sc", "tau_sc"))
   expect_equal(fit[["tau"]], 35, tolerance = 0.15)
@@ -201,7 +210,9 @@ test_that("the recovery from exercise is analysed", {
 
   processed <- result$data_processed[[1]]
   expect_error(perform_kinetics(processed, protocol_transient = "off", fit_model = "tri"), "onset of exercise")
-  expect_error(perform_kinetics(processed, protocol_transient = "off", fit_transition_length = "auto"), "onset of exercise")
+  expect_error(
+    perform_kinetics(processed, protocol_transient = "off", fit_transition_length = "auto"), "onset of exercise"
+  )
 })
 
 test_that("a model without time delay is fitted from the onset", {
@@ -232,7 +243,9 @@ test_that("a model without time delay is fitted from the onset", {
 
   processed <- result$data_processed[[1]]
   expect_error(perform_kinetics(processed, fit_model = "bi", fit_time_delay = FALSE), "mono")
-  expect_error(perform_kinetics(processed, intensity_domain = "heavy", fit_time_delay = FALSE), "time delay in the model")
+  expect_error(
+    perform_kinetics(processed, intensity_domain = "heavy", fit_time_delay = FALSE), "time delay in the model"
+  )
 
   constant <- processed
   constant$VO2 <- 1000

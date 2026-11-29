@@ -1,5 +1,7 @@
 kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
-analyse <- function(data = kin, onsets = c(360, 1080, 1800), baseline_fit = c("linear", "exponential", "exponential"), ...) {
+analyse <- function(
+  data = kin, onsets = c(360, 1080, 1800), baseline_fit = c("linear", "exponential", "exponential"), ...
+) {
   vo2_kinetics(
     data,
     intensity_domain = "moderate",
@@ -31,7 +33,10 @@ test_that("the result carries how it was analysed", {
   expect_s3_class(moderate, c("whippr_kinetics", "tbl_df"))
   info <- attr(moderate, "kinetics")
   expect_equal(info$protocol_onsets, c(360, 1080, 1800))
-  expect_equal(info[c("fit_start", "fit_end", "fit_data", "fit_bin_average")], list(fit_start = 20, fit_end = 240, fit_data = "bins", fit_bin_average = 5))
+  expect_equal(
+    info[c("fit_start", "fit_end", "fit_data", "fit_bin_average")],
+    list(fit_start = 20, fit_end = 240, fit_data = "bins", fit_bin_average = 5)
+  )
 
   # every start ended at the solution that is reported
   starts <- attr(moderate$model[[1]], "starts")
@@ -43,7 +48,11 @@ test_that("the result carries how it was analysed", {
 
 test_that("the runs test counts runs and knows how many chance gives", {
   # every order of four residuals above and three below the curve
-  orders <- utils::combn(7, 4, function(above) { signs <- rep(-1, 7); signs[above] <- 1; signs })
+  orders <- utils::combn(7, 4, function(above) {
+    signs <- rep(-1, 7)
+    signs[above] <- 1
+    signs
+  })
   runs <- apply(orders, 2, function(signs) 1 + sum(diff(signs) != 0))
   spread <- sqrt(mean((runs - mean(runs))^2))
 
@@ -83,7 +92,10 @@ test_that("an analysis without problems passes every check", {
   expect_named(checks, c("check", "status", "details"))
   expect_equal(
     checks$check,
-    c("Transitions", "Time constant", "Bins", "Residuals", "Fit window", "Slow component", "Starts", "Single transitions")
+    c(
+      "Transitions", "Time constant", "Bins", "Residuals", "Fit window", "Slow component", "Starts",
+      "Single transitions"
+    )
   )
   expect_true(all(checks$status == "ok"))
   expect_output(print(checks), "8 checks: 8 passed, 0 notes, 0 warnings")
@@ -108,7 +120,9 @@ test_that("the checks flag what stands out in the analysis", {
 
 test_that("a slow component is flagged where it is not expected, and its absence where it is", {
   as_moderate <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), fit_transition_length = 480))
-  expect_equal(status(as_moderate)[c("Residuals", "Slow component")], c(Residuals = "warning", "Slow component" = "warning"))
+  expect_equal(
+    status(as_moderate)[c("Residuals", "Slow component")], c(Residuals = "warning", "Slow component" = "warning")
+  )
   expect_match(as_moderate$details[as_moderate$check == "Slow component"], "p < 0.001")
 
   as_heavy <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), "heavy"))
@@ -225,7 +239,9 @@ test_that("the diagnostics summarise the fit and plot it", {
 
   expect_output(print(diagnostics), "Mono-exponential fitted to 44 points from 23 to 238 s \\(3 transitions\\)")
   expect_output(print(diagnostics), "Time constant: 20.1 s \\(95% interval 17.0 to 23.1 s\\); 3 of 3 starts")
-  expect_output(print(diagnostics), "Each transition alone: 21.8, 18.9, 19.5 s. Without each in turn: 19.2, 20.6, 20.3 s.")
+  expect_output(
+    print(diagnostics), "Each transition alone: 21.8, 18.9, 19.5 s. Without each in turn: 19.2, 20.6, 20.3 s."
+  )
 
   # five panels: the fit, the residuals, their normality, the two models, each transition
   plot <- autoplot(diagnostics)

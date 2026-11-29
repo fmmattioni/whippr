@@ -67,21 +67,35 @@
 #' @return a [tibble][tibble::tibble-package] with one row per index: `index`, `value`, `unit` and `predicted`.
 #'
 #' @references
-#' Arena, R., Humphrey, R., & Peberdy, M. A. (2003). Technical considerations related to the minute ventilation/carbon dioxide output slope in patients with heart failure. Chest, 124(2), 720-727. \doi{10.1378/chest.124.2.720}
+#' Arena, R., Humphrey, R., & Peberdy, M. A. (2003). Technical considerations related to the minute ventilation/carbon
+#' dioxide output slope in patients with heart failure. Chest, 124(2), 720-727. \doi{10.1378/chest.124.2.720}
 #'
-#' Baba, R., Nagashima, M., Goto, M., Nagano, Y., Yokota, M., Tauchi, N., & Nishibata, K. (1996). Oxygen uptake efficiency slope: a new index of cardiorespiratory functional reserve derived from the relation between oxygen uptake and minute ventilation during incremental exercise. Journal of the American College of Cardiology, 28(6), 1567-1572. \doi{10.1016/S0735-1097(96)00412-3}
+#' Baba, R., Nagashima, M., Goto, M., Nagano, Y., Yokota, M., Tauchi, N., & Nishibata, K. (1996). Oxygen uptake
+#' efficiency slope: a new index of cardiorespiratory functional reserve derived from the relation between oxygen
+#' uptake and minute ventilation during incremental exercise. Journal of the American College of Cardiology, 28(6),
+#' 1567-1572. \doi{10.1016/S0735-1097(96)00412-3}
 #'
-#' Balady, G. J., Arena, R., Sietsema, K., et al. (2010). Clinician's guide to cardiopulmonary exercise testing in adults: a scientific statement from the American Heart Association. Circulation, 122(2), 191-225. \doi{10.1161/CIR.0b013e3181e52e69}
+#' Balady, G. J., Arena, R., Sietsema, K., et al. (2010). Clinician's guide to cardiopulmonary exercise testing in
+#' adults: a scientific statement from the American Heart Association. Circulation, 122(2), 191-225.
+#' \doi{10.1161/CIR.0b013e3181e52e69}
 #'
-#' Brubaker, P. H., & Kitzman, D. W. (2011). Chronotropic incompetence: causes, consequences, and management. Circulation, 123(9), 1010-1020. \doi{10.1161/CIRCULATIONAHA.110.940577}
+#' Brubaker, P. H., & Kitzman, D. W. (2011). Chronotropic incompetence: causes, consequences, and management.
+#' Circulation, 123(9), 1010-1020. \doi{10.1161/CIRCULATIONAHA.110.940577}
 #'
-#' Guazzi, M., Adams, V., Conraads, V., et al. (2012). Clinical recommendations for cardiopulmonary exercise testing data assessment in specific patient populations. Circulation, 126(18), 2261-2274. \doi{10.1161/CIR.0b013e31826fb946}
+#' Guazzi, M., Adams, V., Conraads, V., et al. (2012). Clinical recommendations for cardiopulmonary exercise testing
+#' data assessment in specific patient populations. Circulation, 126(18), 2261-2274.
+#' \doi{10.1161/CIR.0b013e31826fb946}
 #'
-#' Guazzi, M., Arena, R., Halle, M., Piepoli, M. F., Myers, J., & Lavie, C. J. (2016). 2016 focused update: clinical recommendations for cardiopulmonary exercise testing data assessment in specific patient populations. Circulation, 133(24), e694-e711. \doi{10.1161/CIR.0000000000000406}
+#' Guazzi, M., Arena, R., Halle, M., Piepoli, M. F., Myers, J., & Lavie, C. J. (2016). 2016 focused update: clinical
+#' recommendations for cardiopulmonary exercise testing data assessment in specific patient populations. Circulation,
+#' 133(24), e694-e711. \doi{10.1161/CIR.0000000000000406}
 #'
-#' Nicolo, A., Massaroni, C., & Passfield, L. (2017). Respiratory frequency during exercise: the neglected physiological measure. Frontiers in Physiology, 8, 922. \doi{10.3389/fphys.2017.00922}
+#' Nicolo, A., Massaroni, C., & Passfield, L. (2017). Respiratory frequency during exercise: the neglected
+#' physiological measure. Frontiers in Physiology, 8, 922. \doi{10.3389/fphys.2017.00922}
 #'
-#' Sun, X. G., Hansen, J. E., Garatachea, N., Storer, T. W., & Wasserman, K. (2002). Ventilatory efficiency during exercise in healthy subjects. American Journal of Respiratory and Critical Care Medicine, 166(11), 1443-1448. \doi{10.1164/rccm.2202033}
+#' Sun, X. G., Hansen, J. E., Garatachea, N., Storer, T. W., & Wasserman, K. (2002). Ventilatory efficiency during
+#' exercise in healthy subjects. American Journal of Respiratory and Critical Care Medicine, 166(11), 1443-1448.
+#' \doi{10.1164/rccm.2202033}
 #'
 #' @export
 #'
@@ -113,7 +127,10 @@ incremental_indices <- function(
   mvv = NULL
 ) {
   if (is.null(attr(.data, "normalized"))) {
-    stop("It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?", call. = FALSE)
+    stop(
+      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
+      call. = FALSE
+    )
   }
   columns <- c(vo2_column, vco2_column, ve_column, heart_rate_column, rf_column)
   unknown <- setdiff(columns, names(.data))
@@ -149,9 +166,11 @@ incremental_indices <- function(
     time_of_vo2(data.frame(time = breaths$time - start, vo2 = breaths$vo2), vo2 * 1000 / per_litre) + start
   }
 
-  rows <- list()
+  ## each index is added to this environment as it is calculated
+  found <- new.env()
+  found$rows <- list()
   add <- function(index, value, unit, predicted = NA_real_) {
-    rows[[length(rows) + 1]] <<- data.frame(index = index, value = value, unit = unit, predicted = predicted)
+    found$rows[[length(found$rows) + 1]] <- data.frame(index = index, value = value, unit = unit, predicted = predicted)
   }
   slope <- function(x, y) stats::cov(x, y) / stats::var(x)
   predicted <- function(constant, per_age, if_female, per_height) {
@@ -172,7 +191,9 @@ incremental_indices <- function(
   add("VE/VCO2 slope", slope(ten$vco2, ten$ve), "", predicted(34.38, 0.082, 0, -0.0723))
   if (!is.null(vo2_rcp)) {
     to_rcp <- ten$time <= reached(vo2_rcp)
-    add("VE/VCO2 slope, up to the RCP", slope(ten$vco2[to_rcp], ten$ve[to_rcp]), "", predicted(34.38, 0.082, 0, -0.0723))
+    add(
+      "VE/VCO2 slope, up to the RCP", slope(ten$vco2[to_rcp], ten$ve[to_rcp]), "", predicted(34.38, 0.082, 0, -0.0723)
+    )
   }
   thirty <- as.data.frame(perform_average(seconds, type = "bin", bins = 30))
   three <- stats::filter(thirty$ve / thirty$vco2, rep(1 / 3, 3), sides = 1)
@@ -180,7 +201,10 @@ incremental_indices <- function(
   if (!is.null(vo2_get)) {
     from <- reached(vo2_get)
     minute <- seconds$time >= from & seconds$time < from + 60
-    add("VE/VCO2 at GET", mean(seconds$ve[minute]) / mean(seconds$vco2[minute]), "", predicted(28.25, 0.105, 1.00, -0.0375))
+    add(
+      "VE/VCO2 at GET", mean(seconds$ve[minute]) / mean(seconds$vco2[minute]), "",
+      predicted(28.25, 0.105, 1.00, -0.0375)
+    )
   }
 
   # cardiovascular ---------------------------------------------------------------------------------------
@@ -214,5 +238,5 @@ incremental_indices <- function(
     add("breathing reserve", 100 * (1 - max(rolling_rows(seconds["ve"], 30)$ve, na.rm = TRUE) / mvv), "%")
   }
 
-  tibble::as_tibble(do.call(rbind, rows))
+  tibble::as_tibble(do.call(rbind, found$rows))
 }

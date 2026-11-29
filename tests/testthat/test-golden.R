@@ -196,7 +196,10 @@ test_that("step work rates follow the protocol", {
 })
 
 test_that("a step test without baseline starts in the first step", {
-  transform_time <- function(data) { data$t <- data$t - min(data$t); data }
+  transform_time <- function(data) {
+    data$t <- data$t - min(data$t)
+    data
+  }
   no_baseline <- incremental_normalize(
     transform_time(step),
     incremental_type = "step",

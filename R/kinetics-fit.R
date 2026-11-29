@@ -16,7 +16,9 @@
 #'
 #' @return a `nls` object
 #' @keywords internal
-fit_exponential <- function(time, vo2, baseline, model = c("mono", "bi", "tri"), transient = c("on", "off"), time_delay = TRUE) {
+fit_exponential <- function(
+  time, vo2, baseline, model = c("mono", "bi", "tri"), transient = c("on", "off"), time_delay = TRUE
+) {
   model <- match.arg(model)
   transient <- match.arg(transient)
   data <- data.frame(t = time, vo2 = vo2)
@@ -34,7 +36,9 @@ fit_exponential <- function(time, vo2, baseline, model = c("mono", "bi", "tri"),
     stop("`fit_time_delay = FALSE` is for `fit_model = \"mono\"`.", call. = FALSE)
   } else if (transient == "off") {
     if (model == "tri") {
-      stop("`fit_model = \"tri\"` is for the onset of exercise. Use \"mono\" or \"bi\" for the recovery.", call. = FALSE)
+      stop(
+        "`fit_model = \"tri\"` is for the onset of exercise. Use \"mono\" or \"bi\" for the recovery.", call. = FALSE
+      )
     }
     ## in recovery both exponentials start together (Ozyener et al., 2001)
     formula <- vo2 ~ baseline + Amp * (1 - exp(-(t - TD) / tau)) + Amp_sc * (1 - exp(-(t - TD) / tau_sc))
@@ -51,7 +55,10 @@ fit_exponential <- function(time, vo2, baseline, model = c("mono", "bi", "tri"),
       formula <- vo2 ~ baseline + Amp * (1 - exp(-(t - TD) / tau)) +
         (t > TD_sc) * Amp_sc * (1 - exp(-(t - TD_sc) / tau_sc))
       starts <- lapply(seq_len(nrow(slow_starts)), function(i) {
-        list(Amp = 0.8 * amplitude, TD = 20, tau = 30, Amp_sc = 0.2 * amplitude, TD_sc = slow_starts$TD_sc[i], tau_sc = slow_starts$tau_sc[i])
+        list(
+          Amp = 0.8 * amplitude, TD = 20, tau = 30, Amp_sc = 0.2 * amplitude, TD_sc = slow_starts$TD_sc[i],
+          tau_sc = slow_starts$tau_sc[i]
+        )
       })
       lower <- c(0, 0, 1, 0, 60, 10)
       upper <- c(Inf, 60, 200, Inf, max(time) - 30, 2000)
@@ -76,7 +83,10 @@ fit_exponential <- function(time, vo2, baseline, model = c("mono", "bi", "tri"),
       if (is.null(lower)) {
         minpack.lm::nlsLM(formula, data = data, start = start, control = minpack.lm::nls.lm.control(maxiter = 200))
       } else {
-        minpack.lm::nlsLM(formula, data = data, start = start, lower = lower, upper = upper, control = minpack.lm::nls.lm.control(maxiter = 200))
+        minpack.lm::nlsLM(
+          formula, data = data, start = start, lower = lower, upper = upper,
+          control = minpack.lm::nls.lm.control(maxiter = 200)
+        )
       },
       error = function(e) NULL
     )
@@ -216,7 +226,9 @@ phase2_end <- function(windows, rise = 0.15) {
 #'
 #' @return a data frame with the columns `value`, `estimate` and `unit`
 #' @keywords internal
-derived_values <- function(fit, amplitude, time, vo2, intensity_domain, transient = "on", work_rates = NULL, vo2_max = NULL) {
+derived_values <- function(
+  fit, amplitude, time, vo2, intensity_domain, transient = "on", work_rates = NULL, vo2_max = NULL
+) {
   estimate <- stats::setNames(fit$estimate, fit$term)
   ## the level that phase II is heading to
   primary <- estimate[["baseline"]] + amplitude
@@ -249,7 +261,9 @@ derived_values <- function(fit, amplitude, time, vo2, intensity_domain, transien
 
     out <- add("end_exercise_vo2", end_exercise, "VO2 unit")
     out <- add("slow_component", slow_component, "VO2 unit")
-    out <- add("slow_component_percent", 100 * slow_component / (end_exercise - estimate[["baseline"]]), "% of the response")
+    out <- add(
+      "slow_component_percent", 100 * slow_component / (end_exercise - estimate[["baseline"]]), "% of the response"
+    )
     if (!is.null(work_rates)) {
       out <- add("end_exercise_gain", (end_exercise - estimate[["baseline"]]) / diff(work_rates), "VO2 unit / W")
     }
@@ -301,9 +315,14 @@ derived_values <- function(fit, amplitude, time, vo2, intensity_domain, transien
 #' typical data.
 #'
 #' @references
-#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+#' and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+#' breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+#' \doi{10.1152/japplphysiol.00988.2016}
 #'
-#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+#' characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+#' \doi{10.1152/jappl.1987.62.5.2003}
 #'
 #' @return a [tibble][tibble::tibble-package] with the number of transitions
 #'   (`transitions`), half the width of the confidence interval of the time
@@ -330,7 +349,9 @@ transitions_needed <- function(
 ) {
   is_positive <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0
   if (!all(vapply(list(noise_sd, amplitude, target, tau, breath_interval), is_positive, logical(1)))) {
-    stop("`noise_sd`, `amplitude`, `target`, `tau` and `breath_interval` must each be one positive number.", call. = FALSE)
+    stop(
+      "`noise_sd`, `amplitude`, `target`, `tau` and `breath_interval` must each be one positive number.", call. = FALSE
+    )
   }
 
   time <- seq(fit_phase_1_length, fit_transition_length, by = breath_interval)

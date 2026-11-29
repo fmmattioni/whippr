@@ -1,13 +1,17 @@
 #' VO2 kinetics
 #'
 #' It performs the whole process of the VO2 kinetics data analysis, which includes:
-#' data cleaning (`detect_outliers()`); outliers removal, interpolation, ensemble-averaging transitions and bin-averaging the final dataset (`process_data()`),
-#' and modelling VO2 kinetics (`perform_kinetics()`). This function is a general function that will call these separate functions.
+#' data cleaning (`detect_outliers()`); outliers removal, interpolation, ensemble-averaging transitions and
+#' bin-averaging the final dataset (`process_data()`),
+#' and modelling VO2 kinetics (`perform_kinetics()`). This function is a general function that will call these
+#' separate functions.
 #' You can also call each one of them separately if you want.
 #'
 #' @param .data Data retrieved from `read_data()`.
-#' @param intensity_domain The exercise-intensity domain that the test was performed. Either *moderate*, *heavy*, or *severe*.
-#' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to `"VO2"`.
+#' @param intensity_domain The exercise-intensity domain that the test was performed. Either *moderate*, *heavy*, or
+#' *severe*.
+#' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
+#' `"VO2"`.
 #' @param protocol_onsets The time, in seconds, at which each transition started. For example, `c(360, 1080, 1800)`
 #' for three transitions that started 6, 18 and 30 minutes into the file.
 #' @param protocol_baseline_length How many seconds before each onset are used as baseline.
@@ -20,18 +24,22 @@
 #' @param cleaning_method How the band that finds the outliers is drawn: `"model"` or `"local"`.
 #' Default (`NULL`) is `"model"` for the moderate domain and `"local"` for the heavy and severe domains,
 #' where one exponential does not describe the transition. See `?detect_outliers`.
-#' @param cleaning_sd Half the width of that band, in standard deviations. Breaths outside the band are excluded. Default to `3`.
+#' @param cleaning_sd Half the width of that band, in standard deviations. Breaths outside the band are excluded.
+#' Default to `3`.
 #' @param cleaning_baseline_fit How each baseline is fitted during the data cleaning: `"linear"` or `"exponential"`.
 #' Either one value for all the transitions, or one value per transition.
-#' @param cleaning_keep_early For how many seconds after each onset no breath is flagged as an outlier. Default to `20`. See `?detect_outliers`.
-#' @param fit_level A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to `0.95`.
+#' @param cleaning_keep_early For how many seconds after each onset no breath is flagged as an outlier. Default to
+#' `20`. See `?detect_outliers`.
+#' @param fit_level A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the
+#' final VO2 kinetics fit. Default to `0.95`.
 #' @param fit_data The data that are fitted: `"bins"` (the default) for the ensemble average of the transitions in bins,
 #' or `"breaths"` for the breaths of all the transitions together. See `Confidence intervals` below.
 #' @param fit_bin_average The length of the bins, in seconds, for `fit_data = "bins"`. Default to `5`.
 #' @param fit_model The model of the transition: `"mono"` (the default), `"bi"` or `"tri"`. See `VO2 kinetics` below.
 #' @param fit_time_delay Whether the model has a time delay. Default to `TRUE`. With `FALSE` a mono-exponential
 #' without delay is fitted from the onset. See `Other signals` below.
-#' @param fit_phase_1_length The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to `20`.
+#' @param fit_phase_1_length The length of the phase I that you wish to exclude from the final exponential fit, in
+#' seconds. Default to `20`.
 #' @param fit_baseline_length The length of the baseline that gives the baseline value, in seconds. Default to `120`.
 #' @param fit_transition_length The length of the transition to perform the final exponential fit, in seconds,
 #' or `"auto"` to find where phase II ends. Default (`NULL`) is `240` for the moderate domain and `"auto"` for the
@@ -74,7 +82,8 @@
 #' **Phase III**: a steady state in the moderate domain, or the slow component in the heavy and severe domains.
 #'
 #' Phase II is fitted with a mono-exponential model:
-#' \deqn{VO_{2}(t) = baseline + Amp \cdot (1 - e^{-(t - TD) / \tau})}{VO2(t) = baseline + Amp * (1 - exp(-(t - TD) / tau))}
+#' \deqn{VO_{2}(t) = baseline + Amp \cdot (1 - e^{-(t - TD) / \tau})}{
+#' VO2(t) = baseline + Amp * (1 - exp(-(t - TD) / tau))}
 #'
 #' where `baseline` is the VO2 before the transition, `Amp` the rise above it that phase II is heading to,
 #' `TD` the time delay and \eqn{\tau} the time constant. The baseline is not fitted: it is the mean of the last
@@ -132,27 +141,49 @@
 #' about 5 seconds are within the error of the method (Benson et al., 2017).
 #'
 #' @references
-#' Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650. \doi{10.1152/jappl.1996.81.4.1642}
+#' Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal
+#' frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650.
+#' \doi{10.1152/jappl.1996.81.4.1642}
 #'
-#' Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
+#' Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy
+#' exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
 #'
-#' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
+#' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+#' techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+#' Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 #'
-#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+#' and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+#' breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+#' \doi{10.1152/japplphysiol.00988.2016}
 #'
-#' Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
+#' Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of
+#' breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
 #'
-#' Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475. \doi{10.1152/japplphysiol.00884.2011}
+#' Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of
+#' pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity
+#' exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475.
+#' \doi{10.1152/japplphysiol.00884.2011}
 #'
-#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+#' kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+#' 1511-1522. \doi{10.1113/expphysiol.2014.080812}
 #'
-#' Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606. \doi{10.1152/japplphysiol.01092.2010}
+#' Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics
+#' as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606.
+#' \doi{10.1152/japplphysiol.01092.2010}
 #'
-#' Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902. \doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
+#' Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and
+#' off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902.
+#' \doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
 #'
-#' Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
+#' Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic
+#' asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and
+#' high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
 #'
-#' Whipp, B. J., Ward, S. A., Lamarra, N., Davis, J. A., & Wasserman, K. (1982). Parameters of ventilatory and gas exchange dynamics during exercise. Journal of Applied Physiology, 52(6), 1506-1513. \doi{10.1152/jappl.1982.52.6.1506}
+#' Whipp, B. J., Ward, S. A., Lamarra, N., Davis, J. A., & Wasserman, K. (1982). Parameters of ventilatory and gas
+#' exchange dynamics during exercise. Journal of Applied Physiology, 52(6), 1506-1513.
+#' \doi{10.1152/jappl.1982.52.6.1506}
 #'
 #' @return a [tibble][tibble::tibble-package] containing one row and the nested columns:
 #' \item{data_outliers}{The raw data containing additional columns that identify breaths as outliers.}
@@ -218,7 +249,10 @@ vo2_kinetics <- function(
     stop("Did you forget to pass the raw data to the `.data` argument?", call. = FALSE)
   }
   if (is.null(attr(.data, "read_data"))) {
-    stop("It looks like you did not read your data with the `read_data()` function. Make sure you use it before continuing.", call. = FALSE)
+    stop(
+      "It looks like you did not read your data with the `read_data()` function. Make sure you use it before ",
+      "continuing.", call. = FALSE
+    )
   }
   intensity_domain <- match.arg(intensity_domain)
   if (is.null(cleaning_method)) {
@@ -288,7 +322,8 @@ vo2_kinetics <- function(
 
 #' Perform VO2 kinetics fitting
 #'
-#' Performs the fitting process for the VO2 kinetics analysis. At this point, the data should already have been cleaned (outliers removed) and processed
+#' Performs the fitting process for the VO2 kinetics analysis. At this point, the data should already have been
+#' cleaned (outliers removed) and processed
 #' (interpolated, time-aligned, ensembled-averaged, and bin-averaged).
 #'
 #' @param .data_processed The data retrieved from `process_data()`.
@@ -317,7 +352,9 @@ vo2_kinetics <- function(
 #' VO2 at the end of exercise as a percentage of VO2max.
 #'
 #' @references
-#' Keir, D. A., Copithorne, D. B., Hodgson, M. D., Pogliaghi, S., Rice, C. L., & Kowalchuk, J. M. (2016). The slow component of pulmonary O2 uptake accompanies peripheral muscle fatigue during high-intensity exercise. Journal of Applied Physiology, 121(2), 493-502. \doi{10.1152/japplphysiol.00249.2016}
+#' Keir, D. A., Copithorne, D. B., Hodgson, M. D., Pogliaghi, S., Rice, C. L., & Kowalchuk, J. M. (2016). The slow
+#' component of pulmonary O2 uptake accompanies peripheral muscle fatigue during high-intensity exercise. Journal of
+#' Applied Physiology, 121(2), 493-502. \doi{10.1152/japplphysiol.00249.2016}
 #'
 #' @return a [`tibble`][`tibble::tibble-package`] containing one row and the nested columns:
 #' \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
@@ -352,8 +389,14 @@ perform_kinetics <- function(
   if (any(c(fit_phase_1_length, fit_baseline_length) < 0)) {
     stop("All the `fit_*` arguments must be positive values.", call. = FALSE)
   }
-  if (!is.null(protocol_work_rates) && (!is.numeric(protocol_work_rates) || length(protocol_work_rates) != 2 || diff(protocol_work_rates) <= 0)) {
-    stop("`protocol_work_rates` must hold the work rate of the baseline and the higher work rate of the transition.", call. = FALSE)
+  if (
+    !is.null(protocol_work_rates) &&
+      (!is.numeric(protocol_work_rates) || length(protocol_work_rates) != 2 || diff(protocol_work_rates) <= 0)
+  ) {
+    stop(
+      "`protocol_work_rates` must hold the work rate of the baseline and the higher work rate of the transition.",
+      call. = FALSE
+    )
   }
   if (protocol_transient == "off") {
     ## the gain and the slow component describe the onset of exercise
@@ -366,7 +409,10 @@ perform_kinetics <- function(
   vo2 <- .data_processed[[vo2_column]]
 
   if (min(time) >= 0) {
-    stop("It looks like you forgot to normalize the time column. At this point, the time at baseline should have negative values.", call. = FALSE)
+    stop(
+      "It looks like you forgot to normalize the time column. At this point, the time at baseline should have ",
+      "negative values.", call. = FALSE
+    )
   }
   if (isTRUE(stats::sd(vo2, na.rm = TRUE) == 0)) {
     stop("The `", vo2_column, "` column has the same value throughout: there is no response to fit.", call. = FALSE)
@@ -406,7 +452,10 @@ perform_kinetics <- function(
     fit_end <- max(time)
   } else if (identical(fit_transition_length, "auto")) {
     if (protocol_transient == "off" || !fit_time_delay) {
-      stop("`fit_transition_length = \"auto\"` looks for the slow component at the onset of exercise, with a time delay in the model.", call. = FALSE)
+      stop(
+        "`fit_transition_length = \"auto\"` looks for the slow component at the onset of exercise, with a time delay ",
+        "in the model.", call. = FALSE
+      )
     }
     fit_window <- phase2_windows(time[in_transition], vo2[in_transition], baseline, fit_phase_1_length, fit_level)
     fit_end <- phase2_end(fit_window)
@@ -416,10 +465,16 @@ perform_kinetics <- function(
     } else if (verbose) {
       message("Phase II was fitted up to ", round(fit_end), " s. See `plot_window`.")
     }
-  } else if (is.numeric(fit_transition_length) && length(fit_transition_length) == 1 && fit_transition_length > fit_phase_1_length) {
+  } else if (
+    is.numeric(fit_transition_length) && length(fit_transition_length) == 1 &&
+      fit_transition_length > fit_phase_1_length
+  ) {
     fit_end <- fit_transition_length
   } else {
-    stop("`fit_transition_length` must be a number of seconds longer than `fit_phase_1_length`, or \"auto\".", call. = FALSE)
+    stop(
+      "`fit_transition_length` must be a number of seconds longer than `fit_phase_1_length`, or \"auto\".",
+      call. = FALSE
+    )
   }
 
   # fit ------------------------------------------------------------------------
@@ -458,12 +513,18 @@ perform_kinetics <- function(
     slow_component <- estimate[["Amp_sc"]] * (1 - exp(-(max(time) - estimate[["TD_sc"]]) / estimate[["tau_sc"]]))
     model_derived <- rbind(
       model_derived,
-      data.frame(value = c("primary_amplitude", "slow_component_model"), estimate = c(amplitude, slow_component), unit = "VO2 unit")
+      data.frame(
+        value = c("primary_amplitude", "slow_component_model"), estimate = c(amplitude, slow_component),
+        unit = "VO2 unit"
+      )
     )
   }
 
   ## built before the result: inside `tibble()` a name refers to the column that was just made
-  plot_model <- plot_kinetics(time, vo2, data_fitted, model, fit_baseline_length, time_column, vo2_column)
+  plot_model <- plot_kinetics(
+    time, vo2, data_fitted, model, model_summary, model_derived, fit_baseline_length, fit_start, fit_end, fit_model,
+    fit_level, protocol_transient, time_column, vo2_column, unit_of(.data_processed, vo2_column)
+  )
   plot_window <- if (is.null(fit_window)) NULL else plot_fit_window(fit_window, fit_end)
 
   out <- tibble::tibble(
@@ -491,42 +552,112 @@ perform_kinetics <- function(
   out
 }
 
-plot_kinetics <- function(time, vo2, data_fitted, model, fit_baseline_length, time_column, vo2_column) {
+plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_derived, fit_baseline_length,
+                          fit_start, fit_end, fit_model, fit_level, transient, time_column, vo2_column, unit) {
+  colours <- whippr_colours()
   data <- data.frame(x = time, y = vo2)[time >= -fit_baseline_length, ]
   fitted <- data.frame(x = data_fitted[[1]], y = data_fitted$.fitted, .resid = data_fitted$.resid)
-  ## where phase II is heading, beyond the data that were fitted
-  beyond <- data.frame(x = seq(max(fitted$x), max(time), length.out = 50))
-  beyond$y <- as.vector(stats::predict(model, newdata = data.frame(t = beyond$x)))
+  ## the model drawn smooth: solid where it was fitted, dashed in phase I when it was left out, and beyond the fit
+  ## the baseline holds until the time delay, which three exponentials start from the onset
+  has_delay <- "TD" %in% model_summary$term && fit_model != "tri"
+  delay <- if (has_delay) model_summary$estimate[model_summary$term == "TD"] else 0
+  curve <- data.frame(x = seq(delay, max(time), length.out = 400))
+  curve$y <- as.vector(stats::predict(model, newdata = data.frame(t = curve$x)))
+  curve$part <- ifelse(curve$x < fit_start, "phase I", ifelse(curve$x > fit_end, "beyond", "fitted"))
+  baseline_line <- data.frame(x = c(-fit_baseline_length, delay), y = model_summary$estimate[1])
+  estimate <- stats::setNames(model_summary$estimate, model_summary$term)
+  tau <- model_summary[model_summary$term == "tau", ]
+  derived <- stats::setNames(model_derived$estimate, model_derived$value)
+
+  ## the answer: the curve at the mean response time, 63% of the way to where it is heading
+  response_time <- derived[["mean_response_time"]]
+  at <- c(response_time, as.vector(stats::predict(model, newdata = data.frame(t = response_time))))
+  width <- diff(range(data$x))
+  rise <- diff(range(data$y))
+  heading <- estimate[["baseline"]] + 0.35 * (at[2] - estimate[["baseline"]]) / 0.632
+  label <- label_layers(
+    at[1], at[2], label_x = at[1] + 0.16 * width, label_y = heading,
+    value = sprintf("\u03c4 %.1f s", tau$estimate),
+    detail = sprintf(
+      "%g%% CI %.1f to %.1f s\n63%% of the response at %.0f s", 100 * fit_level,
+      tau$conf.low, tau$conf.high, response_time
+    ),
+    colours = colours, bend = if (transient == "on") 0.25 else -0.25
+  )
+
+  ## in the heavy and severe domains, the slow component above the level phase II is heading to
+  slow <- if ("slow_component" %in% names(derived) && fit_model == "mono") {
+    level <- estimate[["baseline"]] + estimate[["Amp"]]
+    end <- max(data$x)
+    list(
+      ggplot2::annotate(
+        "segment", x = fit_end, xend = end, y = level, yend = level, colour = colours[["second"]], linewidth = 0.5,
+        linetype = "22"
+      ),
+      ggplot2::annotate(
+        "segment", x = end, xend = end, y = level, yend = derived[["end_exercise_vo2"]], colour = colours[["second"]],
+        linewidth = 0.8
+      ),
+      ## under the projected level, where there are no data
+      ggplot2::annotate(
+        "text", x = end, y = level - 0.03 * rise, hjust = 1, vjust = 1, size = 3,
+        label = trimws(sprintf(
+          "slow component %.0f %s", derived[["slow_component"]], unit
+        )), colour = colours[["second"]]
+      )
+    )
+  }
 
   response <- ggplot2::ggplot(data, ggplot2::aes(x, y)) +
-    ggplot2::geom_point(shape = 21, size = 4, fill = "white") +
-    ggplot2::geom_line(data = fitted, color = "red") +
-    ggplot2::geom_line(data = beyond, color = "red", linetype = "dashed") +
-    ggplot2::labs(x = time_column, y = vo2_column) +
+    ggplot2::geom_vline(xintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+    ggplot2::geom_point(shape = 21, size = 1.6, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]]) +
+    ggplot2::geom_line(
+      ggplot2::aes(group = part), data = curve[curve$part != "fitted", ], colour = colours[["curve"]], linewidth = 0.5,
+      linetype = "22"
+    ) +
+    ggplot2::geom_line(data = baseline_line, colour = colours[["curve"]], linewidth = 0.9) +
+    ggplot2::geom_line(data = curve[curve$part == "fitted", ], colour = colours[["curve"]], linewidth = 0.9) +
+    slow +
+    label +
+    ggplot2::labs(
+      title = if (transient == "on") "VO2 kinetics" else "VO2 kinetics in recovery",
+      subtitle = sprintf(
+        "%s fitted from %.0f to %.0f s; dashed, the curve outside the fitted data",
+        c(
+          mono = "One exponential", bi = "Two exponentials", tri = "Three exponentials"
+        )[[fit_model]], fit_start, fit_end
+      ),
+      x = NULL, y = axis_label(vo2_column, unit)
+    ) +
     theme_whippr()
 
   residuals <- ggplot2::ggplot(fitted, ggplot2::aes(x, .resid)) +
-    ggplot2::geom_line(alpha = 0.4) +
+    ggplot2::geom_hline(yintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+    ggplot2::geom_line(colour = colours[["muted"]], linewidth = 0.4) +
     ggplot2::coord_cartesian(xlim = range(data$x)) +
-    ggplot2::labs(x = time_column) +
-    theme_whippr()
+    ggplot2::scale_y_continuous(n.breaks = 3) +
+    ggplot2::labs(x = axis_label("Time from the onset", "s"), y = "Residual") +
+    theme_whippr() +
+    ggplot2::theme(plot.margin = ggplot2::margin(0, 12, 12, 12))
 
-  patchwork::wrap_plots(response, residuals, ncol = 1, heights = c(8, 1))
+  patchwork::wrap_plots(response, residuals, ncol = 1, heights = c(6, 1))
 }
 
 plot_fit_window <- function(fit_window, fit_end) {
+  colours <- whippr_colours()
   panel <- function(column, title) {
     data <- data.frame(x = fit_window$end, y = fit_window[[column]])
     ggplot2::ggplot(data, ggplot2::aes(x, y)) +
-      ggplot2::geom_line() +
-      ggplot2::geom_point(shape = 21, size = 2, fill = "white") +
-      ggplot2::geom_vline(xintercept = fit_end, linetype = "dashed", color = "red") +
+      ggplot2::geom_vline(xintercept = fit_end, colour = colours[["accent"]], linewidth = 0.6, linetype = "22") +
+      ggplot2::geom_line(colour = colours[["curve"]], linewidth = 0.6) +
+      ggplot2::geom_point(shape = 21, size = 1.6, colour = colours[["curve"]], fill = colours[["paper"]]) +
       ggplot2::labs(x = "End of the fitted window (s)", y = NULL, title = title) +
-      theme_whippr(base_size = 11)
+      theme_whippr(base_size = 10)
   }
 
   patchwork::wrap_plots(
-    panel("tau", "Time constant (s)"),
+    panel("tau", "Time constant (s)") +
+      ggplot2::labs(subtitle = sprintf("Level while the window holds phase II; green, the end used (%.0f s)", fit_end)),
     panel("tau_interval", "Half-width of its confidence interval (s)"),
     panel("chi_square", "Mean squared residual"),
     ncol = 1

@@ -106,3 +106,22 @@ test_that("incremental_normalize says what is missing", {
   expect_error(plot_incremental(df), "did not normalized")
   expect_error(plot_incremental(incremental_normalize(df, "ramp", baseline_length = 240)), "no work rate to plot")
 })
+
+test_that("the work-rate plot names the parts of the protocol", {
+  df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+  ramp <- incremental_normalize(
+    df, "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25
+  )
+  expect_equal(unname(plot_text(plot_incremental(ramp))), c("baseline at 20 W", "ramp of 25 W/min"))
+  no_baseline <- incremental_normalize(
+    df, "ramp", has_baseline = FALSE, work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25
+  )
+  expect_equal(unname(plot_text(plot_incremental(no_baseline))), "ramp of 25 W/min")
+  expect_equal(plot_incremental(no_baseline)$labels$title, "Ramp test")
+
+  step <- incremental_normalize(
+    read_data(system.file("step_cortex.xlsx", package = "whippr")), "step", baseline_length = 120,
+    work_rate_magic = TRUE, baseline_intensity = 0, step_start = 50, step_increase = 25, step_length = 180
+  )
+  expect_equal(unname(plot_text(plot_incremental(step))), c("steps performed", "linearised work rate"))
+})

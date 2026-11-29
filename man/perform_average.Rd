@@ -17,7 +17,8 @@ perform_average(
 
 \item{type}{The type of the average to perform. Either \code{bin}, \code{rolling}, or \code{ensemble}.}
 
-\item{bins}{If bin-average is chosen, here you can specify the size of the bin-average, in seconds. Default to 30-s bin-average.}
+\item{bins}{If bin-average is chosen, here you can specify the size of the bin-average, in seconds. Default to 30-s
+bin-average.}
 
 \item{bin_method}{Method for determining bin boundaries when \code{type = "bin"}.
 One of \code{"ceiling"} (default), \code{"round"}, or \code{"floor"}.
@@ -25,7 +26,8 @@ One of \code{"ceiling"} (default), \code{"round"}, or \code{"floor"}.
 from the analysis by always rounding up to the next bin boundary.
 Each bin is placed at the mean time of the data in it.}
 
-\item{rolling_window}{If rolling-average is chosen, here you can specify the rolling-average window, in seconds. Default to 30-s rolling-average.
+\item{rolling_window}{If rolling-average is chosen, here you can specify the rolling-average window, in seconds.
+Default to 30-s rolling-average.
 The window counts rows, so it is in seconds only for second-by-second data.}
 }
 \value{

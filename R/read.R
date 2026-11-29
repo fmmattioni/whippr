@@ -241,7 +241,8 @@ read_grids <- function(path, sheet = NULL) {
 
 read_text_grid <- function(path) {
   bytes <- readBin(path, "raw", file.size(path))
-  is_utf16 <- length(bytes) >= 2 && (identical(bytes[1:2], as.raw(c(0xff, 0xfe))) || identical(bytes[1:2], as.raw(c(0xfe, 0xff))))
+  is_utf16 <- length(bytes) >= 2 &&
+    (identical(bytes[1:2], as.raw(c(0xff, 0xfe))) || identical(bytes[1:2], as.raw(c(0xfe, 0xff))))
 
   has_bom <- length(bytes) >= 3 && identical(bytes[1:3], as.raw(c(0xef, 0xbb, 0xbf)))
   if (has_bom) bytes <- bytes[-(1:3)]
@@ -412,7 +413,10 @@ find_header_rows <- function(grid, kinds, cols, first) {
   rows[rowSums(kinds[rows, cols, drop = FALSE] != "empty") > 0]
 }
 
-unit_word <- "(---|-|%|#|s|sec|min|h|hh:mm:ss(\\.z|[.,]ms)?|h:mm:ss[.,]ms|min:sec|m?l|mg|g|kg|w|watt|bpm|lpm|kmh|km/h|m/s|m|mmhg|kpa|mbar|hpa|c|kcal|kj|vol ?%|mmol|deg|ms|mv|db|beat|bt/st|1|b|kp|rpm|d|day|m2|lean|cm|mm|in|lbs?|yrs?|years?)"
+unit_word <- paste0(
+  "(---|-|%|#|s|sec|min|h|hh:mm:ss(\\.z|[.,]ms)?|h:mm:ss[.,]ms|min:sec|m?l|mg|g|kg|w|watt|bpm|lpm|kmh|km/h|m/s|m|",
+  "mmhg|kpa|mbar|hpa|c|kcal|kj|vol ?%|mmol|deg|ms|mv|db|beat|bt/st|1|b|kp|rpm|d|day|m2|lean|cm|mm|in|lbs?|yrs?|years?)"
+)
 unit_pattern <- paste0("^#?\\(?", unit_word, "\\)?([ /*.^(]+\\(?", unit_word, "\\)?\\)?)*$")
 
 is_unit <- function(x) {
@@ -540,7 +544,9 @@ events_below <- function(grid, last_row) {
   if (last_row >= nrow(grid)) return(none)
 
   rows <- (last_row + 1):nrow(grid)
-  heading <- rows[rowSums(!is.na(grid[rows, , drop = FALSE]) & grepl("^events?:?$", tolower(grid[rows, , drop = FALSE]))) > 0]
+  heading <- rows[rowSums(!is.na(grid[rows, , drop = FALSE]) & grepl(
+    "^events?:?$", tolower(grid[rows, , drop = FALSE])
+  )) > 0]
   if (length(heading) == 0 || heading[1] == nrow(grid)) return(none)
 
   ## the list goes on while a row starts with a time followed by a label
@@ -549,7 +555,8 @@ events_below <- function(grid, last_row) {
   label <- character()
   for (row in (heading[1] + 1):nrow(grid)) {
     filled <- which(kinds[row, ] != "empty")
-    is_event <- length(filled) >= 2 && kinds[row, filled[1]] %in% c("number", "clock") && kinds[row, filled[2]] == "text"
+    is_event <- length(filled) >= 2 && kinds[row, filled[1]] %in% c("number", "clock") &&
+      kinds[row, filled[2]] == "text"
     if (!is_event) break
     time <- c(time, grid[row, filled[1]])
     label <- c(label, paste(grid[row, filled[-1]], collapse = " "))

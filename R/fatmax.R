@@ -55,19 +55,30 @@
 #' `steps` attribute, and [autoplot()] draws them with the fitted curve.
 #'
 #' @references
-#' Achten, J., Gleeson, M., & Jeukendrup, A. E. (2002). Determination of the exercise intensity that elicits maximal fat oxidation. Medicine & Science in Sports & Exercise, 34(1), 92-97. \doi{10.1097/00005768-200201000-00015}
+#' Achten, J., Gleeson, M., & Jeukendrup, A. E. (2002). Determination of the exercise intensity that elicits maximal
+#' fat oxidation. Medicine & Science in Sports & Exercise, 34(1), 92-97. \doi{10.1097/00005768-200201000-00015}
 #'
-#' Brooks, G. A., & Mercier, J. (1994). Balance of carbohydrate and lipid utilization during exercise: the "crossover" concept. Journal of Applied Physiology, 76(6), 2253-2261. \doi{10.1152/jappl.1994.76.6.2253}
+#' Brooks, G. A., & Mercier, J. (1994). Balance of carbohydrate and lipid utilization during exercise: the "crossover"
+#' concept. Journal of Applied Physiology, 76(6), 2253-2261. \doi{10.1152/jappl.1994.76.6.2253}
 #'
-#' Cheneviere, X., Malatesta, D., Peters, E. M., & Borrani, F. (2009). A mathematical model to describe fat oxidation kinetics during graded exercise. Medicine & Science in Sports & Exercise, 41(8), 1615-1625. \doi{10.1249/MSS.0b013e31819e2f91}
+#' Cheneviere, X., Malatesta, D., Peters, E. M., & Borrani, F. (2009). A mathematical model to describe fat oxidation
+#' kinetics during graded exercise. Medicine & Science in Sports & Exercise, 41(8), 1615-1625.
+#' \doi{10.1249/MSS.0b013e31819e2f91}
 #'
-#' Chrzanowski-Smith, O. J., Edinburgh, R. M., Thomas, M. P., Haralabidis, N., Williams, S., Betts, J. A., & Gonzalez, J. T. (2020). The day-to-day reliability of peak fat oxidation and FATMAX. European Journal of Applied Physiology, 120, 1745-1759. \doi{10.1007/s00421-020-04397-3}
+#' Chrzanowski-Smith, O. J., Edinburgh, R. M., Thomas, M. P., Haralabidis, N., Williams, S., Betts, J. A., & Gonzalez,
+#' J. T. (2020). The day-to-day reliability of peak fat oxidation and FATMAX. European Journal of Applied Physiology,
+#' 120, 1745-1759. \doi{10.1007/s00421-020-04397-3}
 #'
-#' Croci, I., Borrani, F., Byrne, N., Wood, R., Hickman, I., Cheneviere, X., & Malatesta, D. (2014). Reproducibility of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9, e97930. \doi{10.1371/journal.pone.0097930}
+#' Croci, I., Borrani, F., Byrne, N., Wood, R., Hickman, I., Cheneviere, X., & Malatesta, D. (2014). Reproducibility
+#' of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9, e97930.
+#' \doi{10.1371/journal.pone.0097930}
 #'
-#' Hogan, C., Cross, T. J., Tiong, M., Pratheepan, P., Blaxland, A., Machan, E., & Rooney, K. (2026). The agreement between Fatmax and the gas-exchange and blood lactate thresholds: a systematic review and meta-analysis. Medicine & Science in Sports & Exercise, 58, 2145-2162. \doi{10.1249/mss.0000000000004027}
+#' Hogan, C., Cross, T. J., Tiong, M., Pratheepan, P., Blaxland, A., Machan, E., & Rooney, K. (2026). The agreement
+#' between Fatmax and the gas-exchange and blood lactate thresholds: a systematic review and meta-analysis. Medicine &
+#' Science in Sports & Exercise, 58, 2145-2162. \doi{10.1249/mss.0000000000004027}
 #'
-#' Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
+#' Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas
+#' exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
 #'
 #' @export
 #'
@@ -97,7 +108,9 @@ fatmax <- function(
 ) {
   equation <- match.arg(equation)
   if (is.null(attr(.data, "normalized")) || !identical(attr(.data, "incremental_type"), "step")) {
-    stop("Fatmax is found from a step test: use `incremental_normalize(incremental_type = \"step\")` first.", call. = FALSE)
+    stop(
+      "Fatmax is found from a step test: use `incremental_normalize(incremental_type = \"step\")` first.", call. = FALSE
+    )
   }
   columns <- c(vo2_column, vco2_column, heart_rate_column)
   unknown <- setdiff(columns, names(.data))
@@ -113,9 +126,13 @@ fatmax <- function(
   if ("step_work_rate" %in% names(.data)) breaths$work_rate <- .data$step_work_rate
   steps <- step_values(breaths[in_test, , drop = FALSE], step_length, average_last)
   steps <- substrate_oxidation(steps, vo2_column, vco2_column, equation = equation)
-  names(steps)[match(c(vo2_column, heart_rate_column), names(steps))] <- c("vo2", if (!is.null(heart_rate_column)) "heart_rate")
+  names(steps)[match(
+    c(vo2_column, heart_rate_column), names(steps)
+  )] <- c("vo2", if (!is.null(heart_rate_column)) "heart_rate")
   for (missing in setdiff(c("work_rate", "heart_rate"), names(steps))) steps[[missing]] <- NA_real_
-  steps <- steps[c("step", "time", "vo2", "work_rate", "heart_rate", "rer", "fat_oxidation", "carbohydrate_oxidation", "fat_energy")]
+  steps <- steps[c(
+    "step", "time", "vo2", "work_rate", "heart_rate", "rer", "fat_oxidation", "carbohydrate_oxidation", "fat_energy"
+  )]
 
   ## the tests this analysis comes from stop at a respiratory exchange ratio of 1
   fitted <- steps[which(steps$rer <= 1), ]
@@ -132,7 +149,9 @@ fatmax <- function(
   x <- fitted$vo2 / scale
   polynomial <- stats::lm.fit(cbind(x, x^2, x^3), fitted$fat_oxidation)$coefficients
   curve <- data.frame(vo2 = seq(min(fitted$vo2), max(fitted$vo2), length.out = 1000))
-  curve$fat_oxidation <- as.vector(cbind(curve$vo2 / scale, (curve$vo2 / scale)^2, (curve$vo2 / scale)^3) %*% polynomial)
+  curve$fat_oxidation <- as.vector(cbind(
+    curve$vo2 / scale, (curve$vo2 / scale)^2, (curve$vo2 / scale)^3
+  ) %*% polynomial)
   top <- which.max(curve$fat_oxidation)
   in_zone <- range(curve$vo2[curve$fat_oxidation >= (1 - zone) * curve$fat_oxidation[top]])
   highest <- which.max(fitted$fat_oxidation)
@@ -147,7 +166,9 @@ fatmax <- function(
   )
   ## the work rate and the heart rate that go with each VO2 in the test
   at_vo2 <- function(values) {
-    if (all(is.na(values))) rep(NA_real_, nrow(markers)) else stats::approx(steps$vo2, values, markers$vo2, ties = mean)$y
+    if (all(is.na(values))) rep(NA_real_, nrow(markers)) else stats::approx(
+      steps$vo2, values, markers$vo2, ties = mean
+    )$y
   }
   out <- tibble::tibble(
     marker = markers$marker,
@@ -173,13 +194,19 @@ fatmax <- function(
       )
     }
     if (steps$fat_energy[1] <= 50) {
-      message("More energy came from carbohydrate than from fat from the first step on: there is no crossover in this test.")
+      message(
+        "More energy came from carbohydrate than from fat from the first step on: ",
+        "there is no crossover in this test."
+      )
     }
     if (step_length < 180) {
       message("The steps lasted ", step_length, " s: Fatmax tests use steps of at least 3 min (Achten et al., 2002).")
     }
     if (!is.null(vo2_max) && out$percent_vo2max[1] > 75) {
-      message("Fatmax is above 75% of VO2max, where the calculation of fat oxidation may not be accurate (Jeukendrup and Wallis, 2005).")
+      message(
+        "Fatmax is above 75% of VO2max, where the calculation of fat oxidation may not be accurate ",
+        "(Jeukendrup and Wallis, 2005)."
+      )
     }
   }
 
@@ -200,29 +227,44 @@ first_crossing <- function(x, y, level, rising) {
 #' @param ... Not used.
 #' @export
 autoplot.whippr_fatmax <- function(object, ...) {
+  colours <- whippr_colours()
   steps <- as.data.frame(attr(object, "steps"))
   curve <- attr(object, "curve")
   marker <- function(name) as.data.frame(object)[object$marker == name, ]
   top <- marker("Fatmax")
+  zone <- c(marker("Fatmax zone, lower")$vo2, marker("Fatmax zone, upper")$vo2)
+  width <- diff(range(steps$vo2))
+  height <- max(steps$fat_oxidation, curve$fat_oxidation)
+  where <- c(
+    if (!is.na(top$work_rate)) sprintf("%.0f W", top$work_rate),
+    if (!is.na(top$heart_rate)) sprintf("%.0f beats/min", top$heart_rate),
+    if (!is.na(top$percent_vo2max)) sprintf("%.0f%% of VO2max", top$percent_vo2max)
+  )
 
   ggplot2::ggplot(steps, ggplot2::aes(vo2, fat_oxidation)) +
     ggplot2::annotate(
-      "rect", xmin = marker("Fatmax zone, lower")$vo2, xmax = marker("Fatmax zone, upper")$vo2, ymin = -Inf, ymax = Inf,
-      fill = "grey85"
+      "rect", xmin = zone[1], xmax = zone[2], ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.3
     ) +
-    ggplot2::geom_line(data = curve, colour = "red", linewidth = 1) +
-    ggplot2::geom_vline(xintercept = top$vo2, linetype = "dashed") +
-    ggplot2::geom_point(shape = 21, size = 3, fill = "white") +
-    ggplot2::labs(
-      title = sprintf("Maximal fat oxidation: %.2f g/min", top$fat_oxidation),
-      subtitle = paste0(
-        sprintf("Fatmax at a VO2 of %.4g", top$vo2),
-        if (!is.na(top$work_rate)) sprintf(", %.0f W", top$work_rate),
-        if (!is.na(top$percent_vo2max)) sprintf(", %.0f%% of VO2max", top$percent_vo2max)
+    ggplot2::annotate(
+      "text", x = mean(zone), y = 0.04 * height, label = "Fatmax zone\nwithin 10%", size = 3, lineheight = 1,
+      colour = colours[["muted"]]
+    ) +
+    ggplot2::geom_line(data = curve, colour = colours[["curve"]], linewidth = 0.9) +
+    ggplot2::geom_point(shape = 21, size = 2.4, stroke = 0.8, colour = colours[["curve"]], fill = colours[["paper"]]) +
+    label_layers(
+      top$vo2, top$fat_oxidation, label_x = top$vo2 + 0.2 * width, label_y = 1.16 * top$fat_oxidation,
+      value = sprintf("%.2f g/min", top$fat_oxidation),
+      detail = paste0(
+        sprintf("Fatmax at a VO2 of %.3g", top$vo2),
+        if (length(where)) paste0("\n", paste(where, collapse = " \u00b7 "))
       ),
-      caption = "Grey: the Fatmax zone. Red: the fitted polynomial. Dots: the steps of the test.",
-      x = "VO2",
-      y = "Fat oxidation (g/min)"
+      colours = colours, bend = 0.25
+    ) +
+    ggplot2::scale_y_continuous(limits = c(0, 1.32 * height), expand = ggplot2::expansion(mult = c(0, 0.02))) +
+    ggplot2::labs(
+      title = "Maximal fat oxidation",
+      subtitle = "Third-order polynomial through zero, fitted to the steps with an RER of 1 or less",
+      x = "VO2", y = "Fat oxidation (g/min)"
     ) +
     theme_whippr()
 }

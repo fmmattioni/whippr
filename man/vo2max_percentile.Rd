@@ -43,7 +43,12 @@ vo2max_percentile(c(35, 50, 65), age = 34, sex = "male")
 vo2max_percentile(30, age = 52, sex = "female", mode = "cycle")
 }
 \references{
-Kaminsky, L. A., Arena, R., Myers, J., Peterman, J. E., Bonikowske, A. R., Harber, M. P., Medina Inojosa, J. R., Lavie, C. J., & Squires, R. W. (2022). Updated reference standards for cardiorespiratory fitness measured with cardiopulmonary exercise testing: data from the Fitness Registry and the Importance of Exercise National Database (FRIEND). Mayo Clinic Proceedings, 97(2), 285-293. \doi{10.1016/j.mayocp.2021.08.020}
+Kaminsky, L. A., Arena, R., Myers, J., Peterman, J. E., Bonikowske, A. R., Harber, M. P., Medina Inojosa, J. R.,
+Lavie, C. J., & Squires, R. W. (2022). Updated reference standards for cardiorespiratory fitness measured with
+cardiopulmonary exercise testing: data from the Fitness Registry and the Importance of Exercise National Database
+(FRIEND). Mayo Clinic Proceedings, 97(2), 285-293. \doi{10.1016/j.mayocp.2021.08.020}
 
-Takken, T., Mylius, C. F., Paap, D., Broeders, W., Hulzebos, H. J., Van Brussel, M., & Bongers, B. C. (2019). Reference values for cardiopulmonary exercise testing in healthy subjects - an updated systematic review. Expert Review of Cardiovascular Therapy, 17(6), 413-426. \doi{10.1080/14779072.2019.1627874}
+Takken, T., Mylius, C. F., Paap, D., Broeders, W., Hulzebos, H. J., Van Brussel, M., & Bongers, B. C. (2019).
+Reference values for cardiopulmonary exercise testing in healthy subjects - an updated systematic review. Expert
+Review of Cardiovascular Therapy, 17(6), 413-426. \doi{10.1080/14779072.2019.1627874}
 }

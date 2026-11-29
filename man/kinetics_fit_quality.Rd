@@ -44,11 +44,18 @@ results <- vo2_kinetics(
 kinetics_fit_quality(results)
 }
 \references{
-Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
+Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 
-Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of Applied Physiology, 120(5), 503-513. \doi{10.1152/japplphysiol.00804.2015}
+Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of
+muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of
+Applied Physiology, 120(5), 503-513. \doi{10.1152/japplphysiol.00804.2015}
 
-Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+\doi{10.1152/jappl.1987.62.5.2003}
 
-Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
+Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and
+nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
 }

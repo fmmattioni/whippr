@@ -163,7 +163,7 @@ test_that("time is read in seconds from every format", {
   expect_equal(seconds(c("1.1574074074074073E-5", "2.3148148148148147E-5"), "s"), c(1, 2))
   expect_equal(seconds(c("0.5", "1", "1.5"), "min"), c(30, 60, 90))
   # minutes and seconds typed as hours and minutes
-  expect_equal(seconds(c("0.5", "1.0", "1.5") , "min:sec"), c(720, 1440, 2160))
+  expect_equal(seconds(c("0.5", "1.0", "1.5"), "min:sec"), c(720, 1440, 2160))
   expect_equal(seconds(c("5", "10", "15"), "s"), c(5, 10, 15))
   expect_equal(cumulative_time(c(10, 20, 60, 10, 20)), c(10, 20, 60, 70, 80))
 })
@@ -195,7 +195,9 @@ test_that("text encodings are handled", {
 
     expect_named(df, c("t", "VO2", "VCO2", "HR"))
     expect_equal(df$t, seq(5, 30, 5))
-    expect_equal(attr(df, "metadata")[, c("field", "value", "unit")], data.frame(field = "height", value = "180", unit = "cm"))
+    expect_equal(
+      attr(df, "metadata")[, c("field", "value", "unit")], data.frame(field = "height", value = "180", unit = "cm")
+    )
   }
 })
 
@@ -238,7 +240,9 @@ test_that("events listed below the table are read, in seconds", {
 })
 
 test_that("room conditions given for every row are added to the metadata", {
-  rows <- paste(seq(5, 30, 5), 1000, 800, c(21.4, 21.5, 21.5, 21.5, 21.6, 21.6), 40, 750, c(120, 130, 150, 160, 170, 180), sep = ",")
+  rows <- paste(
+    seq(5, 30, 5), 1000, 800, c(21.4, 21.5, 21.5, 21.5, 21.6, 21.6), 40, 750, c(120, 130, 150, 160, 170, 180), sep = ","
+  )
   header <- c("t,VO2,VCO2,Amb. Temp.,Device Temp.,PB,BP", "s,ml/min,ml/min,C,C,mmHg,mmHg")
 
   metadata <- attr(read_data(write_file(c(header, rows))), "metadata")

@@ -34,13 +34,20 @@
 #' ([kinetics_transitions()]).
 #'
 #' @references
-#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+#' characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+#' \doi{10.1152/jappl.1987.62.5.2003}
 #'
-#' Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
+#' Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and
+#' nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
 #'
-#' Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606. \doi{10.1152/japplphysiol.01092.2010}
+#' Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics
+#' as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606.
+#' \doi{10.1152/japplphysiol.01092.2010}
 #'
-#' Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
+#' Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic
+#' asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and
+#' high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
 #'
 #' @export
 #'
@@ -110,13 +117,20 @@ print.kinetics_diagnostics <- function(x, ...) {
   second <- x$models[x$models$model == "bi", ]
 
   cat(sprintf(
-    "%s-exponential fitted to %d points from %.0f to %.0f s (%d transition%s); the data scatter %.3g around the curve.\n",
+    paste(
+      "%s-exponential fitted to %d points from %.0f to %.0f s (%d transition%s);",
+      "the data scatter %.3g around the curve.\n"
+    ),
     c(mono = "Mono", bi = "Bi", tri = "Tri")[[info$fit_model]], nrow(x$fit), min(x$fit$time),
     max(x$fit$time), n, if (n == 1) "" else "s", stats::sd(x$fit$vo2 - x$fit$fitted)
   ))
   cat(sprintf(
     "Residuals: %d runs where %.0f are expected (%s): %s.\n", x$runs$runs, x$runs$expected, format_p(x$runs$p.value),
-    if (isTRUE(x$runs$p.value < 0.05)) "the curve misses the shape of the data" else "no sign that the curve misses the shape of the data"
+    if (isTRUE(x$runs$p.value < 0.05)) {
+      "the curve misses the shape of the data"
+    } else {
+      "no sign that the curve misses the shape of the data"
+    }
   ))
   cat(sprintf(
     "Time constant: %.1f s (%g%% interval %.1f to %.1f s); %d of %d starts ended at this solution.\n",
@@ -143,23 +157,22 @@ print.kinetics_diagnostics <- function(x, ...) {
 #' @param ... Not used.
 #' @export
 autoplot.kinetics_diagnostics <- function(object, ...) {
+  colours <- whippr_colours()
   info <- object$info
   residuals <- as.data.frame(object$residuals)
   curves <- as.data.frame(object$curves)
   tau <- object$parameters[object$parameters$term == "tau", ]
-  dot <- function(...) ggplot2::geom_point(..., shape = 21, size = 2, fill = "white")
-  reference <- function(...) ggplot2::geom_hline(..., linetype = "dashed", colour = "grey40")
+  dot <- function(..., colour = colours[["curve"]]) {
+    ggplot2::geom_point(..., shape = 21, size = 1.6, stroke = 0.6, colour = colour, fill = colours[["paper"]])
+  }
+  reference <- function(...) ggplot2::geom_hline(..., colour = colours[["muted"]], linewidth = 0.4, linetype = "22")
   panel <- function(title, subtitle) {
-    list(
-      ggplot2::labs(title = title, subtitle = subtitle),
-      theme_whippr(base_size = 10),
-      ggplot2::theme(plot.subtitle = ggplot2::element_text(colour = "grey30", size = ggplot2::rel(0.9)))
-    )
+    list(ggplot2::labs(title = title, subtitle = subtitle), theme_whippr(base_size = 10))
   }
 
   fit <- ggplot2::ggplot(as.data.frame(object$fit), ggplot2::aes(time, vo2)) +
-    dot() +
-    ggplot2::geom_line(ggplot2::aes(y = fitted), colour = "red") +
+    dot(colour = colours[["muted"]]) +
+    ggplot2::geom_line(ggplot2::aes(y = fitted), colour = colours[["curve"]], linewidth = 0.8) +
     ggplot2::labs(x = "Time (s)", y = NULL) +
     panel("The fit", "Dots scatter evenly around the curve")
 
@@ -174,35 +187,48 @@ autoplot.kinetics_diagnostics <- function(object, ...) {
 
   quantiles <- stats::qqnorm(residuals$standardized, plot.it = FALSE)
   normal <- ggplot2::ggplot(data.frame(x = quantiles$x, y = quantiles$y), ggplot2::aes(x, y)) +
-    ggplot2::geom_abline(intercept = 0, slope = 1, linetype = "dashed", colour = "grey40") +
+    ggplot2::geom_abline(intercept = 0, slope = 1, colour = colours[["muted"]], linewidth = 0.4, linetype = "22") +
     dot() +
     ggplot2::labs(x = "Theoretical quantiles", y = "Standardized residuals") +
     panel("Normality of the residuals", "Dots on the line: Gaussian fluctuations, as the intervals assume")
 
+  ## the two curves named where they end
+  ends <- curves[nrow(curves), ]
   models <- ggplot2::ggplot(curves, ggplot2::aes(time, vo2)) +
-    dot(colour = "grey50") +
-    ggplot2::geom_line(ggplot2::aes(y = bi), colour = "#0054AD", na.rm = TRUE) +
-    ggplot2::geom_line(ggplot2::aes(y = mono), colour = "red", na.rm = TRUE) +
+    dot(colour = colours[["faint"]]) +
+    ggplot2::geom_line(ggplot2::aes(y = bi), colour = colours[["second"]], linewidth = 0.8, na.rm = TRUE) +
+    ggplot2::geom_line(ggplot2::aes(y = mono), colour = colours[["curve"]], linewidth = 0.8, na.rm = TRUE) +
+    ggplot2::annotate(
+      "text", x = ends$time, y = c(ends$mono, ends$bi), label = c("one", "two"), hjust = -0.2,
+      vjust = ifelse(c(ends$mono, ends$bi) >= max(ends$mono, ends$bi, na.rm = TRUE), -0.3, 1.3), size = 3,
+      colour = colours[["ink"]], na.rm = TRUE
+    ) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.03, 0.12))) +
     ggplot2::labs(x = "Time (s)", y = NULL) +
-    panel("One exponential (red) against two (blue)", "Curves that part: one exponential is not enough")
+    panel("One exponential against two", "Curves that part: one exponential is not enough")
 
   windows <- if (!is.null(object$windows)) {
     ggplot2::ggplot(as.data.frame(object$windows), ggplot2::aes(end, tau)) +
-      ggplot2::geom_ribbon(ggplot2::aes(ymin = tau - tau_interval, ymax = tau + tau_interval), fill = "grey80") +
-      ggplot2::geom_line() +
-      ggplot2::geom_vline(xintercept = info$fit_end, linetype = "dashed", colour = "red") +
+      ggplot2::geom_ribbon(
+        ggplot2::aes(ymin = tau - tau_interval, ymax = tau + tau_interval), fill = colours[["faint"]], alpha = 0.35
+      ) +
+      ggplot2::geom_line(colour = colours[["curve"]], linewidth = 0.7) +
+      ggplot2::geom_vline(xintercept = info$fit_end, colour = colours[["accent"]], linewidth = 0.6, linetype = "22") +
       ggplot2::labs(x = "End of the fitted window (s)", y = "Time constant (s)") +
-      panel("The end of phase II", "Level up to the dashed line: the window holds phase II only")
+      panel("The end of phase II", "Level up to the green line: the window holds phase II only")
   }
 
   transitions <- as.data.frame(object$transitions)
   alone <- if (nrow(transitions) > 1) {
     ggplot2::ggplot(transitions, ggplot2::aes(tau, factor(transition))) +
-      ggplot2::annotate("rect", xmin = tau$conf.low, xmax = tau$conf.high, ymin = -Inf, ymax = Inf, fill = "grey80") +
-      ggplot2::geom_vline(xintercept = tau$estimate, linetype = "dashed", colour = "grey40") +
+      ggplot2::annotate(
+        "rect", xmin = tau$conf.low, xmax = tau$conf.high, ymin = -Inf, ymax = Inf, fill = colours[["faint"]],
+        alpha = 0.35
+      ) +
+      ggplot2::geom_vline(xintercept = tau$estimate, colour = colours[["muted"]], linewidth = 0.4, linetype = "22") +
       ggplot2::geom_segment(
         ggplot2::aes(x = tau - tau_interval, xend = tau + tau_interval, yend = factor(transition)),
-        na.rm = TRUE
+        colour = colours[["curve"]], linewidth = 0.6, na.rm = TRUE
       ) +
       dot(na.rm = TRUE) +
       ggplot2::labs(x = "Time constant (s)", y = "Transition") +

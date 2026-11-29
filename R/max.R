@@ -6,7 +6,8 @@
 #'
 #' @param .data Data retrieved from `read_data()`.
 #' @param detect_outliers A boolean indicating whether to detect outliers. Default to `TRUE`.
-#' @param cleaning_sd Half the width of the band that finds the outliers, in standard deviations. Default to `3`. See `?detect_outliers`.
+#' @param cleaning_sd Half the width of the band that finds the outliers, in standard deviations. Default to `3`. See
+#' `?detect_outliers`.
 #' @param ... Arguments passed onto `incremental_normalize()`: the protocol of the test.
 #' @inheritParams perform_max
 #' @inherit perform_max return details references
@@ -88,10 +89,14 @@ vo2_max <- function(
 #' peak work rate, and tests whether VO2 reached a plateau.
 #'
 #' @param .data The data retrieved either from `incremental_normalize()` or `detect_outliers()`.
-#' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to `"VO2"`.
-#' @param vo2_relative_column The name (quoted) of the column containing the relative to body weight oxygen uptake (VO2) data. Default to `NULL`.
-#' @param heart_rate_column The name (quoted) of the column containing the heart rate (HR) data. Default to `NULL`. If `NULL`, this parameter will not be calculated.
-#' @param rer_column The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to `NULL`. If `NULL`, this parameter will not be calculated.
+#' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
+#' `"VO2"`.
+#' @param vo2_relative_column The name (quoted) of the column containing the relative to body weight oxygen uptake
+#' (VO2) data. Default to `NULL`.
+#' @param heart_rate_column The name (quoted) of the column containing the heart rate (HR) data. Default to `NULL`. If
+#' `NULL`, this parameter will not be calculated.
+#' @param rer_column The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to
+#' `NULL`. If `NULL`, this parameter will not be calculated.
 #' @param average_method `"rolling"` (the default) for the highest mean of `average_length` consecutive seconds or
 #' breaths, or `"bin"` for the highest of the bins of that length, counted from the start of the test. Only full
 #' bins are used.
@@ -146,31 +151,53 @@ vo2_max <- function(
 #' by many people (Poole et al., 2008; Midgley et al., 2009).
 #'
 #' @references
-#' Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024). A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults. European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
+#' Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024).
+#' A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults.
+#' European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
 #'
-#' Day, J. R., Rossiter, H. B., Coats, E. M., Skasick, A., & Whipp, B. J. (2003). The maximally attainable VO2 during exercise in humans: the peak vs. maximum issue. Journal of Applied Physiology, 95(5), 1901-1907. \doi{10.1152/japplphysiol.00024.2003}
+#' Day, J. R., Rossiter, H. B., Coats, E. M., Skasick, A., & Whipp, B. J. (2003). The maximally attainable VO2 during
+#' exercise in humans: the peak vs. maximum issue. Journal of Applied Physiology, 95(5), 1901-1907.
+#' \doi{10.1152/japplphysiol.00024.2003}
 #'
-#' Knaier, R., Niemeyer, M., Wagner, J., Infanger, D., Hinrichs, T., Klenk, C., Frutig, S., Cajochen, C., & Schmidt-Trucksass, A. (2019). Which cutoffs for secondary VO2max criteria are robust to diurnal variations? Medicine & Science in Sports & Exercise, 51(5), 1006-1013. \doi{10.1249/MSS.0000000000001869}
+#' Knaier, R., Niemeyer, M., Wagner, J., Infanger, D., Hinrichs, T., Klenk, C., Frutig, S., Cajochen, C., &
+#' Schmidt-Trucksass, A. (2019). Which cutoffs for secondary VO2max criteria are robust to diurnal variations?
+#' Medicine & Science in Sports & Exercise, 51(5), 1006-1013. \doi{10.1249/MSS.0000000000001869}
 #'
-#' Kuipers, H., Verstappen, F. T. J., Keizer, H. A., Geurten, P., & van Kranenburg, G. (1985). Variability of aerobic performance in the laboratory and its physiologic correlates. International Journal of Sports Medicine, 6(4), 197-201. \doi{10.1055/s-2008-1025839}
+#' Kuipers, H., Verstappen, F. T. J., Keizer, H. A., Geurten, P., & van Kranenburg, G. (1985). Variability of aerobic
+#' performance in the laboratory and its physiologic correlates. International Journal of Sports Medicine, 6(4),
+#' 197-201. \doi{10.1055/s-2008-1025839}
 #'
-#' Martin-Rincon, M., Gonzalez-Henriquez, J. J., Losa-Reyna, J., Perez-Suarez, I., Ponce-Gonzalez, J. G., de La Calle-Herrero, J., Perez-Valera, M., Perez-Lopez, A., Curtelin, D., Cherouveim, E. D., Morales-Alamo, D., & Calbet, J. A. L. (2019). Impact of data averaging strategies on VO2max assessment: mathematical modelling and reliability. Scandinavian Journal of Medicine & Science in Sports, 29(10), 1473-1488. \doi{10.1111/sms.13495}
+#' Martin-Rincon, M., Gonzalez-Henriquez, J. J., Losa-Reyna, J., Perez-Suarez, I., Ponce-Gonzalez, J. G., de La
+#' Calle-Herrero, J., Perez-Valera, M., Perez-Lopez, A., Curtelin, D., Cherouveim, E. D., Morales-Alamo, D., & Calbet,
+#' J. A. L. (2019). Impact of data averaging strategies on VO2max assessment: mathematical modelling and reliability.
+#' Scandinavian Journal of Medicine & Science in Sports, 29(10), 1473-1488. \doi{10.1111/sms.13495}
 #'
-#' Midgley, A. W., Carroll, S., Marchant, D., McNaughton, L. R., & Siegler, J. (2009). Evaluation of true maximal oxygen uptake based on a novel set of standardized criteria. Applied Physiology, Nutrition, and Metabolism, 34(2), 115-123. \doi{10.1139/H08-146}
+#' Midgley, A. W., Carroll, S., Marchant, D., McNaughton, L. R., & Siegler, J. (2009). Evaluation of true maximal
+#' oxygen uptake based on a novel set of standardized criteria. Applied Physiology, Nutrition, and Metabolism, 34(2),
+#' 115-123. \doi{10.1139/H08-146}
 #'
-#' Niemeyer, M., Bergmann, T. G. J., & Beneke, R. (2020). Oxygen uptake plateau: calculation artifact or physiological reality? European Journal of Applied Physiology, 120(1), 231-242. \doi{10.1007/s00421-019-04267-7}
+#' Niemeyer, M., Bergmann, T. G. J., & Beneke, R. (2020). Oxygen uptake plateau: calculation artifact or physiological
+#' reality? European Journal of Applied Physiology, 120(1), 231-242. \doi{10.1007/s00421-019-04267-7}
 #'
-#' Niemeyer, M., Knaier, R., & Beneke, R. (2021). The oxygen uptake plateau - a critical review of the frequently misunderstood phenomenon. Sports Medicine, 51(9), 1815-1834. \doi{10.1007/s40279-021-01471-4}
+#' Niemeyer, M., Knaier, R., & Beneke, R. (2021). The oxygen uptake plateau - a critical review of the frequently
+#' misunderstood phenomenon. Sports Medicine, 51(9), 1815-1834. \doi{10.1007/s40279-021-01471-4}
 #'
-#' Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
+#' Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer
+#' acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
 #'
-#' Poole, D. C., Wilkerson, D. P., & Jones, A. M. (2008). Validity of criteria for establishing maximal O2 uptake during ramp exercise tests. European Journal of Applied Physiology, 102(4), 403-410. \doi{10.1007/s00421-007-0596-3}
+#' Poole, D. C., Wilkerson, D. P., & Jones, A. M. (2008). Validity of criteria for establishing maximal O2 uptake
+#' during ramp exercise tests. European Journal of Applied Physiology, 102(4), 403-410.
+#' \doi{10.1007/s00421-007-0596-3}
 #'
-#' Robergs, R. A., Dwyer, D., & Astorino, T. (2010). Recommendations for improved data processing from expired gas analysis indirect calorimetry. Sports Medicine, 40(2), 95-111. \doi{10.2165/11319670-000000000-00000}
+#' Robergs, R. A., Dwyer, D., & Astorino, T. (2010). Recommendations for improved data processing from expired gas
+#' analysis indirect calorimetry. Sports Medicine, 40(2), 95-111. \doi{10.2165/11319670-000000000-00000}
 #'
-#' Taylor, H. L., Buskirk, E., & Henschel, A. (1955). Maximal oxygen intake as an objective measure of cardio-respiratory performance. Journal of Applied Physiology, 8(1), 73-80. \doi{10.1152/jappl.1955.8.1.73}
+#' Taylor, H. L., Buskirk, E., & Henschel, A. (1955). Maximal oxygen intake as an objective measure of
+#' cardio-respiratory performance. Journal of Applied Physiology, 8(1), 73-80. \doi{10.1152/jappl.1955.8.1.73}
 #'
-#' Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Streese, L., Hanssen, H., Myers, J., Schmidt-Trucksass, A., & Knaier, R. (2020). New data-based cutoffs for maximal exercise criteria across the lifespan. Medicine & Science in Sports & Exercise, 52(9), 1915-1923. \doi{10.1249/MSS.0000000000002344}
+#' Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Streese, L., Hanssen, H., Myers, J., Schmidt-Trucksass, A., &
+#' Knaier, R. (2020). New data-based cutoffs for maximal exercise criteria across the lifespan. Medicine & Science in
+#' Sports & Exercise, 52(9), 1915-1923. \doi{10.1249/MSS.0000000000002344}
 #'
 #' @return a [tibble][tibble::tibble-package] containing one row and the following columns:
 #' \item{VO2max_absolute}{The highest VO2. It is a VO2max when `plateau` is `TRUE`, and a VO2peak otherwise.}
@@ -179,7 +206,8 @@ vo2_max <- function(
 #' \item{HRmax}{The highest heart rate.}
 #' \item{RERmax}{The highest RER.}
 #' \item{plateau}{Whether VO2 reached a plateau; missing when it could not be assessed.}
-#' \item{final_increase}{The increase in VO2 at the end of the test: per watt over the final `plateau_interval` of a ramp test, from the next-to-last to the last completed step of a step test.}
+#' \item{final_increase}{The increase in VO2 at the end of the test: per watt over the final `plateau_interval` of a
+#' ramp test, from the next-to-last to the last completed step of a step test.}
 #' \item{expected_increase}{The increase in VO2 before the end of the test, in the same unit.}
 #' \item{test_duration}{The duration of the test, in seconds, without the baseline.}
 #' \item{averaging}{How VO2 and RER were averaged.}
@@ -241,7 +269,10 @@ perform_max <- function(
   average_method <- match.arg(average_method)
   average_unit <- match.arg(average_unit)
   if (is.null(attr(.data, "normalized"))) {
-    stop("It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?", call. = FALSE)
+    stop(
+      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
+      call. = FALSE
+    )
   }
   columns <- c(vo2_column, vo2_relative_column, heart_rate_column, rer_column)
   unknown <- setdiff(columns, names(.data))
@@ -250,7 +281,10 @@ perform_max <- function(
   }
 
   clean <- if (is.null(attr(.data, "outliers_detected"))) {
-    warning("You did not identify any outliers prior to using this function. You should consider using `detect_outliers()` before.", call. = FALSE)
+    warning(
+      "You did not identify any outliers prior to using this function. You should consider using `detect_outliers()` ",
+      "before.", call. = FALSE
+    )
     TRUE
   } else {
     !.data$outlier
@@ -260,15 +294,22 @@ perform_max <- function(
   time_column <- attr(.data, "time_column")
   exercise <- .data$protocol_phase %in% c("ramp", "step")
   has_work_rate <- "work_rate" %in% names(.data)
-  breaths <- as.data.frame(.data)[exercise & clean, c(time_column, columns, if (has_work_rate) "work_rate"), drop = FALSE]
+  breaths <- as.data.frame(.data)[exercise & clean, c(
+    time_column, columns, if (has_work_rate) "work_rate"
+  ), drop = FALSE]
 
   averaged <- average_rows(breaths, average_method, average_length, average_unit)
   highest <- function(column) if (is.null(column)) NA_real_ else highest_value(averaged[[column]])
   ## not called `plateau`: inside `tibble()` a name refers to the column that was just made
   level <- if (has_work_rate) {
-    vo2_plateau(breaths[[1]], breaths$work_rate, breaths[[vo2_column]], attributes(.data), plateau_interval, plateau_cutoff)
+    vo2_plateau(
+      breaths[[1]], breaths$work_rate, breaths[[vo2_column]], attributes(.data), plateau_interval, plateau_cutoff
+    )
   } else {
-    list(plateau = NA, final_increase = NA_real_, expected_increase = NA_real_, note = "There is no work rate, so a plateau was not looked for.")
+    list(
+      plateau = NA, final_increase = NA_real_, expected_increase = NA_real_,
+      note = "There is no work rate, so a plateau was not looked for."
+    )
   }
 
   ## taken before the result is built: inside `tibble()`, `.data` is not the data
@@ -293,9 +334,13 @@ perform_max <- function(
   attr(out, "units") <- attr(.data, "units")[intersect(columns, names(attr(.data, "units")))]
 
   if (verbose) {
-    message(max_label(out$plateau), ": ", signif(out$VO2max_absolute, 4), " ", unit_of(.data, vo2_column), " (", out$averaging, ").")
+    message(
+      max_label(out$plateau), ": ", signif(out$VO2max_absolute, 4), " ", unit_of(.data, vo2_column), " (",
+      out$averaging, ")."
+    )
     if (!is.null(level$note)) message(level$note)
-    ## shortcut: 8 to 12 min is the usual recommendation (Yoon et al., 2007; Poole and Jones, 2017), not a limit of validity
+    ## shortcut: 8 to 12 min is the usual recommendation (Yoon et al., 2007; Poole and Jones, 2017), not a limit of
+    #validity
     if (out$test_duration < 480 || out$test_duration > 720) {
       message(
         "The test lasted ", round(out$test_duration / 60, 1), " min: 8 to 12 min are usually recommended, ",
@@ -305,7 +350,10 @@ perform_max <- function(
   }
 
   if (plot) {
-    max_plot <- plot_max(breaths, vo2_column, out, level$lines, unit_of(.data, vo2_column))
+    ## where the highest average was, on the axis of the plot
+    top <- which.max(averaged[[vo2_column]])
+    peak_x <- if (has_work_rate) averaged$work_rate[top] else averaged[[1]][top]
+    max_plot <- plot_max(breaths, vo2_column, out, level$lines, unit_of(.data, vo2_column), peak_x)
     out$plot <- list(max_plot)
   }
 
@@ -372,7 +420,9 @@ average_rows <- function(breaths, method, length, unit) {
 #'   and for a ramp test the two fitted `lines`
 #' @keywords internal
 vo2_plateau <- function(time, work_rate, vo2, protocol, interval = 50, cutoff = NULL) {
-  not_assessed <- function(note) list(plateau = NA, final_increase = NA_real_, expected_increase = NA_real_, note = note)
+  not_assessed <- function(note) {
+    list(plateau = NA, final_increase = NA_real_, expected_increase = NA_real_, note = note)
+  }
   decide <- function(final, expected, note = NULL, lines = NULL) {
     if (is.null(cutoff)) cutoff <- expected / 2
     list(plateau = final < cutoff, final_increase = final, expected_increase = expected, note = note, lines = lines)
@@ -408,7 +458,9 @@ vo2_plateau <- function(time, work_rate, vo2, protocol, interval = 50, cutoff = 
   ## step test: the last minute of each completed step
   step_length <- protocol$step_length
   if (protocol$step_increase < 25 || step_length < 60) {
-    return(not_assessed("A plateau is looked for in steps of at least 25 W and one minute only (Niemeyer et al., 2020)."))
+    return(not_assessed(
+      "A plateau is looked for in steps of at least 25 W and one minute only (Niemeyer et al., 2020)."
+    ))
   }
   steps <- step_values(data.frame(time = time, vo2 = vo2), step_length)
   if (nrow(steps) < 4) {
@@ -417,7 +469,9 @@ vo2_plateau <- function(time, work_rate, vo2, protocol, interval = 50, cutoff = 
   rises <- diff(steps$vo2)
   decide(
     rises[length(rises)], mean(rises[-length(rises)]),
-    note = if (!attr(steps, "all_completed")) "The last step was not completed: the plateau was looked for in the steps before it."
+    note = if (!attr(steps, "all_completed")) {
+      "The last step was not completed: the plateau was looked for in the steps before it."
+    }
   )
 }
 
@@ -447,54 +501,75 @@ step_values <- function(breaths, step_length, last = 60) {
 }
 
 ## VO2 against work rate with the two lines of the plateau test, or against time without a work rate
-plot_max <- function(breaths, vo2_column, result, lines, unit) {
+plot_max <- function(breaths, vo2_column, result, lines, unit, peak_x) {
+  colours <- whippr_colours()
   has_work_rate <- "work_rate" %in% names(breaths)
   data <- data.frame(x = if (has_work_rate) breaths$work_rate else breaths[[1]], y = breaths[[vo2_column]])
+  width <- diff(range(data$x))
+  height <- diff(range(data$y))
+  digits <- if (result$VO2max_absolute < 20) 2 else 0
   values <- c(
-    if (!is.na(result$POpeak)) paste0("peak work rate ", round(result$POpeak), " W"),
-    if (!is.na(result$HRmax)) paste0("highest heart rate ", round(result$HRmax)),
-    if (!is.na(result$RERmax)) paste0("highest RER ", format(round(result$RERmax, 2), nsmall = 2))
+    if (!is.na(result$POpeak)) sprintf("peak work rate %.0f W", result$POpeak),
+    if (!is.na(result$HRmax)) sprintf("highest heart rate %.0f", result$HRmax),
+    if (!is.na(result$RERmax)) sprintf("highest RER %.2f", result$RERmax)
   )
-
-  out <- ggplot2::ggplot(data, ggplot2::aes(x, y)) +
-    ggplot2::geom_point(shape = 21, size = 2, colour = "grey50", fill = "white") +
-    ggplot2::geom_hline(yintercept = result$VO2max_absolute, linetype = "dashed") +
-    ggplot2::labs(
-      title = trimws(paste0(max_label(result$plateau), ": ", signif(result$VO2max_absolute, 4), " ", unit)),
-      subtitle = result$averaging,
-      caption = paste(values, collapse = " | "),
-      x = if (has_work_rate) "Work rate (W)" else "Time (s)",
-      y = trimws(paste0(vo2_column, if (unit != "") paste0(" (", unit, ")")))
-    ) +
-    theme_whippr()
-
-  if (!is.null(lines)) {
-    ## the line of the submaximal work rates is drawn on to the peak: a plateau falls below it
-    segments <- data.frame(
-      x = c(lines$from[1], lines$to[1], lines$from[2]),
-      xend = c(lines$to[1], lines$to[2], lines$to[2]),
-      line = c(1, 1, 2),
-      part = c("fitted", "extended", "fitted"),
-      colour = c("#0054AD", "#0054AD", "red")
-    )
-    segments$y <- lines$intercept[segments$line] + lines$slope[segments$line] * segments$x
-    segments$yend <- lines$intercept[segments$line] + lines$slope[segments$line] * segments$xend
-    out <- out +
-      ggplot2::geom_segment(
-        data = segments, ggplot2::aes(xend = xend, yend = yend, colour = colour, linetype = part), linewidth = 1
-      ) +
-      ggplot2::scale_colour_identity() +
-      ggplot2::scale_linetype_manual(values = c(fitted = "solid", extended = "dashed"), guide = "none") +
-      ggplot2::labs(caption = paste0(
-        paste(values, collapse = " | "),
-        sprintf(
-          "\nRise in VO2 per watt: %.3g over the final %g W (red), %.3g before (blue)",
-          lines$slope[2], lines$to[2] - lines$from[2], lines$slope[1]
-        )
-      ))
+  plateau <- if (isTRUE(result$plateau)) {
+    "plateau"
+  } else if (is.na(result$plateau)) {
+    "plateau not assessed"
+  } else {
+    "no plateau"
   }
 
-  out
+  out <- ggplot2::ggplot(data, ggplot2::aes(x, y)) +
+    ggplot2::geom_point(shape = 21, size = 1.6, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]])
+
+  if (!is.null(lines)) {
+    ## the line of the work rates before the end, drawn on to the peak: a plateau falls below it
+    line_y <- function(k, x) lines$intercept[k] + lines$slope[k] * x
+    out <- out +
+      ggplot2::annotate(
+        "segment", x = lines$from[1], xend = lines$to[1], y = line_y(1, lines$from[1]), yend = line_y(1, lines$to[1]),
+        colour = colours[["curve"]], linewidth = 0.9
+      ) +
+      ggplot2::annotate(
+        "segment", x = lines$to[1], xend = lines$to[2], y = line_y(1, lines$to[1]), yend = line_y(1, lines$to[2]),
+        colour = colours[["curve"]], linewidth = 0.5, linetype = "22"
+      ) +
+      ggplot2::annotate(
+        "segment", x = lines$from[2], xend = lines$to[2], y = line_y(2, lines$from[2]), yend = line_y(2, lines$to[2]),
+        colour = colours[["second"]], linewidth = 0.9
+      ) +
+      ## the key, in the empty corner under the end of the test: a short line of each color, then its slope
+      ggplot2::annotate(
+        "segment", x = max(data$x) - 0.42 * width, xend = max(data$x) - 0.38 * width,
+        y = min(data$y) + c(0.2, 0.12) * height, yend = min(data$y) + c(0.2, 0.12) * height,
+        colour = c(colours[["curve"]], colours[["second"]]), linewidth = 0.9
+      ) +
+      ggplot2::annotate(
+        "text", x = max(data$x) - 0.36 * width, y = min(data$y) + c(0.2, 0.12) * height, hjust = 0, size = 3,
+        colour = colours[["ink"]],
+        label = c(
+          sprintf("%.1f %s per W before the end", lines$slope[1], unit),
+          sprintf("%.1f over the final %g W: %s", lines$slope[2], lines$to[2] - lines$from[2], plateau)
+        )
+      )
+  }
+
+  out +
+    ## above the rising cloud of breaths, to the left of the peak, the plot is empty
+    label_layers(
+      peak_x, result$VO2max_absolute, label_x = peak_x - 0.3 * width, label_y = result$VO2max_absolute + 0.04 * height,
+      value = trimws(paste(formatC(result$VO2max_absolute, format = "f", digits = digits, big.mark = ","), unit)),
+      detail = paste0(result$averaging, "\n", plateau), colours = colours, hjust = 1, bend = -0.25
+    ) +
+    ggplot2::labs(
+      title = if (isTRUE(result$plateau)) "VO2max" else "VO2peak",
+      subtitle = paste(values, collapse = " \u00b7 "),
+      x = if (has_work_rate) axis_label("Work rate", "W") else axis_label("Time", "s"),
+      y = axis_label(vo2_column, unit)
+    ) +
+    theme_whippr()
 }
 
 #' Compare a verification bout with the incremental test
@@ -518,7 +593,8 @@ plot_max <- function(breaths, vo2_column, result, lines, unit) {
 #'
 #' Across 54 studies the two values did not differ on average (0.03 L/min, 95% confidence interval -0.01 to 0.06;
 #' Costa et al., 2021). Whether the bout is needed is debated: Murias et al. (2018), Wagner et al. (2021) and
-#' Bruggisser et al. (2024) found it to add little in healthy adults, and Poole and Jones (2017) recommend it. A bout that is too short does not
+#' Bruggisser et al. (2024) found it to add little in healthy adults, and Poole and Jones (2017) recommend it. A bout
+#' that is too short does not
 #' reach VO2max whatever the effort: two to three minutes should be adequate (Schaun, 2017). A lower VO2 in a
 #' shorter bout therefore does not confirm the test.
 #'
@@ -527,17 +603,26 @@ plot_max <- function(breaths, vo2_column, result, lines, unit) {
 #' difference is within `tolerance`) and `averaging`.
 #'
 #' @references
-#' Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024). A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults. European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
+#' Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024).
+#' A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults.
+#' European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
 #'
-#' Costa, V. A. B., Midgley, A. W., Carroll, S., Astorino, T. A., de Paula, T., Farinatti, P., & Cunha, F. A. (2021). Is a verification phase useful for confirming maximal oxygen uptake in apparently healthy adults? A systematic review and meta-analysis. PLOS ONE, 16(2), e0247057. \doi{10.1371/journal.pone.0247057}
+#' Costa, V. A. B., Midgley, A. W., Carroll, S., Astorino, T. A., de Paula, T., Farinatti, P., & Cunha, F. A. (2021).
+#' Is a verification phase useful for confirming maximal oxygen uptake in apparently healthy adults? A systematic
+#' review and meta-analysis. PLOS ONE, 16(2), e0247057. \doi{10.1371/journal.pone.0247057}
 #'
-#' Murias, J. M., Pogliaghi, S., & Paterson, D. H. (2018). Measurement of a true VO2max during a ramp incremental test is not confirmed by a verification phase. Frontiers in Physiology, 9, 143. \doi{10.3389/fphys.2018.00143}
+#' Murias, J. M., Pogliaghi, S., & Paterson, D. H. (2018). Measurement of a true VO2max during a ramp incremental test
+#' is not confirmed by a verification phase. Frontiers in Physiology, 9, 143. \doi{10.3389/fphys.2018.00143}
 #'
-#' Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
+#' Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer
+#' acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
 #'
-#' Schaun, G. Z. (2017). The maximal oxygen uptake verification phase: a light at the end of the tunnel? Sports Medicine - Open, 3, 44. \doi{10.1186/s40798-017-0112-1}
+#' Schaun, G. Z. (2017). The maximal oxygen uptake verification phase: a light at the end of the tunnel? Sports
+#' Medicine - Open, 3, 44. \doi{10.1186/s40798-017-0112-1}
 #'
-#' Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Guerra, C., Klenk, C., Konigstein, K., Cajochen, C., Schmidt-Trucksass, A., & Knaier, R. (2021). Verification-phase tests show low reliability and add little value in determining VO2max in young trained adults. PLOS ONE, 16(1), e0245306. \doi{10.1371/journal.pone.0245306}
+#' Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Guerra, C., Klenk, C., Konigstein, K., Cajochen, C.,
+#' Schmidt-Trucksass, A., & Knaier, R. (2021). Verification-phase tests show low reliability and add little value in
+#' determining VO2max in young trained adults. PLOS ONE, 16(1), e0245306. \doi{10.1371/journal.pone.0245306}
 #'
 #' @export
 #'
@@ -567,12 +652,18 @@ vo2_verification <- function(
   if (is.null(bout_end)) bout_end <- max(time, na.rm = TRUE)
   in_bout <- !is.na(time) & time >= bout_start & time <= bout_end
   if (sum(in_bout) < 3) {
-    stop("There are no breaths between `bout_start` and `bout_end`. The data go from ", round(min(time)), " to ", round(max(time)), " s.", call. = FALSE)
+    stop(
+      "There are no breaths between `bout_start` and `bout_end`. The data go from ", round(min(time)), " to ",
+      round(max(time)), " s.", call. = FALSE
+    )
   }
   averaging <- describe_average(average_method, average_length, average_unit)
   if (is.data.frame(vo2_max)) {
     if (!identical(vo2_max$averaging, averaging)) {
-      warning("The incremental test was averaged differently (", vo2_max$averaging, "): the two values are not comparable.", call. = FALSE)
+      warning(
+        "The incremental test was averaged differently (", vo2_max$averaging, "): the two values are not comparable.",
+        call. = FALSE
+      )
     }
     vo2_max <- vo2_max$VO2max_absolute
   }
@@ -598,11 +689,16 @@ vo2_verification <- function(
   if (verbose) {
     message(sprintf(
       "The bout reached %.4g, %+.1f%% against the incremental test: %s.", bout, out$difference_percent,
-      if (out$verified) paste0("not more than ", tolerance, "% above it") else paste0("more than ", tolerance, "% above it, so the test was not maximal")
+      if (out$verified) paste0(
+        "not more than ", tolerance, "% above it"
+      ) else paste0("more than ", tolerance, "% above it, so the test was not maximal")
     ))
     ## two to three minutes are needed (Schaun, 2017)
     if (out$bout_duration < 120 && out$difference < 0) {
-      message("The bout lasted ", round(out$bout_duration), " s: under two minutes VO2 may not reach its maximum, so a lower value does not confirm the test.")
+      message(
+        "The bout lasted ", round(out$bout_duration),
+        " s: under two minutes VO2 may not reach its maximum, so a lower value does not confirm the test."
+      )
     }
   }
 

@@ -194,11 +194,21 @@ manual_cleaner_server <- function(id, data, time_column) {
       has_transitions <- "transition" %in% names(data)
       if (has_transitions) shown$transition <- data$transition
 
+      colours <- whippr_colours()
       plot <- ggplot2::ggplot(shown, ggplot2::aes(x, y)) +
-        ggplot2::geom_point(ggplot2::aes(fill = outlier), shape = 21, size = 3, color = "black") +
-        ggplot2::scale_fill_manual(values = c(`FALSE` = "white", `TRUE` = "red"), labels = c(`FALSE` = "kept", `TRUE` = "excluded"), name = NULL) +
+        ## the excluded breaths are the same dot, filled in red
+        ggplot2::geom_point(ggplot2::aes(colour = outlier, fill = outlier), shape = 21, size = 2.4, stroke = 0.8) +
+        ggplot2::scale_colour_manual(
+          values = c(`FALSE` = colours[["muted"]], `TRUE` = colours[["outlier"]]),
+          labels = c(`FALSE` = "kept", `TRUE` = "excluded"), name = NULL
+        ) +
+        ggplot2::scale_fill_manual(
+          values = c(`FALSE` = colours[["paper"]], `TRUE` = colours[["outlier"]]),
+          labels = c(`FALSE` = "kept", `TRUE` = "excluded"), name = NULL
+        ) +
         ggplot2::labs(x = time_column, y = input$y) +
-        theme_whippr()
+        theme_whippr() +
+        ggplot2::theme(legend.position = "top", legend.justification = "left")
       if (has_transitions) plot <- plot + ggplot2::facet_wrap(~ transition)
       plot
     }, res = 96)

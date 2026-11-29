@@ -69,5 +69,6 @@ ramp <- incremental_normalize(
 if (interactive()) plot_nine_panel(ramp)
 }
 \references{
-Glaab, T., & Taube, C. (2022). Practical guide to cardiopulmonary exercise testing in adults. Respiratory Research, 23, 9. \doi{10.1186/s12931-021-01895-6}
+Glaab, T., & Taube, C. (2022). Practical guide to cardiopulmonary exercise testing in adults. Respiratory Research,
+23, 9. \doi{10.1186/s12931-021-01895-6}
 }

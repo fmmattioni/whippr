@@ -74,11 +74,16 @@ oxidation[c("t", "rer", "fat_oxidation", "carbohydrate_oxidation", "energy_expen
 substrate_oxidation(data.frame(VO2 = 2.5, VCO2 = 2.25))
 }
 \references{
-Frayn, K. N. (1983). Calculation of substrate oxidation rates in vivo from gaseous exchange. Journal of Applied Physiology, 55(2), 628-634. \doi{10.1152/jappl.1983.55.2.628}
+Frayn, K. N. (1983). Calculation of substrate oxidation rates in vivo from gaseous exchange. Journal of Applied
+Physiology, 55(2), 628-634. \doi{10.1152/jappl.1983.55.2.628}
 
-Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
+Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas
+exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
 
-Peronnet, F., & Massicotte, D. (1991). Table of nonprotein respiratory quotient: an update. Canadian Journal of Sport Sciences, 16, 23-29.
+Peronnet, F., & Massicotte, D. (1991). Table of nonprotein respiratory quotient: an update. Canadian Journal of
+Sport Sciences, 16, 23-29.
 
-Robles-Gonzalez, L., Gutierrez-Hellin, J., Aguilar-Navarro, M., Ruiz-Moreno, C., Munoz, A., Del-Coso, J., Ruiz, J. R., & Amaro-Gahete, F. J. (2021). Inter-day reliability of resting metabolic rate and maximal fat oxidation during exercise in healthy men using the Ergostik gas analyzer. Nutrients, 13, 4308. \doi{10.3390/nu13124308}
+Robles-Gonzalez, L., Gutierrez-Hellin, J., Aguilar-Navarro, M., Ruiz-Moreno, C., Munoz, A., Del-Coso, J., Ruiz, J.
+R., & Amaro-Gahete, F. J. (2021). Inter-day reliability of resting metabolic rate and maximal fat oxidation during
+exercise in healthy men using the Ergostik gas analyzer. Nutrients, 13, 4308. \doi{10.3390/nu13124308}
 }

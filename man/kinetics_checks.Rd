@@ -55,15 +55,26 @@ results <- vo2_kinetics(
 kinetics_checks(results)
 }
 \references{
-Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
+Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 
-Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+\doi{10.1152/japplphysiol.00988.2016}
 
-Burnley, M., Doust, J. H., & Jones, A. M. (2006). Time required for the restoration of normal heavy exercise VO2 kinetics following prior heavy exercise. Journal of Applied Physiology, 101(5), 1320-1327. \doi{10.1152/japplphysiol.00475.2006}
+Burnley, M., Doust, J. H., & Jones, A. M. (2006). Time required for the restoration of normal heavy exercise VO2
+kinetics following prior heavy exercise. Journal of Applied Physiology, 101(5), 1320-1327.
+\doi{10.1152/japplphysiol.00475.2006}
 
-Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
+Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of
+breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
 
-Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
+Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and
+nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
 
-Spencer, M. D., Murias, J. M., Lamb, H. P., Kowalchuk, J. M., & Paterson, D. H. (2011). Are the parameters of VO2, heart rate and muscle deoxygenation kinetics affected by serial moderate-intensity exercise transitions in a single day? European Journal of Applied Physiology, 111(4), 591-600. \doi{10.1007/s00421-010-1653-x}
+Spencer, M. D., Murias, J. M., Lamb, H. P., Kowalchuk, J. M., & Paterson, D. H. (2011). Are the parameters of VO2,
+heart rate and muscle deoxygenation kinetics affected by serial moderate-intensity exercise transitions in a single
+day? European Journal of Applied Physiology, 111(4), 591-600. \doi{10.1007/s00421-010-1653-x}
 }

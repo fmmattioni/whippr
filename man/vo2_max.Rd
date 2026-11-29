@@ -25,17 +25,22 @@ vo2_max(
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()}.}
 
-\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to \code{"VO2"}.}
+\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
+\code{"VO2"}.}
 
-\item{vo2_relative_column}{The name (quoted) of the column containing the relative to body weight oxygen uptake (VO2) data. Default to \code{NULL}.}
+\item{vo2_relative_column}{The name (quoted) of the column containing the relative to body weight oxygen uptake
+(VO2) data. Default to \code{NULL}.}
 
-\item{heart_rate_column}{The name (quoted) of the column containing the heart rate (HR) data. Default to \code{NULL}. If \code{NULL}, this parameter will not be calculated.}
+\item{heart_rate_column}{The name (quoted) of the column containing the heart rate (HR) data. Default to \code{NULL}. If
+\code{NULL}, this parameter will not be calculated.}
 
-\item{rer_column}{The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to \code{NULL}. If \code{NULL}, this parameter will not be calculated.}
+\item{rer_column}{The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to
+\code{NULL}. If \code{NULL}, this parameter will not be calculated.}
 
 \item{detect_outliers}{A boolean indicating whether to detect outliers. Default to \code{TRUE}.}
 
-\item{cleaning_sd}{Half the width of the band that finds the outliers, in standard deviations. Default to \code{3}. See \code{?detect_outliers}.}
+\item{cleaning_sd}{Half the width of the band that finds the outliers, in standard deviations. Default to \code{3}. See
+\code{?detect_outliers}.}
 
 \item{average_method}{\code{"rolling"} (the default) for the highest mean of \code{average_length} consecutive seconds or
 breaths, or \code{"bin"} for the highest of the bins of that length, counted from the start of the test. Only full
@@ -65,7 +70,8 @@ a \link[tibble:tibble-package]{tibble} containing one row and the following colu
 \item{HRmax}{The highest heart rate.}
 \item{RERmax}{The highest RER.}
 \item{plateau}{Whether VO2 reached a plateau; missing when it could not be assessed.}
-\item{final_increase}{The increase in VO2 at the end of the test: per watt over the final \code{plateau_interval} of a ramp test, from the next-to-last to the last completed step of a step test.}
+\item{final_increase}{The increase in VO2 at the end of the test: per watt over the final \code{plateau_interval} of a
+ramp test, from the next-to-last to the last completed step of a step test.}
 \item{expected_increase}{The increase in VO2 before the end of the test, in the same unit.}
 \item{test_duration}{The duration of the test, in seconds, without the baseline.}
 \item{averaging}{How VO2 and RER were averaged.}
@@ -99,29 +105,51 @@ results <- vo2_max(
 results
 }
 \references{
-Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024). A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults. European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
+Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024).
+A verification phase adds little value to the determination of maximum oxygen uptake in well-trained adults.
+European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-023-05388-w}
 
-Day, J. R., Rossiter, H. B., Coats, E. M., Skasick, A., & Whipp, B. J. (2003). The maximally attainable VO2 during exercise in humans: the peak vs. maximum issue. Journal of Applied Physiology, 95(5), 1901-1907. \doi{10.1152/japplphysiol.00024.2003}
+Day, J. R., Rossiter, H. B., Coats, E. M., Skasick, A., & Whipp, B. J. (2003). The maximally attainable VO2 during
+exercise in humans: the peak vs. maximum issue. Journal of Applied Physiology, 95(5), 1901-1907.
+\doi{10.1152/japplphysiol.00024.2003}
 
-Knaier, R., Niemeyer, M., Wagner, J., Infanger, D., Hinrichs, T., Klenk, C., Frutig, S., Cajochen, C., & Schmidt-Trucksass, A. (2019). Which cutoffs for secondary VO2max criteria are robust to diurnal variations? Medicine & Science in Sports & Exercise, 51(5), 1006-1013. \doi{10.1249/MSS.0000000000001869}
+Knaier, R., Niemeyer, M., Wagner, J., Infanger, D., Hinrichs, T., Klenk, C., Frutig, S., Cajochen, C., &
+Schmidt-Trucksass, A. (2019). Which cutoffs for secondary VO2max criteria are robust to diurnal variations?
+Medicine & Science in Sports & Exercise, 51(5), 1006-1013. \doi{10.1249/MSS.0000000000001869}
 
-Kuipers, H., Verstappen, F. T. J., Keizer, H. A., Geurten, P., & van Kranenburg, G. (1985). Variability of aerobic performance in the laboratory and its physiologic correlates. International Journal of Sports Medicine, 6(4), 197-201. \doi{10.1055/s-2008-1025839}
+Kuipers, H., Verstappen, F. T. J., Keizer, H. A., Geurten, P., & van Kranenburg, G. (1985). Variability of aerobic
+performance in the laboratory and its physiologic correlates. International Journal of Sports Medicine, 6(4),
+197-201. \doi{10.1055/s-2008-1025839}
 
-Martin-Rincon, M., Gonzalez-Henriquez, J. J., Losa-Reyna, J., Perez-Suarez, I., Ponce-Gonzalez, J. G., de La Calle-Herrero, J., Perez-Valera, M., Perez-Lopez, A., Curtelin, D., Cherouveim, E. D., Morales-Alamo, D., & Calbet, J. A. L. (2019). Impact of data averaging strategies on VO2max assessment: mathematical modelling and reliability. Scandinavian Journal of Medicine & Science in Sports, 29(10), 1473-1488. \doi{10.1111/sms.13495}
+Martin-Rincon, M., Gonzalez-Henriquez, J. J., Losa-Reyna, J., Perez-Suarez, I., Ponce-Gonzalez, J. G., de La
+Calle-Herrero, J., Perez-Valera, M., Perez-Lopez, A., Curtelin, D., Cherouveim, E. D., Morales-Alamo, D., & Calbet,
+J. A. L. (2019). Impact of data averaging strategies on VO2max assessment: mathematical modelling and reliability.
+Scandinavian Journal of Medicine & Science in Sports, 29(10), 1473-1488. \doi{10.1111/sms.13495}
 
-Midgley, A. W., Carroll, S., Marchant, D., McNaughton, L. R., & Siegler, J. (2009). Evaluation of true maximal oxygen uptake based on a novel set of standardized criteria. Applied Physiology, Nutrition, and Metabolism, 34(2), 115-123. \doi{10.1139/H08-146}
+Midgley, A. W., Carroll, S., Marchant, D., McNaughton, L. R., & Siegler, J. (2009). Evaluation of true maximal
+oxygen uptake based on a novel set of standardized criteria. Applied Physiology, Nutrition, and Metabolism, 34(2),
+115-123. \doi{10.1139/H08-146}
 
-Niemeyer, M., Bergmann, T. G. J., & Beneke, R. (2020). Oxygen uptake plateau: calculation artifact or physiological reality? European Journal of Applied Physiology, 120(1), 231-242. \doi{10.1007/s00421-019-04267-7}
+Niemeyer, M., Bergmann, T. G. J., & Beneke, R. (2020). Oxygen uptake plateau: calculation artifact or physiological
+reality? European Journal of Applied Physiology, 120(1), 231-242. \doi{10.1007/s00421-019-04267-7}
 
-Niemeyer, M., Knaier, R., & Beneke, R. (2021). The oxygen uptake plateau - a critical review of the frequently misunderstood phenomenon. Sports Medicine, 51(9), 1815-1834. \doi{10.1007/s40279-021-01471-4}
+Niemeyer, M., Knaier, R., & Beneke, R. (2021). The oxygen uptake plateau - a critical review of the frequently
+misunderstood phenomenon. Sports Medicine, 51(9), 1815-1834. \doi{10.1007/s40279-021-01471-4}
 
-Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
+Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO2max: VO2peak is no longer
+acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
 
-Poole, D. C., Wilkerson, D. P., & Jones, A. M. (2008). Validity of criteria for establishing maximal O2 uptake during ramp exercise tests. European Journal of Applied Physiology, 102(4), 403-410. \doi{10.1007/s00421-007-0596-3}
+Poole, D. C., Wilkerson, D. P., & Jones, A. M. (2008). Validity of criteria for establishing maximal O2 uptake
+during ramp exercise tests. European Journal of Applied Physiology, 102(4), 403-410.
+\doi{10.1007/s00421-007-0596-3}
 
-Robergs, R. A., Dwyer, D., & Astorino, T. (2010). Recommendations for improved data processing from expired gas analysis indirect calorimetry. Sports Medicine, 40(2), 95-111. \doi{10.2165/11319670-000000000-00000}
+Robergs, R. A., Dwyer, D., & Astorino, T. (2010). Recommendations for improved data processing from expired gas
+analysis indirect calorimetry. Sports Medicine, 40(2), 95-111. \doi{10.2165/11319670-000000000-00000}
 
-Taylor, H. L., Buskirk, E., & Henschel, A. (1955). Maximal oxygen intake as an objective measure of cardio-respiratory performance. Journal of Applied Physiology, 8(1), 73-80. \doi{10.1152/jappl.1955.8.1.73}
+Taylor, H. L., Buskirk, E., & Henschel, A. (1955). Maximal oxygen intake as an objective measure of
+cardio-respiratory performance. Journal of Applied Physiology, 8(1), 73-80. \doi{10.1152/jappl.1955.8.1.73}
 
-Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Streese, L., Hanssen, H., Myers, J., Schmidt-Trucksass, A., & Knaier, R. (2020). New data-based cutoffs for maximal exercise criteria across the lifespan. Medicine & Science in Sports & Exercise, 52(9), 1915-1923. \doi{10.1249/MSS.0000000000002344}
+Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Streese, L., Hanssen, H., Myers, J., Schmidt-Trucksass, A., &
+Knaier, R. (2020). New data-based cutoffs for maximal exercise criteria across the lifespan. Medicine & Science in
+Sports & Exercise, 52(9), 1915-1923. \doi{10.1249/MSS.0000000000002344}
 }

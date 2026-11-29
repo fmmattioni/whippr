@@ -3,7 +3,10 @@ simulate_test <- function(onsets, noise = 100, seed = 1) {
   set.seed(seed)
   time <- cumsum(runif(900, 2, 4))
   time <- time[time <= max(onsets) + 360]
-  since_onset <- vapply(time, function(t) { before <- onsets[onsets <= t]; if (length(before)) t - max(before) else Inf }, numeric(1))
+  since_onset <- vapply(time, function(t) {
+    before <- onsets[onsets <= t]
+    if (length(before)) t - max(before) else Inf
+  }, numeric(1))
   # each transition lasts 360 s and is followed by rest
   response <- ifelse(since_onset > 15 & since_onset <= 360, 1000 * (1 - exp(-(since_onset - 15) / 30)), 0)
   data <- tibble::tibble(t = time, VO2 = 1000 + response + rnorm(length(time), 0, noise))
@@ -84,7 +87,9 @@ test_that("the cleaning arguments are checked", {
   data <- simulate_test(c(400, 1500))
 
   expect_error(detect_outliers(data, test_type = "kinetics", verbose = FALSE), "protocol_onsets")
-  expect_error(detect(data, c(400, 1500), cleaning_baseline_fit = c("linear", "linear", "linear")), "once per transition \\(2\\)")
+  expect_error(
+    detect(data, c(400, 1500), cleaning_baseline_fit = c("linear", "linear", "linear")), "once per transition \\(2\\)"
+  )
   expect_error(detect(data, c(400, 1500), cleaning_baseline_fit = "flat"), "linear")
   expect_error(detect(data, c(400, 1500), cleaning_sd = -1), "positive")
   expect_error(detect(data, c(400, 1500), cleaning_method = "other"))

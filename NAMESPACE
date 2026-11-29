@@ -2,6 +2,7 @@
 
 S3method(autoplot,kinetics_diagnostics)
 S3method(autoplot,whippr_fatmax)
+S3method(grid::makeContent,whippr_pointer)
 S3method(print,kinetics_diagnostics)
 S3method(print,whippr)
 S3method(print,whippr_checks)
@@ -36,12 +37,5 @@ export(vo2_kinetics)
 export(vo2_max)
 export(vo2_verification)
 export(vo2max_percentile)
-importFrom(ggplot2,
-  autoplot,
-  element_line,
-  element_rect,
-  element_text,
-  theme,
-  theme_light
-)
+importFrom(ggplot2,autoplot)
 importFrom(tibble,tibble)

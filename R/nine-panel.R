@@ -32,7 +32,8 @@
 #' @return a `patchwork` object.
 #'
 #' @references
-#' Glaab, T., & Taube, C. (2022). Practical guide to cardiopulmonary exercise testing in adults. Respiratory Research, 23, 9. \doi{10.1186/s12931-021-01895-6}
+#' Glaab, T., & Taube, C. (2022). Practical guide to cardiopulmonary exercise testing in adults. Respiratory Research,
+#' 23, 9. \doi{10.1186/s12931-021-01895-6}
 #'
 #' @export
 #'
@@ -61,7 +62,10 @@ plot_nine_panel <- function(
   bins = 10
 ) {
   if (is.null(attr(.data, "normalized"))) {
-    stop("It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?", call. = FALSE)
+    stop(
+      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
+      call. = FALSE
+    )
   }
   wanted <- c(
     vo2 = vo2_column, vco2 = vco2_column, ve = ve_column, hr = heart_rate_column, vt = vt_column,
@@ -69,7 +73,10 @@ plot_nine_panel <- function(
   )
   present <- wanted[wanted %in% names(.data)]
   if (!all(c("vo2", "vco2", "ve") %in% names(present))) {
-    stop("The nine-panel plot needs at least VO2, VCO2 and VE: see `vo2_column`, `vco2_column` and `ve_column`.", call. = FALSE)
+    stop(
+      "The nine-panel plot needs at least VO2, VCO2 and VE: see `vo2_column`, `vco2_column` and `ve_column`.",
+      call. = FALSE
+    )
   }
 
   ## VO2 and VCO2 in L/min, as in the papers
@@ -87,23 +94,43 @@ plot_nine_panel <- function(
   marks <- c(if (isTRUE(attr(.data, "has_baseline"))) 0, max(test)) / 60
   has <- function(...) all(c(...) %in% names(data))
 
+  colours <- whippr_colours()
+  end <- max(marks)
   panel <- function(number, title, x, ..., x_label = "Time (min)", y_label = NULL, against_time = TRUE) {
-    lines <- list(...)
-    out <- ggplot2::ggplot(data, ggplot2::aes(x = .data[[x]]))
-    if (against_time) out <- out + ggplot2::geom_vline(xintercept = marks, linetype = "dashed", colour = "grey60")
-    for (line in lines) out <- out + line
-    out +
-      ggplot2::labs(title = paste0(number, ". ", title), x = x_label, y = y_label) +
-      theme_whippr(base_size = 9)
+    ## the theme first: the layers may change parts of it, such as the color of a second axis
+    out <- ggplot2::ggplot(data, ggplot2::aes(x = .data[[x]])) +
+      theme_whippr(base_size = 9) +
+      ggplot2::theme(plot.margin = ggplot2::margin_auto(6))
+    if (against_time) out <- out + ggplot2::geom_vline(xintercept = marks, colour = colours[["faint"]], linewidth = 0.4)
+    for (layer in list(...)) out <- out + layer
+    out + ggplot2::labs(title = paste0(number, ". ", title), x = x_label, y = y_label)
   }
   points <- function(y, colour, data_points = data) {
     ggplot2::geom_point(
-      data = data_points, ggplot2::aes(y = .data[[y]]), colour = colour, shape = 21, size = 1.2, fill = "white",
-      na.rm = TRUE
+      data = data_points, ggplot2::aes(y = .data[[y]]), colour = colour, shape = 21, size = 1.1, stroke = 0.5,
+      fill = colours[["paper"]], na.rm = TRUE
     )
   }
-  ## a second variable on the right-hand axis, rescaled to the range of the first
-  second_axis <- function(first, second, name, colour) {
+  ## two series of the same unit, named where they end: the upper one above its end, the lower one below
+  pair <- function(first, second, names) {
+    last_minute <- data$minute > max(data$minute) - 1
+    last <- c(mean(data[[first]][last_minute], na.rm = TRUE), mean(data[[second]][last_minute], na.rm = TRUE))
+    ## names at least a tenth of the axis apart
+    span <- diff(range(c(data[[first]], data[[second]]), na.rm = TRUE))
+    gap <- 0.1 * span - abs(diff(last))
+    if (gap > 0) last <- last + c(-1, 1) * sign(last[2] - last[1] + 1e-12) * gap / 2
+    list(
+      points(first, colours[["curve"]]),
+      points(second, colours[["second"]]),
+      ggplot2::annotate(
+        "text", x = max(data$minute) + 0.03 * diff(range(data$minute)), y = last, label = names, hjust = 0, size = 2.6,
+        colour = colours[["ink"]]
+      ),
+      ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.03, 0.2)))
+    )
+  }
+  ## a second variable on the right-hand axis, rescaled to the range of the first; the axis takes its color
+  second_axis <- function(first, second, name, colour, as_line = FALSE) {
     from <- range(data[[second]], na.rm = TRUE)
     to <- range(data[[first]], na.rm = TRUE)
     scale <- diff(to) / diff(from)
@@ -111,8 +138,18 @@ plot_nine_panel <- function(
     scaled <- data
     scaled[[second]] <- (data[[second]] - from[1]) * scale + to[1]
     list(
-      points(second, colour, scaled),
-      ggplot2::scale_y_continuous(sec.axis = ggplot2::sec_axis(~ (. - to[1]) / scale + from[1], name = name))
+      if (as_line) {
+        ggplot2::geom_line(
+          data = scaled, ggplot2::aes(y = .data[[second]]), colour = colour, linewidth = 0.5, na.rm = TRUE
+        )
+      } else {
+        points(second, colour, scaled)
+      },
+      ggplot2::scale_y_continuous(sec.axis = ggplot2::sec_axis(~ (. - to[1]) / scale + from[1], name = name)),
+      ggplot2::theme(
+        axis.title.y.right = ggplot2::element_text(colour = colour),
+        axis.text.y.right = ggplot2::element_text(colour = colour)
+      )
     )
   }
 
@@ -124,38 +161,57 @@ plot_nine_panel <- function(
 
   panels <- list(
     panel(
-      1, "VO2 (black) and VCO2 (red)", "minute", points("vo2", "black"), points("vco2", "red"),
-      if (work_rate) second_axis("vo2", "work_rate", "Work rate (W)", "grey50"),
+      1, "VO2 and VCO2", "minute",
+      if (work_rate) second_axis("vo2", "work_rate", "Work rate (W)", colours[["muted"]], as_line = TRUE),
+      pair("vo2", "vco2", c("VO2", "VCO2")),
       y_label = "L/min"
     ),
     if (has("hr")) {
       panel(
-        2, "Heart rate (black) and O2 pulse (red)", "minute", points("hr", "black"),
-        second_axis("hr", "o2_pulse", "O2 pulse (mL/beat)", "red"),
+        2, "Heart rate and O2 pulse", "minute", points("hr", colours[["curve"]]),
+        second_axis("hr", "o2_pulse", "O2 pulse (mL/beat)", colours[["second"]]),
         y_label = "Heart rate (beats/min)"
       )
     },
     panel(
-      3, "VCO2 (black) and heart rate (red) against VO2", "vo2", points("vco2", "black"),
-      if (has("hr")) second_axis("vco2", "hr", "Heart rate (beats/min)", "red"),
+      3, "VCO2 and heart rate against VO2", "vo2", points("vco2", colours[["curve"]]),
+      if (has("hr")) second_axis("vco2", "hr", "Heart rate (beats/min)", colours[["second"]]),
       x_label = "VO2 (L/min)", y_label = "VCO2 (L/min)", against_time = FALSE
     ),
-    panel(4, "VE/VO2 (black) and VE/VCO2 (red)", "minute", points("eq_o2", "black"), points("eq_co2", "red")),
+    panel(4, "Ventilatory equivalents", "minute", pair("eq_o2", "eq_co2", c("VE/VO2", "VE/VCO2"))),
     panel(
-      5, "VE (black)", "minute", points("ve", "black"),
-      if (work_rate) second_axis("ve", "work_rate", "Work rate (W)", "grey50"),
-      if (!is.null(mvv)) ggplot2::geom_hline(yintercept = mvv, colour = "blue"),
+      5, "Ventilation", "minute",
+      if (work_rate) second_axis("ve", "work_rate", "Work rate (W)", colours[["muted"]], as_line = TRUE),
+      points("ve", colours[["curve"]]),
+      if (!is.null(mvv)) {
+        list(
+          ggplot2::geom_hline(yintercept = mvv, colour = colours[["ink"]], linewidth = 0.4, linetype = "22"),
+          ggplot2::annotate(
+            "text", x = min(data$minute), y = mvv, label = "MVV", hjust = 0, vjust = -0.5, size = 2.6,
+            colour = colours[["ink"]]
+          )
+        )
+      },
       y_label = "VE (L/min)"
     ),
-    panel(6, "VE against VCO2", "vco2", points("ve", "black"), x_label = "VCO2 (L/min)", y_label = "VE (L/min)", against_time = FALSE),
+    panel(
+      6, "VE against VCO2", "vco2", points("ve", colours[["curve"]]), x_label = "VCO2 (L/min)", y_label = "VE (L/min)",
+      against_time = FALSE
+    ),
     if (has("peto2", "petco2")) {
-      panel(7, "PETO2 (black) and PETCO2 (red)", "minute", points("peto2", "black"), points("petco2", "red"), y_label = "mmHg")
+      panel(7, "End-tidal pressures", "minute", pair("peto2", "petco2", c("PETO2", "PETCO2")), y_label = "mmHg")
     },
-    panel(8, "Respiratory exchange ratio", "minute", points("rer", "black"), y_label = "RER"),
+    panel(8, "Respiratory exchange ratio", "minute", points("rer", colours[["curve"]]), y_label = "RER"),
     if (has("vt")) {
       panel(
-        9, "Tidal volume against VE", "ve", points("vt", "black"),
-        ggplot2::geom_abline(slope = 1 / c(20, 50), intercept = 0, linetype = "dotted", colour = "grey50"),
+        9, "Tidal volume against VE", "ve", points("vt", colours[["curve"]]),
+        ggplot2::geom_abline(
+          slope = 1 / c(20, 50), intercept = 0, linetype = "22", colour = colours[["faint"]], linewidth = 0.4
+        ),
+        ggplot2::annotate(
+          "text", x = max(data$ve, na.rm = TRUE), y = max(data$ve, na.rm = TRUE) / c(20, 50),
+          label = c("20/min", "50/min"), hjust = 1, vjust = -0.5, size = 2.6, colour = colours[["muted"]]
+        ),
         x_label = "VE (L/min)", y_label = "Tidal volume (L)", against_time = FALSE
       )
     }

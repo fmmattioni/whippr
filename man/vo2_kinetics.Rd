@@ -32,9 +32,11 @@ vo2_kinetics(
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()}.}
 
-\item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or \emph{severe}.}
+\item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or
+\emph{severe}.}
 
-\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to \code{"VO2"}.}
+\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
+\code{"VO2"}.}
 
 \item{protocol_onsets}{The time, in seconds, at which each transition started. For example, \code{c(360, 1080, 1800)}
 for three transitions that started 6, 18 and 30 minutes into the file.}
@@ -54,14 +56,17 @@ Default (\code{NULL}) leaves out the gain.}
 Default (\code{NULL}) is \code{"model"} for the moderate domain and \code{"local"} for the heavy and severe domains,
 where one exponential does not describe the transition. See \code{?detect_outliers}.}
 
-\item{cleaning_sd}{Half the width of that band, in standard deviations. Breaths outside the band are excluded. Default to \code{3}.}
+\item{cleaning_sd}{Half the width of that band, in standard deviations. Breaths outside the band are excluded.
+Default to \code{3}.}
 
 \item{cleaning_baseline_fit}{How each baseline is fitted during the data cleaning: \code{"linear"} or \code{"exponential"}.
 Either one value for all the transitions, or one value per transition.}
 
-\item{cleaning_keep_early}{For how many seconds after each onset no breath is flagged as an outlier. Default to \code{20}. See \code{?detect_outliers}.}
+\item{cleaning_keep_early}{For how many seconds after each onset no breath is flagged as an outlier. Default to
+\code{20}. See \code{?detect_outliers}.}
 
-\item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to \code{0.95}.}
+\item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the
+final VO2 kinetics fit. Default to \code{0.95}.}
 
 \item{fit_data}{The data that are fitted: \code{"bins"} (the default) for the ensemble average of the transitions in bins,
 or \code{"breaths"} for the breaths of all the transitions together. See \verb{Confidence intervals} below.}
@@ -73,7 +78,8 @@ or \code{"breaths"} for the breaths of all the transitions together. See \verb{C
 \item{fit_time_delay}{Whether the model has a time delay. Default to \code{TRUE}. With \code{FALSE} a mono-exponential
 without delay is fitted from the onset. See \verb{Other signals} below.}
 
-\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. Default to \code{20}.}
+\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in
+seconds. Default to \code{20}.}
 
 \item{fit_baseline_length}{The length of the baseline that gives the baseline value, in seconds. Default to \code{120}.}
 
@@ -103,8 +109,10 @@ Check the analysis with \code{\link[=kinetics_checks]{kinetics_checks()}}, \code
 }
 \description{
 It performs the whole process of the VO2 kinetics data analysis, which includes:
-data cleaning (\code{detect_outliers()}); outliers removal, interpolation, ensemble-averaging transitions and bin-averaging the final dataset (\code{process_data()}),
-and modelling VO2 kinetics (\code{perform_kinetics()}). This function is a general function that will call these separate functions.
+data cleaning (\code{detect_outliers()}); outliers removal, interpolation, ensemble-averaging transitions and
+bin-averaging the final dataset (\code{process_data()}),
+and modelling VO2 kinetics (\code{perform_kinetics()}). This function is a general function that will call these
+separate functions.
 You can also call each one of them separately if you want.
 }
 \details{
@@ -142,7 +150,8 @@ described by its time constant (\eqn{\tau}), the time needed to cover 63\% of th
 \strong{Phase III}: a steady state in the moderate domain, or the slow component in the heavy and severe domains.
 
 Phase II is fitted with a mono-exponential model:
-\deqn{VO_{2}(t) = baseline + Amp \cdot (1 - e^{-(t - TD) / \tau})}{VO2(t) = baseline + Amp * (1 - exp(-(t - TD) / tau))}
+\deqn{VO_{2}(t) = baseline + Amp \cdot (1 - e^{-(t - TD) / \tau})}{
+VO2(t) = baseline + Amp * (1 - exp(-(t - TD) / tau))}
 
 where \code{baseline} is the VO2 before the transition, \code{Amp} the rise above it that phase II is heading to,
 \code{TD} the time delay and \eqn{\tau} the time constant. The baseline is not fitted: it is the mean of the last
@@ -225,25 +234,47 @@ results_kinetics$model_summary[[1]]
 results_kinetics$model_derived[[1]]
 }
 \references{
-Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650. \doi{10.1152/jappl.1996.81.4.1642}
+Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal
+frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650.
+\doi{10.1152/jappl.1996.81.4.1642}
 
-Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
+Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy
+exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
 
-Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
+Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 
-Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+\doi{10.1152/japplphysiol.00988.2016}
 
-Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
+Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of
+breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
 
-Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475. \doi{10.1152/japplphysiol.00884.2011}
+Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of
+pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity
+exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475.
+\doi{10.1152/japplphysiol.00884.2011}
 
-Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+1511-1522. \doi{10.1113/expphysiol.2014.080812}
 
-Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606. \doi{10.1152/japplphysiol.01092.2010}
+Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics
+as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606.
+\doi{10.1152/japplphysiol.01092.2010}
 
-Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902. \doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
+Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and
+off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902.
+\doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
 
-Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
+Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic
+asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and
+high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
 
-Whipp, B. J., Ward, S. A., Lamarra, N., Davis, J. A., & Wasserman, K. (1982). Parameters of ventilatory and gas exchange dynamics during exercise. Journal of Applied Physiology, 52(6), 1506-1513. \doi{10.1152/jappl.1982.52.6.1506}
+Whipp, B. J., Ward, S. A., Lamarra, N., Davis, J. A., & Wasserman, K. (1982). Parameters of ventilatory and gas
+exchange dynamics during exercise. Journal of Applied Physiology, 52(6), 1506-1513.
+\doi{10.1152/jappl.1982.52.6.1506}
 }

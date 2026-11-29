@@ -23,7 +23,8 @@ incremental_normalize(
 
 \item{incremental_type}{The type of the incremental test performed. Either "ramp" or "step".}
 
-\item{has_baseline}{A boolean to indicate whether the data contains a baseline phase. This is used for an incremental test only. Default to \code{TRUE}.}
+\item{has_baseline}{A boolean to indicate whether the data contains a baseline phase. This is used for an
+incremental test only. Default to \code{TRUE}.}
 
 \item{baseline_length}{The baseline length (in seconds) performed.}
 
@@ -35,18 +36,22 @@ it will calculate the work rate throughout a ramp or step test. In the case of a
 perform a linear transformation of the work rate.
 If set to \code{TRUE}, the arguments below should be given. Default to \code{FALSE}.}
 
-\item{baseline_intensity}{A numeric atomic vector indicating the work rate of the baseline. If the baseline was performed at rest, indicate \code{0}.}
+\item{baseline_intensity}{A numeric atomic vector indicating the work rate of the baseline. If the baseline was
+performed at rest, indicate \code{0}.}
 
-\item{ramp_increase}{A numeric atomic vector indicating the ramp increase in watts per minute (W/min). For example, if the ramp
+\item{ramp_increase}{A numeric atomic vector indicating the ramp increase in watts per minute (W/min). For example,
+if the ramp
 was \verb{30 W/min}, then pass the number \code{30} to this argument.}
 
 \item{step_start}{The work rate of the first step. If \code{NULL} (default), the first step is one \code{step_increase}
 above \code{baseline_intensity}.}
 
-\item{step_increase}{A numeric atomic vector indicating the step increase, in watts. For example, if the step increase was
+\item{step_increase}{A numeric atomic vector indicating the step increase, in watts. For example, if the step
+increase was
 \verb{25 W} at each step, then pass the number \code{25} to this argument.}
 
-\item{step_length}{A numeric atomic vector indicating the length (in seconds) of each step in the step incremental test.}
+\item{step_length}{A numeric atomic vector indicating the length (in seconds) of each step in the step incremental
+test.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble}

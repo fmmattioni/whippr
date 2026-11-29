@@ -42,7 +42,9 @@ test_that("the mean response time of the example test is the same", {
 
   with_plot <- incremental_mrt(ramp, vo2_get = 2000)
   expect_s3_class(with_plot$plot[[1]], "ggplot")
-  expect_equal(with_plot$plot[[1]]$labels$title, "Mean response time: 57 s (24 W)")
+  expect_equal(with_plot$plot[[1]]$labels$title, "Mean response time of the ramp")
+  expect_true(all(c("57 s", "24 W of the ramp\nCI 43 to 72 s") %in% plot_text(with_plot$plot[[1]])))
+  expect_equal(with_plot$plot[[1]]$labels$y, "VO2 (ml/min)")
 })
 
 test_that("the back-extrapolation draws the rise back to the baseline", {
@@ -67,7 +69,10 @@ test_that("the back-extrapolation draws the rise back to the baseline", {
 
   # less of the ramp left out
   expect_equal(mrt_of(method = "extrapolation", vo2_get = 2000, fit_start = 60)$mrt, 62.7836, tolerance = 1e-4)
-  expect_error(mrt_of(method = "extrapolation", vo2_get = 2000, fit_start = 310), "too few breaths in the baseline, or between `fit_start` \\(310 s\\)")
+  expect_error(
+    mrt_of(method = "extrapolation", vo2_get = 2000, fit_start = 310),
+    "too few breaths in the baseline, or between `fit_start` \\(310 s\\)"
+  )
   expect_error(back_extrapolate(time, 900 - 4 * pmax(time - 30, 0), 120, 0.95), "does not rise")
   expect_s3_class(incremental_mrt(ramp, method = "extrapolation", vo2_get = 2000)$plot[[1]], "ggplot")
 })
@@ -93,7 +98,8 @@ test_that("the step method looks the VO2 of the bout up on the ramp", {
 test_that("a simulated lag of 45 s is recovered", {
   simulated <- detect_outliers(
     incremental_normalize(
-      simulate_ramp(), "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 50, ramp_increase = 30
+      simulate_ramp(), "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 50,
+      ramp_increase = 30
     ),
     test_type = "incremental", verbose = FALSE
   )
@@ -119,7 +125,10 @@ test_that("data without detected outliers are analysed as they are", {
 test_that("incremental_mrt says what is missing", {
   expect_error(mrt_of(), "give its VO2 in `vo2_get`")
   expect_error(mrt_of(method = "step", vo2_get = 2000), "`step_vo2`")
-  expect_error(mrt_of(vo2_get = 2000, step_vo2 = 800, step_work_rate = 90), "between the baseline VO2 of the ramp \\(886.2\\) and `vo2_get`")
+  expect_error(
+    mrt_of(vo2_get = 2000, step_vo2 = 800, step_work_rate = 90),
+    "between the baseline VO2 of the ramp \\(886.2\\) and `vo2_get`"
+  )
   expect_error(mrt_of(vo2_get = 5000), "A VO2 of 5000 is not reached during the ramp")
   expect_error(mrt_of(vo2_get = 2000, vo2_column = "VO2max"), "column VO2max does not exist")
   expect_error(incremental_mrt(df, vo2_get = 2000), "for ramp tests")

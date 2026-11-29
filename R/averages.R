@@ -5,13 +5,15 @@
 #'
 #' @param .data The second-by-second data retrieved from \code{interpolate()}.
 #' @param type The type of the average to perform. Either \code{bin}, \code{rolling}, or \code{ensemble}.
-#' @param bins If bin-average is chosen, here you can specify the size of the bin-average, in seconds. Default to 30-s bin-average.
+#' @param bins If bin-average is chosen, here you can specify the size of the bin-average, in seconds. Default to 30-s
+#' bin-average.
 #' @param bin_method Method for determining bin boundaries when \code{type = "bin"}.
 #'   One of \code{"ceiling"} (default), \code{"round"}, or \code{"floor"}.
 #'   \code{"ceiling"} is recommended as it ensures no data points are excluded
 #'   from the analysis by always rounding up to the next bin boundary.
 #'   Each bin is placed at the mean time of the data in it.
-#' @param rolling_window If rolling-average is chosen, here you can specify the rolling-average window, in seconds. Default to 30-s rolling-average.
+#' @param rolling_window If rolling-average is chosen, here you can specify the rolling-average window, in seconds.
+#' Default to 30-s rolling-average.
 #'   The window counts rows, so it is in seconds only for second-by-second data.
 #'
 #' @return a [tibble][tibble::tibble-package]
@@ -46,7 +48,10 @@
 #'  interpolate() |>
 #'  perform_average(type = "rolling", rolling_window = 30)
 #' }
-perform_average <- function(.data, type = c("bin", "rolling", "ensemble"), bins = 30, bin_method = c("ceiling", "round", "floor"), rolling_window = 30) {
+perform_average <- function(
+  .data, type = c("bin", "rolling", "ensemble"), bins = 30, bin_method = c("ceiling", "round", "floor"),
+  rolling_window = 30
+) {
   if (missing(type)) {
     stop("You must specify the type of average you would like to perform.", call. = FALSE)
   }
@@ -58,7 +63,10 @@ perform_average <- function(.data, type = c("bin", "rolling", "ensemble"), bins 
 
   if (type == "rolling") {
     if (any(abs(diff(time) - 1) > 1e-6, na.rm = TRUE)) {
-      warning("`rolling_window` counts rows. Your data are not second-by-second, so the window is not in seconds. Use `interpolate()` first.", call. = FALSE)
+      warning(
+        "`rolling_window` counts rows. Your data are not second-by-second, so the window is not in seconds. Use ",
+        "`interpolate()` first.", call. = FALSE
+      )
     }
     out <- rolling_rows(numeric, rolling_window)
     status <- paste0("averaged data - ", rolling_window, "-s rolling average")

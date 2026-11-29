@@ -65,11 +65,18 @@
 #' outside the transitions are left out.
 #'
 #' @references
-#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+#' and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+#' breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+#' \doi{10.1152/japplphysiol.00988.2016}
 #'
-#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+#' kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+#' 1511-1522. \doi{10.1113/expphysiol.2014.080812}
 #'
-#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+#' characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+#' \doi{10.1152/jappl.1987.62.5.2003}
 #'
 #' @return a [tibble][tibble::tibble-package] with the data and, for each
 #'   breath, the time (`x`) and VO2 (`y`) used, the value of the response
@@ -137,17 +144,25 @@ detect_outliers <- function(
     stop("No data, no fun. Please, pass the data retrieved from 'read_data()' to the function.", call. = FALSE)
   }
   if (is.null(attr(.data, "read_data"))) {
-    stop("It looks like you did not read your data with the `read_data()` function. Make sure you use it before continuing.", call. = FALSE)
+    stop(
+      "It looks like you did not read your data with the `read_data()` function. Make sure you use it before ",
+      "continuing.", call. = FALSE
+    )
   }
   if (missing(test_type)) {
-    stop("You must specify the type of test these data are related to. See ?detect_outliers for more information.", call. = FALSE)
+    stop(
+      "You must specify the type of test these data are related to. See ?detect_outliers for more information.",
+      call. = FALSE
+    )
   }
   test_type <- match.arg(test_type)
   if (!vo2_column %in% colnames(.data)) {
     stop("It looks like the name of the VO2 column you chose does not exist.", call. = FALSE)
   }
   if ("outlier" %in% colnames(.data)) {
-    stop("These data already have their outliers. `detect_outliers()` starts from data without outliers.", call. = FALSE)
+    stop(
+      "These data already have their outliers. `detect_outliers()` starts from data without outliers.", call. = FALSE
+    )
   }
   if (!is.numeric(cleaning_sd) || length(cleaning_sd) != 1 || cleaning_sd <= 0) {
     stop("`cleaning_sd` must be one positive number.", call. = FALSE)
@@ -170,7 +185,8 @@ detect_outliers <- function(
     data <- split_transitions(.data, protocol_onsets, protocol_baseline_length, protocol_transition_length)
     series <- unique(data$transition)
 
-    if (!length(cleaning_baseline_fit) %in% c(1, length(series)) || !all(cleaning_baseline_fit %in% c("linear", "exponential"))) {
+    known <- all(cleaning_baseline_fit %in% c("linear", "exponential"))
+    if (!length(cleaning_baseline_fit) %in% c(1, length(series)) || !known) {
       stop(
         "`cleaning_baseline_fit` must be \"linear\" or \"exponential\", ",
         "once for all the transitions or once per transition (", length(series), ").",
@@ -254,36 +270,49 @@ plot_outliers <- function(.data) {
   if (!"outlier" %in% colnames(.data)) {
     stop("Are you sure you passed the data retrieved from 'detect_outliers()'?", call. = FALSE)
   }
+  colours <- whippr_colours()
+  vo2_column <- if (is.null(attr(.data, "vo2_column"))) "VO2" else attr(.data, "vo2_column")
+  vo2_label <- axis_label(vo2_column, unit_of(.data, vo2_column))
 
-  band_plot <- function(data) {
+  band_plot <- function(data, title) {
+    kept <- data[!data$outlier, ]
+    out <- data[data$outlier, ]
     ggplot2::ggplot(data, ggplot2::aes(x, y)) +
-      ggplot2::geom_point(ggplot2::aes(fill = outlier), shape = 21, size = 4, color = "black") +
-      ggplot2::geom_line(ggplot2::aes(y = .fitted), color = "red") +
-      ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr_pred, ymax = upr_pred), fill = "red", alpha = 0.1) +
-      ggplot2::scale_fill_manual(values = c(`FALSE` = "white", `TRUE` = "red")) +
+      ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr_pred, ymax = upr_pred), fill = colours[["faint"]], alpha = 0.35) +
+      ggplot2::geom_line(ggplot2::aes(y = .fitted), colour = colours[["curve"]], linewidth = 0.6) +
+      ggplot2::geom_point(
+        data = kept, shape = 21, size = 1.4, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]]
+      ) +
+      ## the same dot, filled in red
+      ggplot2::geom_point(
+        data = out, shape = 21, size = 1.4, stroke = 0.5, colour = colours[["outlier"]], fill = colours[["outlier"]]
+      ) +
+      ggplot2::labs(
+        title = title,
+        subtitle = sprintf("%d of %d breaths left out (red), outside the grey band", nrow(out), nrow(data)),
+        x = axis_label("Time", "s"), y = vo2_label
+      ) +
       theme_whippr()
   }
 
   if (identical(attr(.data, "test_type"), "incremental")) {
-    plot <- band_plot(.data) +
-      ggplot2::labs(
-        x = "time (s)",
-        y = "VO2",
-        title = "Detected outliers",
-        subtitle = "In the incremental test"
-      )
-    return(plot)
+    return(band_plot(.data, "Outliers of the incremental test"))
   }
 
   plots <- lapply(unique(.data$transition), function(transition) {
     data <- .data[.data$transition == transition, ]
-
     residuals <- ggplot2::ggplot(data, ggplot2::aes(x, .resid)) +
-      ggplot2::geom_line(alpha = 0.4) +
-      theme_whippr()
+      ggplot2::geom_hline(yintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+      ggplot2::geom_line(colour = colours[["muted"]], linewidth = 0.4) +
+      ggplot2::scale_y_continuous(n.breaks = 3) +
+      ggplot2::labs(x = axis_label("Time from the onset", "s"), y = "Residual") +
+      theme_whippr(base_size = 9)
 
-    patchwork::wrap_plots(band_plot(data) + ggplot2::facet_wrap(~ transition), residuals, ncol = 1, heights = c(8, 1))
+    patchwork::wrap_plots(
+      band_plot(data, sub("^t", "T", transition)) + ggplot2::labs(x = NULL) + theme_whippr(base_size = 9),
+      residuals, ncol = 1, heights = c(5, 1)
+    )
   })
 
-  patchwork::wrap_plots(plots, nrow = if (length(plots) <= 2) 1 else 2, guides = "collect")
+  patchwork::wrap_plots(plots, nrow = if (length(plots) <= 2) 1 else 2)
 }

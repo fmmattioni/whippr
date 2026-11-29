@@ -31,17 +31,28 @@
 #' `"warning"`) and `details`. It prints as a checklist.
 #'
 #' @references
-#' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
+#' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+#' techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+#' Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 #'
-#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling, and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242. \doi{10.1152/japplphysiol.00988.2016}
+#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+#' and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+#' breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+#' \doi{10.1152/japplphysiol.00988.2016}
 #'
-#' Burnley, M., Doust, J. H., & Jones, A. M. (2006). Time required for the restoration of normal heavy exercise VO2 kinetics following prior heavy exercise. Journal of Applied Physiology, 101(5), 1320-1327. \doi{10.1152/japplphysiol.00475.2006}
+#' Burnley, M., Doust, J. H., & Jones, A. M. (2006). Time required for the restoration of normal heavy exercise VO2
+#' kinetics following prior heavy exercise. Journal of Applied Physiology, 101(5), 1320-1327.
+#' \doi{10.1152/japplphysiol.00475.2006}
 #'
-#' Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
+#' Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of
+#' breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
 #'
-#' Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
+#' Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and
+#' nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
 #'
-#' Spencer, M. D., Murias, J. M., Lamb, H. P., Kowalchuk, J. M., & Paterson, D. H. (2011). Are the parameters of VO2, heart rate and muscle deoxygenation kinetics affected by serial moderate-intensity exercise transitions in a single day? European Journal of Applied Physiology, 111(4), 591-600. \doi{10.1007/s00421-010-1653-x}
+#' Spencer, M. D., Murias, J. M., Lamb, H. P., Kowalchuk, J. M., & Paterson, D. H. (2011). Are the parameters of VO2,
+#' heart rate and muscle deoxygenation kinetics affected by serial moderate-intensity exercise transitions in a single
+#' day? European Journal of Applied Physiology, 111(4), 591-600. \doi{10.1007/s00421-010-1653-x}
 #'
 #' @export
 #'
@@ -70,7 +81,9 @@ kinetics_checks <- function(x) {
     data.frame(check = name, status = if (ok) "ok" else status, details = if (ok) fine else problem)
   }
 
-  runs <- runs_test(breath_residuals(clean_breaths(x), x$model[[1]], info$fit_start, info$fit_end, info$fit_bin_average)$residual)
+  runs <- runs_test(breath_residuals(
+    clean_breaths(x), x$model[[1]], info$fit_start, info$fit_end, info$fit_bin_average
+  )$residual)
   steady_state <- (if ("TD" %in% fit$term) estimate[["TD"]] else 0) + 4 * estimate[["tau"]]
   starts <- attr(x$model[[1]], "starts")
   same <- !is.na(starts$deviance) & starts$deviance <= min(starts$deviance, na.rm = TRUE) * (1 + 1e-4)
@@ -98,7 +111,9 @@ kinetics_checks <- function(x) {
         ),
         tau$estimate, tau_interval
       ),
-      fine = sprintf("%.1f s, %g%% interval %.1f to %.1f s.", tau$estimate, 100 * info$fit_level, tau$conf.low, tau$conf.high)
+      fine = sprintf(
+        "%.1f s, %g%% interval %.1f to %.1f s.", tau$estimate, 100 * info$fit_level, tau$conf.low, tau$conf.high
+      )
     ),
     if (info$fit_data == "bins") {
       ## each transition is interpolated on its own, so it is the breaths of one transition that count
@@ -259,13 +274,20 @@ print.whippr_checks <- function(x, ...) {
 #' see [kinetics_checks()]), and for the two exponentials the F test against one (`f`, `f_p`).
 #'
 #' @references
-#' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
+#' Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+#' techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+#' Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 #'
-#' Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of Applied Physiology, 120(5), 503-513. \doi{10.1152/japplphysiol.00804.2015}
+#' Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of
+#' muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of
+#' Applied Physiology, 120(5), 503-513. \doi{10.1152/japplphysiol.00804.2015}
 #'
-#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+#' characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+#' \doi{10.1152/jappl.1987.62.5.2003}
 #'
-#' Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
+#' Motulsky, H. J., & Ransnas, L. A. (1987). Fitting curves to data using nonlinear regression: a practical and
+#' nonmathematical review. The FASEB Journal, 1(5), 365-374. \doi{10.1096/fasebj.1.5.3315805}
 #'
 #' @export
 #'
@@ -410,13 +432,22 @@ breath_residuals <- function(breaths, model, from, to, width) {
 #' transitions are fitted over the window of the whole analysis.
 #'
 #' @references
-#' Bowen, T. S., Murgatroyd, S. R., Cannon, D. T., Cuff, T. J., Lainey, A. F., Marjerrison, A. D., Spencer, M. D., Benson, A. P., Paterson, D. H., Kowalchuk, J. M., & Rossiter, H. B. (2011). A raised metabolic rate slows pulmonary O2 uptake kinetics on transition to moderate-intensity exercise in humans independently of work rate. Experimental Physiology, 96(10), 1049-1061. \doi{10.1113/expphysiol.2011.058321}
+#' Bowen, T. S., Murgatroyd, S. R., Cannon, D. T., Cuff, T. J., Lainey, A. F., Marjerrison, A. D., Spencer, M. D.,
+#' Benson, A. P., Paterson, D. H., Kowalchuk, J. M., & Rossiter, H. B. (2011). A raised metabolic rate slows pulmonary
+#' O2 uptake kinetics on transition to moderate-intensity exercise in humans independently of work rate. Experimental
+#' Physiology, 96(10), 1049-1061. \doi{10.1113/expphysiol.2011.058321}
 #'
-#' Brittain, C. J., Rossiter, H. B., Kowalchuk, J. M., & Whipp, B. J. (2001). Effect of prior metabolic rate on the kinetics of oxygen uptake during moderate-intensity exercise. European Journal of Applied Physiology, 86(2), 125-134. \doi{10.1007/s004210100514}
+#' Brittain, C. J., Rossiter, H. B., Kowalchuk, J. M., & Whipp, B. J. (2001). Effect of prior metabolic rate on the
+#' kinetics of oxygen uptake during moderate-intensity exercise. European Journal of Applied Physiology, 86(2),
+#' 125-134. \doi{10.1007/s004210100514}
 #'
-#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11), 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+#' kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+#' 1511-1522. \doi{10.1113/expphysiol.2014.080812}
 #'
-#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012. \doi{10.1152/jappl.1987.62.5.2003}
+#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+#' characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+#' \doi{10.1152/jappl.1987.62.5.2003}
 #'
 #' @export
 #'
