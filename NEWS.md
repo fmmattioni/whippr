@@ -1,4 +1,4 @@
-# whippr (development version)
+# whippr 1.0.0
 
 * `autoplot()` draws the data: the outliers after `detect_outliers()`, the test after `incremental_normalize()`. `plot_outliers()` and `plot_incremental()` are gone.
 * New `options(whippr.style = "night")` draws every plot on a dark background. New `whippr_colours()` gives the colors of a style.
