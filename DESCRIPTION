@@ -25,7 +25,10 @@ Imports:
     rlang,
     pillar
 Suggests:
+    gt,
+    htmltools,
     knitr,
+    pagedown,
     rmarkdown,
     fansi,
     collapsibleTree,
