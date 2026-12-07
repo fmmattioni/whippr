@@ -13,6 +13,8 @@
 * `simulate_vo2()` has phase I (`phase1_fraction`, `phase1_tau`) and the slow drift of long exercise (`drift`, `drift_start`), which can end a bout below the critical power.
 * New `vo2_to_energy()` converts VO2 to kcal/min, kJ/min or watts from the RER, and `convert_vo2()` converts VO2 between L/min, mL/min, mL/kg/min and METs.
 * `epoc()` and `maod()` give the units of their results.
+* New `plot_thresholds()` draws the responses of an incremental test against VO2, in the order of the Exercise Thresholds app, with the thresholds you give.
+* New `incremental_zones()` builds three or five training zones from the thresholds, as constant work rates with VO2 and heart rate, and `autoplot()` draws them.
 * New `simulate_vo2()` simulates the breath-by-breath VO2 of any sequence of loads, for teaching.
 * New `substrate_totals()` gives the grams of fat and carbohydrate and the energy of a bout.
 * `fatmax()` has a `crossover` argument, and its plot shows the crossover point.

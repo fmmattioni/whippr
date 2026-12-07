@@ -291,3 +291,23 @@ test_that("the percentile plot marks the value on the percentile curve of its re
   expect_true("above 90th" %in% plot_text(one))
 })
 
+test_that("the threshold plot draws each variable against VO2, without the start of the test", {
+  test <- simulate_gas()
+  plot <- plot_thresholds(test, vo2_get = 1500, vo2_rcp = 2000)
+  expect_s3_class(plot, "patchwork")
+  # eight panels: patchwork keeps the last one apart from the others
+  expect_length(plot$patches$plots, 7)
+  # the first minute of the ramp and the baseline are left out: the ramp starts at 50 W, 1000 mL/min
+  first <- plot$patches$plots[[1]]
+  expect_equal(min(first$data$vo2), 1000 + 10 * 0.5 * 60)
+  expect_equal(first$data$eq_o2[1], test$VE[test$t == 60] / (test$VO2[test$t == 60] / 1000))
+
+  # without end-tidal pressures, their panels are left out; a lactate column adds one
+  test$La <- 1
+  expect_length(plot_thresholds(test, peto2_column = "x", petco2_column = "y", lactate_column = "La")$patches$plots, 6)
+  # on the VE-VCO2 panel, the thresholds are drawn at their VCO2: here VCO2 is 0.9 times VO2
+  lines <- plot$layers[[1]]$data
+  expect_equal(unname(lines$xintercept), c(1350, 1800), tolerance = 1e-3)
+  expect_error(plot_thresholds(test, ve_column = "V'E"), "needs VO2, VCO2 and VE")
+  expect_error(plot_thresholds(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
+})

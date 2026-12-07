@@ -60,8 +60,11 @@ utils::globalVariables(
     "t",
     "fat_oxidation",
     "friend_reference",
+    "domain",
+    "middle",
     "start",
-    "text"),
+    "text",
+    "zone"),
   package = "whippr",
   add = FALSE
 )
