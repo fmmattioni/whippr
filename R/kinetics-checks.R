@@ -12,20 +12,25 @@
 #'   smallest difference that matters.
 #' * **Bins**: bins shorter than the time between breaths repeat information, which makes the interval too narrow
 #'   (Francescato et al., 2015; Benson et al., 2017).
-#' * **Residuals**: a runs test. When the residuals stay on one side of the curve for stretches of time there are
-#'   fewer runs than chance gives, and the model does not describe the data (Motulsky and Ransnas, 1987). It is
-#'   run on the breaths, see `Details` of [kinetics_diagnostics()].
+#' * **Residuals**: a runs test. A run is a stretch of residuals on the same side of the curve. When the curve
+#'   misses the shape of the data, the residuals stay on one side for long stretches, so there are fewer runs than
+#'   random noise gives (Motulsky and Ransnas, 1987). It is run on the breaths, see `Details` of
+#'   [kinetics_diagnostics()].
 #' * **Fit window** (moderate domain and recovery): the data that were fitted should reach the steady state, four
 #'   time constants after the time delay (Bell et al., 2001).
 #' * **Slow component**: in the moderate domain, whether a second exponential describes the transition better
 #'   than one (the F test of Bell et al., 2001, see [kinetics_fit_quality()]). In the heavy and severe domains,
 #'   whether a slow component was found at all.
-#' * **Starts**: the fit is started from several values. When they do not all end at the same solution, the one
-#'   reported is the best that was found (Bell et al., 2001).
-#' * **Single transitions**: the flags of [kinetics_transitions()].
-#' * **Prior exercise** (heavy and severe domains): heavy exercise changes the response to the next bout for at
-#'   least 45 minutes (Burnley et al., 2006), so bouts that follow each other sooner are not repeats. The time is
+#' * **Starts**: the fit is started from several first guesses of the parameters. When they do not all reach the
+#'   same curve, the one reported is the best that was found (Bell et al., 2001).
+#' * **Single transitions**: whether one transition differs from the others, from the flags of
+#'   [kinetics_transitions()].
+#' * **Prior exercise** (heavy and severe domains): heavy exercise changed the response to the next bout after 10
+#'   to 45 minutes of rest, and no longer after 60 (Burnley et al., 2006), so bouts less than 60 minutes apart are
+#'   not repeats. The time is
 #'   counted from the end of `protocol_transition_length`: when the bout went on after it, the rest was shorter.
+#'   With several files, only the bouts of the same file are compared: the time between two files is not known,
+#'   and a note says so when every bout is in its own file.
 #'
 #' @return a [tibble][tibble::tibble-package] with one row per check: `check`, `status` (`"ok"`, `"note"` or
 #' `"warning"`) and `details`. It prints as a checklist.
@@ -73,7 +78,7 @@ kinetics_checks <- function(x) {
   fit <- x$model_summary[[1]]
   estimate <- stats::setNames(fit$estimate, fit$term)
   tau <- fit[fit$term == "tau", ]
-  tau_interval <- (tau$conf.high - tau$conf.low) / 2
+  tau_interval <- (tau$conf_high - tau$conf_low) / 2
   n <- length(info$protocol_onsets)
   moderate <- info$intensity_domain == "moderate"
   onset <- info$protocol_transient == "on"
@@ -112,7 +117,8 @@ kinetics_checks <- function(x) {
         tau$estimate, tau_interval
       ),
       fine = sprintf(
-        "%.1f s, %g%% interval %.1f to %.1f s.", tau$estimate, 100 * info$fit_level, tau$conf.low, tau$conf.high
+        "%.1f s, known to within %.1f s either way (%g%% interval %.1f to %.1f s).", tau$estimate, tau_interval,
+        100 * info$fit_level, tau$conf_low, tau$conf_high
       )
     ),
     if (info$fit_data == "bins") {
@@ -130,20 +136,29 @@ kinetics_checks <- function(x) {
           ),
           info$fit_bin_average, between_breaths
         ),
-        fine = sprintf("%g-s bins, %.1f s between breaths.", info$fit_bin_average, between_breaths)
+        fine = sprintf(
+          "The %g-s bins are longer than the %.1f s between breaths, so bins do not repeat the same breath.",
+          info$fit_bin_average, between_breaths
+        )
       )
     },
     check(
-      "Residuals", !isTRUE(runs$p.value < 0.05),
+      "Residuals", !isTRUE(runs$p_value < 0.05),
       sprintf(
         paste(
-          "%d runs where %.0f are expected (%s): the residuals stay on one side of the curve for stretches of",
-          "time, so the curve misses the shape of the data. See `kinetics_diagnostics()`."
+          "The residuals stay above or below the curve for long stretches: %d stretches where random noise would",
+          "give about %.0f (%s). The curve misses part of the shape of the data. See `kinetics_diagnostics()`."
         ),
-        runs$runs, runs$expected, format_p(runs$p.value)
+        runs$runs, runs$expected, format_p(runs$p_value)
       ),
       status = "warning",
-      fine = sprintf("%d runs where %.0f are expected (%s).", runs$runs, runs$expected, format_p(runs$p.value))
+      fine = sprintf(
+        paste(
+          "The residuals cross the curve about as often as random noise would: %d stretches above or below it,",
+          "about %.0f expected (%s). The curve follows the shape of the data."
+        ),
+        runs$runs, runs$expected, format_p(runs$p_value)
+      )
     ),
     if (moderate || !onset) {
       check(
@@ -162,10 +177,15 @@ kinetics_checks <- function(x) {
     check(
       "Starts", all(same),
       sprintf(
-        "%d of %d starts ended at the solution that is reported; it is the best that was found (Bell et al., 2001).",
-        sum(same), length(same)
+        paste(
+          "The fit was started from %d different first guesses and %d of them reached the curve that is reported,",
+          "the best that was found (Bell et al., 2001)."
+        ),
+        length(same), sum(same)
       ),
-      fine = sprintf("All %d starts ended at the same solution.", length(same))
+      fine = sprintf(
+        "The fit was started from %d different first guesses and all reached the same curve.", length(same)
+      )
     ),
     check(
       "Single transitions", nrow(flagged) == 0,
@@ -173,24 +193,46 @@ kinetics_checks <- function(x) {
         paste0("Transition ", flagged$transition, " ", flagged$flags, collapse = "; "),
         ". See `kinetics_transitions()`."
       ),
-      fine = if (n == 1) "One transition." else "No transition stands out."
+      fine = if (n == 1) {
+        "One transition, so there is nothing to compare."
+      } else {
+        paste(
+          "The transitions are alike: none has another baseline, a drifting baseline, another time constant, or",
+          "much more noise than the others."
+        )
+      }
     ),
     if (!moderate && onset && n > 1) {
       ## from the end of one transition, as it was analysed, to the start of the next
       rest <- (diff(info$protocol_onsets) - info$protocol_transition_length) / 60
-      soon <- which(rest < 45) + 1
-      check(
-        "Prior exercise", length(soon) == 0,
-        sprintf(
+      ## the time between two files is not known
+      same_file <- diff(info$protocol_files) == 0
+      soon <- which(same_file & rest < 60) + 1
+      if (!any(same_file)) {
+        check(
+          "Prior exercise", FALSE,
           paste(
-            "Transition %s started %s min after the end of the transition before: heavy exercise changes the",
-            "response to the next bout for at least 45 min (Burnley et al., 2006), so these are not repeats."
+            "Each transition is in its own file, so the rest between them is not known: heavy exercise changed the",
+            "response to the next bout for up to 45 min, not after 60 (Burnley et al., 2006)."
+          )
+        )
+      } else {
+        check(
+          "Prior exercise", length(soon) == 0,
+          sprintf(
+            paste(
+              "Transition %s started %s min after the end of the transition before: heavy exercise changed the",
+              "response to the next bout for up to 45 min, not after 60 (Burnley et al., 2006), so these are not",
+              "repeats."
+            ),
+            paste(soon, collapse = ", "), paste(round(rest[soon - 1]), collapse = ", ")
           ),
-          paste(soon, collapse = ", "), paste(round(rest[soon - 1]), collapse = ", ")
-        ),
-        status = "warning",
-        fine = "At least 45 min from the end of each transition to the next."
-      )
+          status = "warning",
+          fine = paste0(
+            "At least 60 min from the end of each transition to the next", if (all(same_file)) "." else " of its file."
+          )
+        )
+      }
     }
   )
 
@@ -208,13 +250,13 @@ slow_component_check <- function(x, info, check) {
       "Slow component", !isTRUE(second$f_p < 0.05),
       sprintf(
         paste(
-          "A second exponential describes the whole transition better than one (F = %.1f, %s):",
-          "the work rate may be above the moderate domain. See `kinetics_fit_quality()`."
+          "A second exponential describes the whole transition better than one (F = %.1f, %s): there may be a",
+          "slow component, so the work rate may be above the moderate domain. See `kinetics_fit_quality()`."
         ),
         second$f, format_p(second$f_p)
       ),
       status = "warning",
-      fine = "One exponential describes the whole transition."
+      fine = "No slow component: one exponential describes the whole transition as well as two."
     ))
   }
 
@@ -322,21 +364,28 @@ fit_quality <- function(x, info, fits) {
     residuals <- breath_residuals(breaths, fit, info$fit_phase_1_length, Inf, info$fit_bin_average)
     data.frame(
       model = model, n_points = length(stats::residuals(fit)), parameters = length(stats::coef(fit)),
-      residual_sd = stats::sigma(fit), aic = stats::AIC(fit), runs_p = runs_test(residuals$residual)$p.value,
+      residual_sd = stats::sigma(fit), aic = stats::AIC(fit), runs_p = runs_test(residuals$residual)$p_value,
       f = NA_real_, f_p = NA_real_
     )
   })
   out <- do.call(rbind, rows)
 
   if (!is.null(fits$mono) && !is.null(fits$bi)) {
-    ss <- vapply(fits, stats::deviance, numeric(1))
-    df <- vapply(fits, stats::df.residual, numeric(1))
-    ## a second exponential that adds nothing can end a hair above the first
-    out$f[2] <- max(0, ((ss[["mono"]] - ss[["bi"]]) / (df[["mono"]] - df[["bi"]])) / (ss[["bi"]] / df[["bi"]]))
-    out$f_p[2] <- stats::pf(out$f[2], df[["mono"]] - df[["bi"]], df[["bi"]], lower.tail = FALSE)
+    test <- f_test(fits$mono, fits$bi)
+    out$f[2] <- test[["f"]]
+    out$f_p[2] <- test[["p"]]
   }
 
   tibble::as_tibble(out)
+}
+
+## The F test of two exponentials against one (Motulsky and Ransnas, 1987)
+f_test <- function(mono, bi) {
+  ss <- c(stats::deviance(mono), stats::deviance(bi))
+  df <- c(stats::df.residual(mono), stats::df.residual(bi))
+  ## a second exponential that adds nothing can end a hair above the first
+  f <- max(0, ((ss[1] - ss[2]) / (df[1] - df[2])) / (ss[2] / df[2]))
+  c(f = f, p = stats::pf(f, df[1] - df[2], df[2], lower.tail = FALSE))
 }
 
 ## One and two exponentials fitted to the same data: the breaths of the whole transition after phase I
@@ -416,15 +465,16 @@ breath_residuals <- function(breaths, model, from, to, width) {
 #'   noisier with it than without it. Averaging `n` transitions divides the variance of the fluctuations by `n`
 #'   when they fluctuate alike (Lamarra et al., 1987); a transition adds more than it takes away when its variance
 #'   is above `(2n - 1) / (n - 1)` times the mean variance of the others. The fluctuations do differ from one
-#'   trial to the next in the same person (Keir et al., 2014).
+#'   trial to the next in the same participant (Keir et al., 2014).
 #'
 #' The 10% in the first two flags is a choice of this package: no cut-off has been published. The flags are
 #' prompts to look at a transition, and they also come up by chance: in simulated tests of three to six
 #' transitions that were all alike, `"has another time constant"` came up in 7 to 12% of the tests, a baseline
 #' flag in 2 to 5%, and `"adds noise"` in none.
 #'
-#' @return a [tibble][tibble::tibble-package] with one row per transition: `transition`, `onset` (in seconds),
-#' `breaths`, `outliers` (the breaths left out), `baseline` and `baseline_slope` (per minute) over the baseline
+#' @return a [tibble][tibble::tibble-package] with one row per transition: `transition`, `file` (which file it is
+#' in, when the data came from several files), `onset` (in seconds, in the time of its file), `breaths`,
+#' `outliers` (the breaths left out), `baseline` and `baseline_slope` (per minute) over the baseline
 #' that is used in the fit, `noise_sd` (the standard deviation of the breaths around the response, after the
 #' onset), `amplitude_to_noise` (the amplitude of the analysis over `noise_sd`), `tau` and `tau_interval` (the
 #' time constant of this transition alone, and half the width of its confidence interval), `tau_without` and
@@ -477,7 +527,7 @@ kinetics_transitions <- function(x) {
     refitted <- if (n > 1) refit(x, info, keep) else fit
     if (is.null(refitted)) return(c(NA_real_, NA_real_))
     tau <- refitted[refitted$term == "tau", ]
-    c(tau$estimate, (tau$conf.high - tau$conf.low) / 2)
+    c(tau$estimate, (tau$conf_high - tau$conf_low) / 2)
   }
 
   rows <- lapply(names, function(name) {
@@ -498,7 +548,7 @@ kinetics_transitions <- function(x) {
       baseline_se = stats::sd(vo2[rest]) / sqrt(sum(rest)),
       baseline_slope = 60 * slope[["Estimate"]],
       slope_p = slope[["Pr(>|t|)"]],
-      noise_sd = stats::sd(data$.resid[this & !data$outlier & time > 0]),
+      noise_sd = stats::sd(data$residual[this & !data$outlier & time > 0]),
       tau = alone[1],
       tau_interval = alone[2],
       tau_without = without[1],
@@ -520,7 +570,7 @@ kinetics_transitions <- function(x) {
   )
   flags[is.na(flags)] <- FALSE
 
-  tibble::tibble(
+  transitions <- tibble::tibble(
     transition = seq_len(n),
     onset = info$protocol_onsets,
     breaths = out$breaths,
@@ -535,6 +585,11 @@ kinetics_transitions <- function(x) {
     tau_interval_without = out$tau_interval_without,
     flags = apply(flags, 1, function(flag) paste(colnames(flags)[flag], collapse = ", "))
   )
+  ## with several files, which file each transition is in
+  if (any(info$protocol_files != 1)) {
+    transitions <- tibble::add_column(transitions, file = info$protocol_files, .after = "transition")
+  }
+  transitions
 }
 
 ## The parameters of the analysis repeated on some of the transitions, over the same window
@@ -568,7 +623,7 @@ refit <- function(x, info, keep) {
 #' @param residuals The residuals, in the order of the data.
 #'
 #' @return a list with the number of `runs`, the number `expected` by chance, and the probability of so few runs
-#'   or fewer (`p.value`, missing when all the residuals are on one side)
+#'   or fewer (`p_value`, missing when all the residuals are on one side)
 #' @keywords internal
 runs_test <- function(residuals) {
   above <- residuals[residuals != 0] > 0
@@ -580,7 +635,7 @@ runs_test <- function(residuals) {
 
   ## with every residual on one side there is nothing to count
   p <- if (n1 == 0 || n2 == 0) NA_real_ else stats::pnorm((runs - expected) / sqrt(variance))
-  list(runs = runs, expected = expected, p.value = p)
+  list(runs = runs, expected = expected, p_value = p)
 }
 
 format_p <- function(p) if (is.na(p)) "no p-value" else if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)

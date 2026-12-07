@@ -2,9 +2,12 @@
 % Please edit documentation in R/kinetics-fit.R
 \name{phase2_end}
 \alias{phase2_end}
+\alias{phase2_hinge}
 \title{Where phase II ends}
 \usage{
 phase2_end(windows, rise = 0.15)
+
+phase2_hinge(windows)
 }
 \arguments{
 \item{windows}{The result of \code{phase2_windows()}.}
@@ -13,14 +16,17 @@ phase2_end(windows, rise = 0.15)
 level, for a slow component to be taken as present.}
 }
 \value{
-the time at which phase II ends, or \code{NA} when no slow component is found
+\code{phase2_end()} the time at which phase II ends, or \code{NA} when no slow
+component is found. \code{phase2_hinge()} the two lines: where they meet
+(\code{end}), the flat \code{level}, the \code{slope} of the rise and where the rising
+line ends (\code{last}); \code{NULL} with too few windows.
 }
 \description{
 Looks for the window length from which the time constant rises: a flat
 level followed by a straight rise is fitted to the time constants of
 \code{phase2_windows()}, for every possible place of the bend, and the best one
-is kept. A slow component is taken to be there when the time constant of
-the longest window is more than \code{rise} above the flat level.
+is kept (\code{phase2_hinge()}). A slow component is taken to be there when the
+rising line ends more than \code{rise} above the flat level.
 }
 \details{
 The published criteria are judged by eye and give no numbers: this rule,

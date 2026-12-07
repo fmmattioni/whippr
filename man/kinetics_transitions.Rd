@@ -10,8 +10,9 @@ kinetics_transitions(x)
 \item{x}{The result of \code{\link[=vo2_kinetics]{vo2_kinetics()}}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row per transition: \code{transition}, \code{onset} (in seconds),
-\code{breaths}, \code{outliers} (the breaths left out), \code{baseline} and \code{baseline_slope} (per minute) over the baseline
+a \link[tibble:tibble-package]{tibble} with one row per transition: \code{transition}, \code{file} (which file it is
+in, when the data came from several files), \code{onset} (in seconds, in the time of its file), \code{breaths},
+\code{outliers} (the breaths left out), \code{baseline} and \code{baseline_slope} (per minute) over the baseline
 that is used in the fit, \code{noise_sd} (the standard deviation of the breaths around the response, after the
 onset), \code{amplitude_to_noise} (the amplitude of the analysis over \code{noise_sd}), \code{tau} and \code{tau_interval} (the
 time constant of this transition alone, and half the width of its confidence interval), \code{tau_without} and
@@ -43,7 +44,7 @@ as one of them, so the flag comes up beyond \code{sqrt(2)} times half the width 
 noisier with it than without it. Averaging \code{n} transitions divides the variance of the fluctuations by \code{n}
 when they fluctuate alike (Lamarra et al., 1987); a transition adds more than it takes away when its variance
 is above \verb{(2n - 1) / (n - 1)} times the mean variance of the others. The fluctuations do differ from one
-trial to the next in the same person (Keir et al., 2014).
+trial to the next in the same participant (Keir et al., 2014).
 }
 
 The 10\% in the first two flags is a choice of this package: no cut-off has been published. The flags are

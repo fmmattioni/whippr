@@ -10,7 +10,7 @@ A tibble with one row per measure and group:
 \item{measure}{\code{"mfo"} (maximal fat oxidation, g/min) or \code{"fatmax"} (\% of VO2max).}
 \item{population}{\code{"endurance-trained, lean"}, \code{"recreationally active, lean"} or \code{"overweight or obese"}.}
 \item{sex}{\code{"male"} or \code{"female"}.}
-\item{n}{The number of people.}
+\item{n}{The number of participants.}
 \item{mean, sd}{The mean and standard deviation.}
 \item{p20, p40, p60, p80}{The percentiles, from a normal distribution with that mean and standard deviation.}
 }

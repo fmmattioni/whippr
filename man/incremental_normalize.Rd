@@ -15,7 +15,8 @@ incremental_normalize(
   ramp_increase = NULL,
   step_start = NULL,
   step_increase = NULL,
-  step_length = NULL
+  step_length = NULL,
+  verbose = TRUE
 )
 }
 \arguments{
@@ -29,7 +30,8 @@ incremental test only. Default to \code{TRUE}.}
 \item{baseline_length}{The baseline length (in seconds) performed.}
 
 \item{test_end}{The time in the file, in seconds, at which the test ended. Breaths after it are the recovery:
-they are kept, and left out of the analysis. Default to \code{NULL}: the test ends with the file.}
+they are kept, and left out of the analysis. Default to \code{NULL}: the end of the test is looked for in the file (see
+\verb{The end of the test}), and when no recovery is found the test ends with the file.}
 
 \item{work_rate_magic}{A boolean indicating whether to perform the work rate calculations. When set to \code{TRUE},
 it will calculate the work rate throughout a ramp or step test. In the case of a step test, it will also
@@ -52,14 +54,39 @@ increase was
 
 \item{step_length}{A numeric atomic vector indicating the length (in seconds) of each step in the step incremental
 test.}
+
+\item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble}
+a \link[tibble:tibble-package]{tibble}. Plot the work rate that was derived with \code{\link[=autoplot]{autoplot()}}.
 }
 \description{
 Detect protocol phases (baseline, ramp, steps), normalize work rate, and
 time-align baseline phase (baseline time becomes negative).
 }
+\section{The end of the test}{
+A file often holds the recovery after the test. Its breaths must not count as the test: they would lengthen the
+test, raise the peak work rate and may hold the highest heart rate. When \code{test_end} is not given, the end of the
+test is looked for in the file, in this order, and a message says what was found:
+\enumerate{
+\item \strong{A marker.} An event of the file (see \code{events} in \code{\link[=read_data]{read_data()}}) or a text column, such as a phase column,
+that says recovery, cool-down, or the end or stop of the test or of the exercise, after the start of the test.
+The test ends at the event, or at the last breath before the column says so.
+\item \strong{The work rate of the file.} A column in watts, or named \code{work_rate}, that changes during the test. The test
+ends at the last breath before the work rate, after its highest value, falls below the middle of its range.
+\item \strong{VO2.} The 30-s rolling average of VO2 falls more than 20\% below its highest value and stays there to the
+end of the file. The test then ends at the middle of the last 30 s whose average is still within 5\% of the
+highest.
+}
+
+The labels looked for in 1, the middle of the range in 2 and the whole of 3 are rules of whippr, not of a paper.
+Rule 3 is the weakest: VO2 stays high for some seconds after the end of exercise, so the end it finds is an
+estimate. In 90 tests simulated with \code{\link[=simulate_vo2]{simulate_vo2()}} (three protocols, 30 seeds each), with phase I in the
+recovery, it was within 5 s of the true end; in a ramp of 25 W/min, 5 s are 2 W of peak work rate. It needs
+about 40 s of recovery in the file. Give \code{test_end} when you know it. When none of the three is found, the test
+ends with the file.
+}
+
 \examples{
 \dontrun{
 ## get file path from example data
@@ -78,6 +105,9 @@ ramp_normalized <- incremental_normalize(
    baseline_intensity = 20,
    ramp_increase = 25
  )
+
+## the work rate that was derived from the protocol
+autoplot(ramp_normalized)
 
 ## get file path from example data
 path_example_step <- system.file("step_cortex.xlsx", package = "whippr")

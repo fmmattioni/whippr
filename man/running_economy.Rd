@@ -28,8 +28,9 @@ dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
 \item{average_last}{How many seconds at the end of each step are averaged. Default to \code{60}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row per completed step: \code{step}, \code{speed} (km/h), \code{vo2},
-\code{rer}, \code{oxygen_cost} (mL/kg/km), \code{energy_cost} (kcal/kg/km) and \code{valid}.
+a \code{whippr_economy} \link[tibble:tibble-package]{tibble} with one row per completed step: \code{step}, \code{speed}
+(km/h), \code{vo2}, \code{rer}, \code{oxygen_cost} (mL/kg/km), \code{energy_cost} (kcal/kg/km) and \code{valid}. \code{\link[=autoplot]{autoplot()}} draws the
+energy cost and the oxygen cost against the speed, with the steps that are not valid in red.
 }
 \description{
 The oxygen cost and the energy cost of running at each step of a treadmill step test.

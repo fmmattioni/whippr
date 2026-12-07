@@ -20,3 +20,31 @@ test_that("detection of outliers works", {
     class = "whippr"
   )
 })
+
+test_that("autoplot draws the data at the step they are in", {
+  kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  outliers <- detect_outliers(
+    kin, test_type = "kinetics", protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360,
+    protocol_transition_length = 360, cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+    verbose = FALSE
+  )
+  # one panel per transition, each with its residuals
+  plot <- autoplot(outliers)
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot$patches$plots, 3)
+  expect_equal(plot[[1]][[1]]$labels$y, gas_label("VO2 (mL/min)"))
+  expect_equal(plot[[1]][[1]]$labels$subtitle, "2 of 238 breaths left out (red), outside the grey band")
+
+  ramp <- incremental_normalize(
+    read_data(system.file("ramp_cosmed.xlsx", package = "whippr")), incremental_type = "ramp", has_baseline = TRUE,
+    baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25
+  )
+  expect_equal(autoplot(ramp)$labels, plot_incremental(ramp)$labels)
+  ramp_outliers <- autoplot(detect_outliers(ramp, test_type = "incremental", verbose = FALSE))
+  expect_equal(ramp_outliers$labels$title, "Outliers of the incremental test")
+  # outliers set by hand have no band: the work rate is drawn
+  expect_equal(autoplot(set_outliers(ramp, rows = 1))$labels, plot_incremental(ramp)$labels)
+
+  expect_error(autoplot(kin), "nothing to plot yet")
+  expect_error(autoplot(process_data(outliers)), "nothing to plot yet")
+})

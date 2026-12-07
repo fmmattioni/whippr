@@ -7,13 +7,15 @@
 #' separate functions.
 #' You can also call each one of them separately if you want.
 #'
-#' @param .data Data retrieved from `read_data()`.
+#' @param .data Data retrieved from `read_data()`. When the transitions are in several files, a list with the data
+#' of each file. See `Several files` below.
 #' @param intensity_domain The exercise-intensity domain that the test was performed. Either *moderate*, *heavy*, or
 #' *severe*.
 #' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
 #' `"VO2"`.
 #' @param protocol_onsets The time, in seconds, at which each transition started. For example, `c(360, 1080, 1800)`
-#' for three transitions that started 6, 18 and 30 minutes into the file.
+#' for three transitions that started 6, 18 and 30 minutes into the file. With several files, a list with the onsets
+#' of each file, or one onset per file.
 #' @param protocol_baseline_length How many seconds before each onset are used as baseline.
 #' @param protocol_transition_length How many seconds after each onset are used as transition.
 #' @param protocol_transient `"on"` (the default) for the onset of exercise, or `"off"` for the recovery. With `"off"`,
@@ -61,7 +63,7 @@
 #'
 #' * `detect_outliers( )` = separates the data into the transitions, draws a band around the response of each one,
 #' and flags the breaths outside the band as outliers.
-#' * `plot_outliers( )` = plots each transition identifying outliers.
+#' * `autoplot( )` = plots each transition identifying outliers.
 #' * `process_data( )` = removes the outliers, interpolates each transition,
 #' ensemble-averages all the transitions into one, and performs a bin-average.
 #' Time zero is the onset of the transition.
@@ -107,13 +109,35 @@
 #' studies the end of phase II is judged by eye from these curves. With `fit_transition_length = "auto"` it is
 #' found from the time constant: a flat level followed by a straight rise is fitted to it, and phase II ends at
 #' the bend when the time constant rises by more than 15%. This rule is a choice of this package, so always look
-#' at `plot_window`, and give `fit_transition_length` in seconds if you read the curves differently.
+#' at `plot_window`, which draws the level line and the rising line over the time constants, and give
+#' `fit_transition_length` in seconds if you read the curves differently.
 #'
 #' With `fit_model = "bi"` a second exponential with its own time delay is fitted for the slow component, over
 #' the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
 #' its value at the end of exercise. With `fit_model = "tri"` phase I is not left out: it is fitted with an
 #' exponential of its own, which starts at the onset and stops where phase II starts (Barstow et al., 1996). The
 #' rise that phase II is heading to is then the rise of phase I plus the amplitude of phase II.
+#'
+#' @details # Several files
+#'
+#' The transitions of one analysis are often recorded in several files, one per transition or one per visit. Read
+#' each file with `read_data()` and give them together as a list. Each file keeps its own time, so
+#' `protocol_onsets` are given per file: one onset per file, or a list with the onsets of each file.
+#'
+#' ```r
+#' files <- lapply(c("visit_1.xlsx", "visit_2.xlsx", "visit_3.xlsx"), read_data)
+#'
+#' ## one transition in each file
+#' vo2_kinetics(files, protocol_onsets = c(360, 360, 400), ...)
+#'
+#' ## two transitions in the first file
+#' vo2_kinetics(files, protocol_onsets = list(c(360, 1080), 360, 400), ...)
+#' ```
+#'
+#' The transitions are numbered across the files, in the order of the files, and the analysis is the same as for
+#' one file. Only the columns that every file has are kept, and what the first file says about the participant is
+#' kept for all of them. [kinetics_transitions()] says which file each transition is in. The time between two files
+#' is not known, so [kinetics_checks()] looks at the rest between heavy bouts within each file only.
 #'
 #' @details # Recovery
 #'
@@ -245,14 +269,9 @@ vo2_kinetics <- function(
   vo2_max = NULL,
   verbose = TRUE
 ) {
-  if (missing(.data) || !is.data.frame(.data)) {
+  ## the data of one file, or a list with the data of each file: `detect_outliers()` checks how they were read
+  if (missing(.data) || !is.list(.data)) {
     stop("Did you forget to pass the raw data to the `.data` argument?", call. = FALSE)
-  }
-  if (is.null(attr(.data, "read_data"))) {
-    stop(
-      "It looks like you did not read your data with the `read_data()` function. Make sure you use it before ",
-      "continuing.", call. = FALSE
-    )
   }
   intensity_domain <- match.arg(intensity_domain)
   if (is.null(cleaning_method)) {
@@ -307,10 +326,13 @@ vo2_kinetics <- function(
   )
 
   ## how the analysis was done travels with it, so that it can be checked and repeated
+  onsets <- onsets_by_file(protocol_onsets, .data)
   settings <- c(
     attr(data_kinetics, "kinetics"),
     list(
-      protocol_onsets = sort(protocol_onsets),
+      ## one value per transition: its onset, in the time of its file, and which file it is in
+      protocol_onsets = unlist(onsets),
+      protocol_files = rep(seq_along(onsets), lengths(onsets)),
       protocol_baseline_length = protocol_baseline_length,
       protocol_transition_length = protocol_transition_length,
       fit_data = attr(data_processed, "fit_data"),
@@ -334,14 +356,16 @@ vo2_kinetics <- function(
 #'
 #' The values derived from the parameters (`model_derived`) are:
 #'
-#' * `mean_response_time`: the time delay plus the time constant, the time to cover 63% of the rise counted
-#' from the onset of the transition (Bell et al., 2001).
+#' * `mean_response_time`: the time delay plus the time constant, the time at which the fitted curve covers 63%
+#' of its rise, counted from the onset of the transition (Bell et al., 2001).
 #' * `time_to_steady_state`: the time delay plus four time constants, when 98% of the rise that phase II is
 #' heading to is covered. Keir et al. (2014) took the steady state from this time on; there is no agreed
 #' definition.
-#' * `o2_deficit` (moderate domain): the amplitude times the mean response time, the oxygen that was not taken
-#' up while VO2 lagged behind its steady state (Whipp et al., 1982). In the heavy and severe domains there is no
-#' steady state to compare with, so it is not given.
+#' * `o2_deficit` (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state:
+#' the amplitude times the time constant of one exponential without time delay, fitted from the onset to the end
+#' of the fit (Whipp et al., 1982). Whipp et al. advise against the time constant of a fit that leaves phase I
+#' out, as the default fit does, because it does not use the whole response. In the heavy and severe domains
+#' there is no steady state to compare with, so it is not given.
 #' * `recovery_vo2` (`protocol_transient = "off"`): the level that VO2 is heading to in recovery.
 #' * `gain`: the amplitude per watt of the step in work rate (with `protocol_work_rates`).
 #' * `end_exercise_vo2`, `slow_component`, `slow_component_percent` (heavy and severe domains): the VO2 of the last
@@ -426,11 +450,11 @@ perform_kinetics <- function(
   baseline_summary <- data.frame(
     term = "baseline",
     estimate = baseline,
-    std.error = baseline_error,
+    std_error = baseline_error,
     statistic = baseline / baseline_error,
-    p.value = 2 * stats::pt(-abs(baseline / baseline_error), sum(in_baseline) - 1),
-    conf.low = baseline - baseline_half_width,
-    conf.high = baseline + baseline_half_width
+    p_value = 2 * stats::pt(-abs(baseline / baseline_error), sum(in_baseline) - 1),
+    conf_low = baseline - baseline_half_width,
+    conf_high = baseline + baseline_half_width
   )
 
   # where the fit ends ---------------------------------------------------------
@@ -489,10 +513,10 @@ perform_kinetics <- function(
   data_fitted <- data.frame(
     time = time[shown],
     vo2 = vo2[shown],
-    .fitted = c(rep(baseline, sum(in_baseline)), as.vector(stats::fitted(model))),
+    fitted = c(rep(baseline, sum(in_baseline)), as.vector(stats::fitted(model))),
     row.names = NULL
   )
-  data_fitted$.resid <- data_fitted$vo2 - data_fitted$.fitted
+  data_fitted$residual <- data_fitted$vo2 - data_fitted$fitted
   names(data_fitted)[1:2] <- c(time_column, vo2_column)
 
   ## the rise that phase II is heading to; with phase I in the model, phase I is part of it
@@ -504,9 +528,23 @@ perform_kinetics <- function(
     ## in recovery both exponentials lead to the final level
     amplitude <- amplitude + estimate[["Amp_sc"]]
   }
+  ## the O2 deficit of Whipp et al. (1982) needs one exponential without time delay, fitted from the onset
+  o2_deficit <- NULL
+  if (intensity_domain == "moderate" && protocol_transient == "on") {
+    from_onset <- is_fitted(time, 0, fit_end)
+    no_delay <- if (fit_model == "mono" && !fit_time_delay) {
+      model
+    } else {
+      tryCatch(
+        fit_exponential(time[from_onset], vo2[from_onset], baseline, "mono", "on", time_delay = FALSE),
+        error = function(e) NULL
+      )
+    }
+    o2_deficit <- if (is.null(no_delay)) NA_real_ else prod(stats::coef(no_delay)[c("Amp", "tau")]) / 60
+  }
   model_derived <- derived_values(
     model_summary, amplitude, time[in_transition], vo2[in_transition],
-    intensity_domain, protocol_transient, protocol_work_rates, vo2_max
+    intensity_domain, protocol_transient, protocol_work_rates, vo2_max, o2_deficit
   )
   if (fit_model != "mono" && protocol_transient == "on") {
     ## the slow component of the model, at the end of exercise
@@ -556,7 +594,7 @@ plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_de
                           fit_start, fit_end, fit_model, fit_level, transient, time_column, vo2_column, unit) {
   colours <- whippr_colours()
   data <- data.frame(x = time, y = vo2)[time >= -fit_baseline_length, ]
-  fitted <- data.frame(x = data_fitted[[1]], y = data_fitted$.fitted, .resid = data_fitted$.resid)
+  fitted <- data.frame(x = data_fitted[[1]], y = data_fitted$fitted, residual = data_fitted$residual)
   ## the model drawn smooth: solid where it was fitted, dashed in phase I when it was left out, and beyond the fit
   ## the baseline holds until the time delay, which three exponentials start from the onset
   has_delay <- "TD" %in% model_summary$term && fit_model != "tri"
@@ -580,7 +618,7 @@ plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_de
     value = sprintf("\u03c4 %.1f s", tau$estimate),
     detail = sprintf(
       "%g%% CI %.1f to %.1f s\n63%% of the response at %.0f s", 100 * fit_level,
-      tau$conf.low, tau$conf.high, response_time
+      tau$conf_low, tau$conf_high, response_time
     ),
     colours = colours, bend = if (transient == "on") 0.25 else -0.25
   )
@@ -589,6 +627,8 @@ plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_de
   slow <- if ("slow_component" %in% names(derived) && fit_model == "mono") {
     level <- estimate[["baseline"]] + estimate[["Amp"]]
     end <- max(data$x)
+    ## the label goes under the projected level and under the data above its text, where there are none
+    under <- min(level, data$y[data$x >= end - 0.35 * width], na.rm = TRUE)
     list(
       ggplot2::annotate(
         "segment", x = fit_end, xend = end, y = level, yend = level, colour = colours[["second"]], linewidth = 0.5,
@@ -598,9 +638,8 @@ plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_de
         "segment", x = end, xend = end, y = level, yend = derived[["end_exercise_vo2"]], colour = colours[["second"]],
         linewidth = 0.8
       ),
-      ## under the projected level, where there are no data
       ggplot2::annotate(
-        "text", x = end, y = level - 0.03 * rise, hjust = 1, vjust = 1, size = 3,
+        "text", x = end, y = under - 0.03 * rise, hjust = 1, vjust = 1, size = 3,
         label = trimws(sprintf(
           "slow component %.0f %s", derived[["slow_component"]], unit
         )), colour = colours[["second"]]
@@ -620,27 +659,30 @@ plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_de
     slow +
     label +
     ggplot2::labs(
-      title = if (transient == "on") "VO2 kinetics" else "VO2 kinetics in recovery",
+      title = gas_label(if (transient == "on") "VO2 kinetics" else "VO2 kinetics in recovery", bold = TRUE),
       subtitle = sprintf(
         "%s fitted from %.0f to %.0f s; dashed, the curve outside the fitted data",
         c(
           mono = "One exponential", bi = "Two exponentials", tri = "Three exponentials"
         )[[fit_model]], fit_start, fit_end
       ),
-      x = NULL, y = axis_label(vo2_column, unit)
+      x = NULL, y = gas_label(axis_label(vo2_column, unit))
     ) +
     theme_whippr()
 
-  residuals <- ggplot2::ggplot(fitted, ggplot2::aes(x, .resid)) +
+  residuals <- ggplot2::ggplot(fitted, ggplot2::aes(x, residual)) +
     ggplot2::geom_hline(yintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
     ggplot2::geom_line(colour = colours[["muted"]], linewidth = 0.4) +
     ggplot2::coord_cartesian(xlim = range(data$x)) +
-    ggplot2::scale_y_continuous(n.breaks = 3) +
-    ggplot2::labs(x = axis_label("Time from the onset", "s"), y = "Residual") +
+    residual_scale(fitted$residual) +
+    ggplot2::labs(
+      x = axis_label(if (transient == "on") "Time from the onset" else "Time from the end of exercise", "s"),
+      y = "Residual"
+    ) +
     theme_whippr() +
     ggplot2::theme(plot.margin = ggplot2::margin(0, 12, 12, 12))
 
-  patchwork::wrap_plots(response, residuals, ncol = 1, heights = c(6, 1))
+  wrap_on_paper(response, residuals, ncol = 1, heights = c(6, 1))
 }
 
 plot_fit_window <- function(fit_window, fit_end) {
@@ -655,13 +697,50 @@ plot_fit_window <- function(fit_window, fit_end) {
       theme_whippr(base_size = 10)
   }
 
-  patchwork::wrap_plots(
+  ## how the end was found: the level line and the rising line fitted to the time constants, and where they meet
+  hinge <- phase2_hinge(fit_window)
+  found <- !is.na(phase2_end(fit_window))
+  meeting <- if (found) {
+    ## the label sits above the level line, where the time constants are not: before the bend when there is room
+    width <- diff(range(fit_window$end))
+    before <- hinge$end > min(fit_window$end) + 0.35 * width
+    ## with an early bend the label goes to the right, under the rising line, with room made for it below
+    span <- diff(range(fit_window$tau))
+    c(
+      label_layers(
+        hinge$end, hinge$level, label_x = hinge$end + (if (before) -0.05 else 0.3) * width,
+        label_y = if (before) hinge$level + 0.7 * (max(fit_window$tau) - hinge$level) else hinge$level - 0.1 * span,
+        value = sprintf("%.0f s", hinge$end), detail = "end of phase II: the level line\nmeets the rising line",
+        colours = colours, hjust = as.numeric(before), bend = if (before) 0.2 else -0.2
+      ),
+      if (!before) list(ggplot2::expand_limits(y = hinge$level - 0.6 * span))
+    )
+  }
+
+  wrap_on_paper(
     panel("tau", "Time constant (s)") +
-      ggplot2::labs(subtitle = sprintf("Level while the window holds phase II; green, the end used (%.0f s)", fit_end)),
+      hinge_line(fit_window, colours) +
+      meeting +
+      ggplot2::labs(subtitle = if (found) {
+        "Green, the level line and the rising line fitted to the time constants: phase II ends where they meet"
+      } else if (is.null(hinge)) {
+        "Too few windows to look for the end of phase II: the whole transition is fitted"
+      } else {
+        "Green, the two lines fitted to the time constants: no rise of more than 15%, so the whole transition is fitted"
+      }),
     panel("tau_interval", "Half-width of its confidence interval (s)"),
     panel("chi_square", "Mean squared residual"),
     ncol = 1
   )
+}
+
+## The level line and the rising line of `phase2_hinge()`, drawn over the time constants
+hinge_line <- function(fit_window, colours) {
+  hinge <- phase2_hinge(fit_window)
+  if (is.null(hinge)) return(NULL)
+  lines <- data.frame(x = c(min(fit_window$end), hinge$end, max(fit_window$end)), y = hinge$level)
+  lines$y[3] <- hinge$last
+  ggplot2::geom_line(ggplot2::aes(x, y), data = lines, inherit.aes = FALSE, colour = colours[["accent"]], linewidth = 1)
 }
 
 #' Process data for VO2 kinetics fitting
@@ -679,7 +758,7 @@ plot_fit_window <- function(fit_window, fit_end) {
 #' @export
 process_data <- function(.data_outliers, fit_bin_average = 5, fit_data = c("bins", "breaths")) {
   fit_data <- match.arg(fit_data)
-  not_data <- c("x", "y", ".fitted", ".resid", "lwr_pred", "upr_pred", "outlier", "phase")
+  not_data <- c("x", "y", "fitted", "residual", "pred_low", "pred_high", "outlier", "phase")
   clean <- .data_outliers[!.data_outliers$outlier, setdiff(names(.data_outliers), not_data)]
 
   metadata <- attributes(.data_outliers)

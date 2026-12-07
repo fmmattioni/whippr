@@ -13,7 +13,7 @@ vo2max_percentile(
 }
 \arguments{
 \item{vo2max}{The VO2max relative to body mass, in mL/kg/min: numbers, or the result of \code{\link[=vo2_max]{vo2_max()}} (its
-\code{VO2max_relative} column).}
+\code{vo2max_relative} column).}
 
 \item{age}{The age, in years.}
 
@@ -22,12 +22,13 @@ vo2max_percentile(
 \item{mode}{\code{"treadmill"} or \code{"cycle"}: the mode of the test.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row per VO2max: \code{vo2max}, \code{age_group}, \code{n} (the people in
-the reference group), \code{percentile}, and \code{position} (\code{"below the 10th percentile"}, \code{"between the 10th and the 90th percentile"} or \code{"above the 90th percentile"}).
+a \code{whippr_percentile} \link[tibble:tibble-package]{tibble} with one row per VO2max: \code{vo2max}, \code{age_group},
+\code{n} (the size of the reference group), \code{percentile}, and \code{position} (\code{"below the 10th percentile"}, \code{"between the 10th and the 90th percentile"} or \code{"above the 90th percentile"}). The row of \link{friend_reference} that was used
+is in the \code{reference} attribute.
 }
 \description{
-Gives the percentile of a VO2max among people of the same sex and age group in the FRIEND registry
-(\link{friend_reference}).
+Gives the percentile of a VO2max among the adults of the same sex and age group in the FRIEND registry
+(\link{friend_reference}), and draws it on the distribution of that group with \code{\link[=autoplot]{autoplot()}}.
 }
 \details{
 The percentile is read between the tabulated percentiles, from the 10th to the 90th. Below the 10th or above the
@@ -35,12 +36,21 @@ The percentile is read between the tabulated percentiles, from the 10th to the 9
 
 The registry is of adults in the United States without known cardiovascular or chronic obstructive lung
 disease, tested in 34 laboratories with their own protocols. No set of reference values suits every population:
-each laboratory should choose the one that best reflects the people it tests (Takken et al., 2019). The FRIEND
-values are not norms for athletes.
+each laboratory should choose the one that best reflects the population it tests (Takken et al., 2019). The
+FRIEND values are not norms for athletes.
+
+\strong{The plot.} \code{\link[=autoplot]{autoplot()}} draws the percentile curve of the reference group: its nine tabulated percentiles
+against VO2max, joined by straight lines, with each value marked on it. This is the distribution as the registry
+gives it, and the lines are how the percentile is read. A smooth density is not drawn: it would need a shape for
+the distribution, which nine percentiles do not give, least of all below the 10th and above the 90th percentile,
+where the curve stops. Where the curve is steep, many of the group lie close together and a small difference in
+VO2max moves the percentile a lot.
 }
 \examples{
 vo2max_percentile(c(35, 50, 65), age = 34, sex = "male")
-vo2max_percentile(30, age = 52, sex = "female", mode = "cycle")
+placed <- vo2max_percentile(30, age = 52, sex = "female", mode = "cycle")
+placed
+autoplot(placed)
 }
 \references{
 Kaminsky, L. A., Arena, R., Myers, J., Peterman, J. E., Bonikowske, A. R., Harber, M. P., Medina Inojosa, J. R.,

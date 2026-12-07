@@ -23,9 +23,10 @@
 #' coefficient of variation between three tests of 4.2% and 6.7% (Moseley and Jeukendrup, 2001). They took the
 #' energy expenditure from the equation of Brouwer, which gives values about 0.4% lower than the default here.
 #'
-#' @return a [tibble][tibble::tibble-package] with one row per completed step: `step`, `work_rate` (W),
-#' `vo2`, `rer`, `energy_expenditure` (W), `gross_efficiency` (%) and `valid`. Delta efficiency (%) is in the
-#' `delta_efficiency` attribute.
+#' @return a `whippr_efficiency` [tibble][tibble::tibble-package] with one row per completed step: `step`,
+#' `work_rate` (W), `vo2`, `rer`, `energy_expenditure` (W), `gross_efficiency` (%) and `valid`. Delta efficiency (%)
+#' is in the `delta_efficiency` attribute. [autoplot()] draws the energy expenditure against the work rate, with
+#' the line of delta efficiency, the gross efficiency of each step, and the steps left out in red.
 #'
 #' @references
 #' Ettema, G., & Loras, H. W. (2009). Efficiency in cycling: a review. European Journal of Applied Physiology, 106(1),
@@ -48,7 +49,11 @@
 #'   step_increase = 25,
 #'   step_length = 180
 #' )
-#' cycling_efficiency(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", verbose = FALSE)
+#' efficiency <- cycling_efficiency(
+#'   step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", verbose = FALSE
+#' )
+#' efficiency
+#' autoplot(efficiency)
 cycling_efficiency <- function(
   .data,
   vo2_column = "VO2",
@@ -64,7 +69,7 @@ cycling_efficiency <- function(
 
   valid <- steps[steps$valid, ]
   delta <- if (nrow(valid) >= 3) {
-    100 / (stats::cov(valid$work_rate, valid$energy_expenditure) / stats::var(valid$work_rate))
+    100 / straight_line(valid$work_rate, valid$energy_expenditure)[["slope"]]
   } else {
     NA_real_
   }
@@ -83,7 +88,66 @@ cycling_efficiency <- function(
     "step", "work_rate", "vo2", "rer", "energy_expenditure", "gross_efficiency", "valid"
   )])
   attr(out, "delta_efficiency") <- delta
+  class(out) <- c("whippr_efficiency", class(out))
   out
+}
+
+#' @export
+autoplot.whippr_efficiency <- function(object, ...) {
+  colours <- whippr_colours()
+  steps <- data.frame(x = object$work_rate, y = object$energy_expenditure)
+  valid <- steps[object$valid, ]
+  width <- diff(range(steps$x))
+  height <- diff(range(steps$y))
+  delta <- attr(object, "delta_efficiency")
+  ## the answer, in green: the line whose slope gives delta efficiency, named in the empty corner above it
+  answer <- if (!is.na(delta)) {
+    line <- straight_line(valid$x, valid$y)
+    at <- function(x) line[["intercept"]] + line[["slope"]] * x
+    list(
+      ggplot2::annotate(
+        "segment", x = min(valid$x), xend = max(valid$x), y = at(min(valid$x)), yend = at(max(valid$x)),
+        colour = colours[["accent"]], linewidth = 0.9
+      ),
+      ## the label ends above the middle of the line, far enough from the left edge for its text
+      label_layers(
+        mean(range(valid$x)), at(mean(range(valid$x))),
+        label_x = max(mean(range(valid$x)) + 0.03 * width, min(steps$x) + 0.25 * width),
+        label_y = max(steps$y) - 0.12 * height, value = sprintf("%.1f%%", delta),
+        detail = sprintf("delta efficiency\n1 / slope, %d steps", nrow(valid)), colours = colours, hjust = 1,
+        bend = 0.2, dot = FALSE
+      )
+    )
+  }
+  left_out <- steps[!object$valid, ]
+
+  ggplot2::ggplot(steps, ggplot2::aes(x, y)) +
+    answer +
+    ggplot2::geom_point(
+      shape = 21, size = 2.4, stroke = 0.8, fill = colours[["paper"]],
+      colour = ifelse(object$valid, colours[["curve"]], colours[["outlier"]])
+    ) +
+    ## under each step, where the rising line leaves room
+    ggplot2::annotate(
+      "text", x = steps$x, y = steps$y, hjust = 0, vjust = 2.2, size = 2.8, colour = colours[["muted"]],
+      label = paste0(c("gross efficiency ", rep("", nrow(steps) - 1)), sprintf("%.1f%%", object$gross_efficiency))
+    ) +
+    ## the steps left out are named once, above and left of the first of them
+    (if (nrow(left_out) > 0) {
+      ggplot2::annotate(
+        "text", x = left_out$x[1], y = left_out$y[1], hjust = 1.12, vjust = -0.4, size = 3, lineheight = 1,
+        colour = colours[["outlier"]], label = "RER above 1:\nleft out of the line"
+      )
+    }) +
+    ## room for the texts under the first step and right of the last one
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.12))) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.12, 0.05))) +
+    ggplot2::labs(
+      title = "Cycling efficiency",
+      subtitle = "Energy expenditure of each step against its work rate",
+      x = axis_label("Work rate", "W"), y = axis_label("Energy expenditure", "W")
+    ) +
+    theme_whippr()
 }
 
 #' Running economy
@@ -112,8 +176,9 @@ cycling_efficiency <- function(
 #' Steps with a respiratory exchange ratio above 1 are marked as not valid: above the maximal lactate steady
 #' state, energy that is not measured by the gas exchange contributes (Fletcher et al., 2009).
 #'
-#' @return a [tibble][tibble::tibble-package] with one row per completed step: `step`, `speed` (km/h), `vo2`,
-#' `rer`, `oxygen_cost` (mL/kg/km), `energy_cost` (kcal/kg/km) and `valid`.
+#' @return a `whippr_economy` [tibble][tibble::tibble-package] with one row per completed step: `step`, `speed`
+#' (km/h), `vo2`, `rer`, `oxygen_cost` (mL/kg/km), `energy_cost` (kcal/kg/km) and `valid`. [autoplot()] draws the
+#' energy cost and the oxygen cost against the speed, with the steps that are not valid in red.
 #'
 #' @references
 #' Fletcher, J. R., Esau, S. P., & MacIntosh, B. R. (2009). Economy of running: beyond the measurement of oxygen
@@ -140,7 +205,7 @@ running_economy <- function(
   per_minute <- steps$work_rate / 60
   vo2_ml <- steps$vo2 * if (in_litres(.data, vo2_column)) 1000 else 1
 
-  tibble::tibble(
+  out <- tibble::tibble(
     step = steps$step,
     speed = steps$work_rate,
     vo2 = steps$vo2,
@@ -148,6 +213,55 @@ running_economy <- function(
     oxygen_cost = vo2_ml / body_mass / per_minute,
     energy_cost = steps$energy_expenditure / body_mass / per_minute,
     valid = steps$valid
+  )
+  class(out) <- c("whippr_economy", class(out))
+  out
+}
+
+#' @export
+autoplot.whippr_economy <- function(object, ...) {
+  colours <- whippr_colours()
+  ## one panel per cost: the steps joined by a line, each with its value above it, the steps left out in red
+  panel <- function(cost, digits, colour, ...) {
+    steps <- data.frame(x = object$speed, y = cost)
+    left_out <- steps[!object$valid, ]
+    ggplot2::ggplot(steps, ggplot2::aes(x, y)) +
+      ggplot2::geom_line(colour = colours[["faint"]], linewidth = 0.6) +
+      ggplot2::geom_point(
+        shape = 21, size = 2.4, stroke = 0.8, fill = colours[["paper"]],
+        colour = ifelse(object$valid, colour, colours[["outlier"]])
+      ) +
+      ggplot2::annotate(
+        "text", x = steps$x, y = steps$y, vjust = -1.1, size = 3, fontface = "bold",
+        label = formatC(steps$y, format = "f", digits = digits),
+        colour = ifelse(object$valid, colours[["ink"]], colours[["outlier"]])
+      ) +
+      ## the steps left out are named once, under and right of the first of them, where a rising line leaves room
+      (if (nrow(left_out) > 0) {
+        ggplot2::annotate(
+          "text", x = left_out$x[1], y = left_out$y[1], hjust = -0.05, vjust = 2.2, size = 3,
+          colour = colours[["outlier"]], label = "RER above 1"
+        )
+      }) +
+      ggplot2::scale_x_continuous(breaks = object$speed, expand = ggplot2::expansion(mult = 0.06)) +
+      ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.25, 0.25))) +
+      ggplot2::labs(...) +
+      theme_whippr() +
+      ## the panels are short: a smaller axis title stays below the subtitle
+      ggplot2::theme(axis.title.y = ggplot2::element_text(size = 8))
+  }
+  wrap_on_paper(
+    ## the answer, in green: the energy cost of each valid step
+    panel(
+      object$energy_cost, 3, colours[["accent"]], title = "Running economy",
+      subtitle = "Energy cost of each step: the measure to use", x = NULL, y = "Energy cost (kcal/kg/km)"
+    ),
+    panel(
+      object$oxygen_cost, 0, colours[["curve"]],
+      subtitle = gas_label("O2 cost: it does not see the change from fat to carbohydrate"),
+      x = axis_label("Speed", "km/h"), y = gas_label("O2 cost (mL/kg/km)")
+    ),
+    ncol = 1
   )
 }
 

@@ -20,7 +20,9 @@ detect_outliers(
 }
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()} for a \strong{kinetics} test, or
-the data retrieved from \code{incremental_normalize()} for an \strong{incremental} test.}
+the data retrieved from \code{incremental_normalize()} for an \strong{incremental} test.
+For a kinetics test in several files, a list with the data of each file. See
+\verb{Several files} in \code{?vo2_kinetics}.}
 
 \item{test_type}{The test to be analyzed. Either 'incremental' or 'kinetics'.}
 
@@ -46,7 +48,8 @@ breath is flagged. Default to \code{20}. See \code{Details}.}
 
 \item{protocol_onsets}{For \strong{kinetics} test only. The time, in seconds, at
 which each transition started. For example, \code{c(360, 1080, 1800)} for
-three transitions that started 6, 18 and 30 minutes into the file.}
+three transitions that started 6, 18 and 30 minutes into the file. With
+several files, a list with the onsets of each file, or one onset per file.}
 
 \item{protocol_baseline_length}{For \strong{kinetics} test only. How many seconds
 before each onset are used as baseline.}
@@ -59,7 +62,7 @@ seconds after each onset are used as transition.}
 \value{
 a \link[tibble:tibble-package]{tibble} with the data and, for each
 breath, the time (\code{x}) and VO2 (\code{y}) used, the value of the response
-(\code{.fitted}), the residual (\code{.resid}), the band (\code{lwr_pred}, \code{upr_pred})
+(\code{fitted}), the residual (\code{residual}), the band (\code{pred_low}, \code{pred_high})
 and whether the breath is an \code{outlier}.
 }
 \description{
@@ -100,6 +103,9 @@ this package, made because shorter windows flag many good breaths.
 For a kinetics test, the time column of the result is counted from the
 onset of each transition (the baseline has negative times), and the breaths
 outside the transitions are left out.
+
+Plot the result with \code{\link[=autoplot]{autoplot()}}: the band, the breaths, and the outliers
+in red.
 }
 \examples{
 ## get file path from example data
@@ -119,6 +125,9 @@ data_outliers <- detect_outliers(
   protocol_transition_length = 360,
   verbose = FALSE
  )
+
+## plot the outliers
+autoplot(data_outliers)
 
 ## get file path from example data
 path_example_ramp <- system.file("ramp_cosmed.xlsx", package = "whippr")

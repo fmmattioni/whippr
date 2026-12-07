@@ -102,26 +102,26 @@ incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get 
 }
 \references{
 Caen, K., Boone, J., Bourgois, J. G., Colosio, A. L., & Pogliaghi, S. (2020). Translating ramp VO2 into constant
-power output: a novel strategy that minds the gap. Medicine & Science in Sports & Exercise, 52, 2020-2028.
+power output: a novel strategy that minds the gap. Medicine & Science in Sports & Exercise, 52(9), 2020-2028.
 \doi{10.1249/MSS.0000000000002328}
 
 Caen, K., Pogliaghi, S., Lievens, M., Vermeire, K., Bourgois, J. G., & Boone, J. (2021). Ramp vs. step tests: valid
-alternatives to determine the maximal lactate steady-state intensity? European Journal of Applied Physiology, 121,
+alternatives to determine the maximal lactate steady-state intensity? European Journal of Applied Physiology, 121(7),
 1899-1907. \doi{10.1007/s00421-021-04620-9}
 
 Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019). Establishing the VO2 versus
 constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal
-of Applied Physiology, 127, 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
+of Applied Physiology, 127(6), 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
 
 Iannetta, D., Inglis, E. C., Pogliaghi, S., Murias, J. M., & Keir, D. A. (2020). A "step-ramp-step" protocol to
-identify the maximal metabolic steady state. Medicine & Science in Sports & Exercise, 52, 2011-2019.
+identify the maximal metabolic steady state. Medicine & Science in Sports & Exercise, 52(9), 2011-2019.
 \doi{10.1249/MSS.0000000000002343}
 
 Keir, D. A., Paterson, D. H., Kowalchuk, J. M., & Murias, J. M. (2018). Using ramp-incremental VO2 responses for
-constant-intensity exercise selection. Applied Physiology, Nutrition, and Metabolism, 43, 882-892.
+constant-intensity exercise selection. Applied Physiology, Nutrition, and Metabolism, 43(9), 882-892.
 \doi{10.1139/apnm-2017-0826}
 
 Stuer, L., Boone, J., Mucci, P., Colosio, A. L., Bourgois, J. G., & Caen, K. (2025). Linear modelling of the
-VO2/PO-relationship during constant work rate exercise. Medicine & Science in Sports & Exercise, 57, 1275-1283.
+VO2/PO-relationship during constant work rate exercise. Medicine & Science in Sports & Exercise, 57(6), 1275-1283.
 \doi{10.1249/MSS.0000000000003647}
 }

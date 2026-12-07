@@ -13,7 +13,8 @@ label_layers(
   detail,
   colours,
   hjust = 0,
-  bend = -0.2
+  bend = -0.2,
+  dot = TRUE
 )
 }
 \arguments{
@@ -28,6 +29,8 @@ label_layers(
 \item{hjust}{0 for a label that starts at \code{label_x}, 1 for one that ends there.}
 
 \item{bend}{How far the arrow bows out; the sign sets the side.}
+
+\item{dot}{Whether a green dot marks the value; \code{FALSE} when the arrow points at an area.}
 }
 \description{
 A dot on the answer, and a two-line label: the value in bold, and a muted line of detail under it. For internal

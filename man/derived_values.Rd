@@ -12,7 +12,8 @@ derived_values(
   intensity_domain,
   transient = "on",
   work_rates = NULL,
-  vo2_max = NULL
+  vo2_max = NULL,
+  o2_deficit = NULL
 )
 }
 \arguments{
@@ -29,6 +30,8 @@ derived_values(
 \item{work_rates}{The work rate of the baseline and of the transition, or \code{NULL}.}
 
 \item{vo2_max}{The maximal oxygen uptake of the participant, or \code{NULL}.}
+
+\item{o2_deficit}{The O2 deficit, or \code{NULL}.}
 }
 \value{
 a data frame with the columns \code{value}, \code{estimate} and \code{unit}

@@ -58,16 +58,17 @@ logarithm of VE (L/min), from five-breath moving averages, over the whole test a
 did not differ in Baba et al. (1996). No reference equation is printed in the papers read for this package.
 \item \verb{VE/VCO2 slope}: the slope of VE against VCO2 (both in L/min), from 10-s averages, over the whole test as
 recommended in patients (Guazzi et al., 2012, 2016), and up to the respiratory compensation point as in
-healthy people (Sun et al., 2002), after which VE rises faster. Averages of 10 to 60 s gave the same slope;
+healthy adults (Sun et al., 2002), after which VE rises faster. Averages of 10 to 60 s gave the same slope;
 the breaths themselves gave a lower one (Arena et al., 2003).
 \item \verb{VE/VCO2 nadir}: the lowest mean of three consecutive 30-s averages of VE/VCO2, and \verb{VE/VCO2 at GET}: the mean
-over the minute from the gas exchange threshold on (Sun et al., 2002). Sun et al. (2002) found the nadir the
-least variable of the three.
+over the minute from the gas exchange threshold on (Sun et al., 2002). Sun et al. (2002) found the nadir no
+different from the value at the threshold and less variable than the slope, and it needs no threshold.
 }
 
 The predicted values are those of Sun et al. (2002), from 474 healthy adults aged 17 to 78, with the
 ventilation of the apparatus dead space taken off; the upper limit of normal is the predicted value plus 1.66
-standard deviations (3.03 for the slope, 2.43 for the nadir, 2.39 at the threshold):
+standard deviations (3.03 for the slope, 2.43 for the nadir, 2.39 at the threshold). Their slope runs from the
+start of exercise to the ventilatory compensation point, so it is predicted for the slope up to the RCP only:
 \itemize{
 \item slope = 34.38 + 0.082 age - 0.0723 height
 \item nadir = 27.94 + 0.108 age + 0.97 (if female) - 0.0376 height
@@ -113,8 +114,9 @@ ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 incremental_indices(ramp, heart_rate_column = "HR", age = 30, sex = "male", height = 180)
 }
 \references{
-Arena, R., Humphrey, R., & Peberdy, M. A. (2003). Technical considerations related to the minute ventilation/carbon
-dioxide output slope in patients with heart failure. Chest, 124(2), 720-727. \doi{10.1378/chest.124.2.720}
+Arena, R., Myers, J., Aslam, S. S., Varughese, E. B., & Peberdy, M. A. (2003). Technical considerations related
+to the minute ventilation/carbon dioxide output slope in patients with heart failure. Chest, 124(2), 720-727.
+\doi{10.1378/chest.124.2.720}
 
 Baba, R., Nagashima, M., Goto, M., Nagano, Y., Yokota, M., Tauchi, N., & Nishibata, K. (1996). Oxygen uptake
 efficiency slope: a new index of cardiorespiratory functional reserve derived from the relation between oxygen

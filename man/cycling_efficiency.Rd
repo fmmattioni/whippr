@@ -27,9 +27,10 @@ dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row per completed step: \code{step}, \code{work_rate} (W),
-\code{vo2}, \code{rer}, \code{energy_expenditure} (W), \code{gross_efficiency} (\%) and \code{valid}. Delta efficiency (\%) is in the
-\code{delta_efficiency} attribute.
+a \code{whippr_efficiency} \link[tibble:tibble-package]{tibble} with one row per completed step: \code{step},
+\code{work_rate} (W), \code{vo2}, \code{rer}, \code{energy_expenditure} (W), \code{gross_efficiency} (\%) and \code{valid}. Delta efficiency (\%)
+is in the \code{delta_efficiency} attribute. \code{\link[=autoplot]{autoplot()}} draws the energy expenditure against the work rate, with
+the line of delta efficiency, the gross efficiency of each step, and the steps left out in red.
 }
 \description{
 Gross efficiency of each step of a cycling step test, and delta efficiency across the steps.
@@ -64,7 +65,11 @@ step_test <- incremental_normalize(
   step_increase = 25,
   step_length = 180
 )
-cycling_efficiency(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", verbose = FALSE)
+efficiency <- cycling_efficiency(
+  step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", verbose = FALSE
+)
+efficiency
+autoplot(efficiency)
 }
 \references{
 Ettema, G., & Loras, H. W. (2009). Efficiency in cycling: a review. European Journal of Applied Physiology, 106(1),

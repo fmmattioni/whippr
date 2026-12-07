@@ -124,11 +124,11 @@ fit_summary <- function(model, level) {
   data.frame(
     term = rownames(coefficients),
     estimate = coefficients[, "Estimate"],
-    std.error = coefficients[, "Std. Error"],
+    std_error = coefficients[, "Std. Error"],
     statistic = coefficients[, "t value"],
-    p.value = coefficients[, "Pr(>|t|)"],
-    conf.low = coefficients[, "Estimate"] - half_width,
-    conf.high = coefficients[, "Estimate"] + half_width,
+    p_value = coefficients[, "Pr(>|t|)"],
+    conf_low = coefficients[, "Estimate"] - half_width,
+    conf_high = coefficients[, "Estimate"] + half_width,
     row.names = NULL
   )
 }
@@ -165,7 +165,7 @@ phase2_windows <- function(time, vo2, baseline, start, level) {
     data.frame(
       end = end,
       tau = estimate[["tau"]],
-      tau_interval = (fit$conf.high - fit$conf.low)[fit$term == "tau"] / 2,
+      tau_interval = (fit$conf_high - fit$conf_low)[fit$term == "tau"] / 2,
       Amp = estimate[["Amp"]],
       TD = estimate[["TD"]],
       chi_square = stats::deviance(model) / stats::df.residual(model)
@@ -180,8 +180,8 @@ phase2_windows <- function(time, vo2, baseline, start, level) {
 #' Looks for the window length from which the time constant rises: a flat
 #' level followed by a straight rise is fitted to the time constants of
 #' `phase2_windows()`, for every possible place of the bend, and the best one
-#' is kept. A slow component is taken to be there when the time constant of
-#' the longest window is more than `rise` above the flat level.
+#' is kept (`phase2_hinge()`). A slow component is taken to be there when the
+#' rising line ends more than `rise` above the flat level.
 #'
 #' The published criteria are judged by eye and give no numbers: this rule,
 #' and the 15% of its default, are choices of this package.
@@ -190,14 +190,24 @@ phase2_windows <- function(time, vo2, baseline, start, level) {
 #' @param rise How much the time constant must rise, as a fraction of its flat
 #'   level, for a slow component to be taken as present.
 #'
-#' @return the time at which phase II ends, or `NA` when no slow component is found
+#' @return `phase2_end()` the time at which phase II ends, or `NA` when no slow
+#'   component is found. `phase2_hinge()` the two lines: where they meet
+#'   (`end`), the flat `level`, the `slope` of the rise and where the rising
+#'   line ends (`last`); `NULL` with too few windows.
 #' @keywords internal
 phase2_end <- function(windows, rise = 0.15) {
+  hinge <- phase2_hinge(windows)
+  ## shortcut: 15% is a choice of this package, the published criteria are judged by eye
+  if (!is.null(hinge) && hinge$last > hinge$level * (1 + rise)) hinge$end else NA_real_
+}
+
+#' @rdname phase2_end
+phase2_hinge <- function(windows) {
   end <- windows$end
   tau <- windows$tau
   n <- length(tau)
   ## a few windows are needed on each side of the bend
-  if (n < 9) return(NA_real_)
+  if (n < 9) return(NULL)
 
   best <- NULL
   for (bend in 5:(n - 3)) {
@@ -207,11 +217,13 @@ phase2_end <- function(windows, rise = 0.15) {
     misfit <- sum((tau[1:bend] - level)^2) + sum((tau[after] - level - slope * (end[after] - end[bend]))^2)
 
     if (is.null(best) || misfit < best$misfit) {
-      best <- list(misfit = misfit, end = end[bend], level = level, last = level + slope * (end[n] - end[bend]))
+      best <- list(
+        misfit = misfit, end = end[bend], level = level, slope = slope, last = level + slope * (end[n] - end[bend])
+      )
     }
   }
 
-  if (best$last > best$level * (1 + rise)) best$end else NA_real_
+  best
 }
 
 #' Values derived from the fit
@@ -223,11 +235,13 @@ phase2_end <- function(windows, rise = 0.15) {
 #' @param transient `"on"` for the onset of exercise, `"off"` for the recovery.
 #' @param work_rates The work rate of the baseline and of the transition, or `NULL`.
 #' @param vo2_max The maximal oxygen uptake of the participant, or `NULL`.
+#' @param o2_deficit The O2 deficit, or `NULL`.
 #'
 #' @return a data frame with the columns `value`, `estimate` and `unit`
 #' @keywords internal
 derived_values <- function(
-  fit, amplitude, time, vo2, intensity_domain, transient = "on", work_rates = NULL, vo2_max = NULL
+  fit, amplitude, time, vo2, intensity_domain, transient = "on", work_rates = NULL, vo2_max = NULL,
+  o2_deficit = NULL
 ) {
   estimate <- stats::setNames(fit$estimate, fit$term)
   ## the level that phase II is heading to
@@ -247,9 +261,8 @@ derived_values <- function(
     return(add("recovery_vo2", primary, "VO2 unit"))
   }
 
-  if (intensity_domain == "moderate") {
-    ## the oxygen that was not taken up while the response lagged behind its final level
-    out <- add("o2_deficit", amplitude * response_time / 60, "VO2 unit x min")
+  if (!is.null(o2_deficit)) {
+    out <- add("o2_deficit", o2_deficit, "VO2 unit x min")
   }
   if (!is.null(work_rates)) {
     out <- add("gain", amplitude / diff(work_rates), "VO2 unit / W")

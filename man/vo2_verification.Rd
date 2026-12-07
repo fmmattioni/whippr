@@ -46,9 +46,9 @@ bins are used.}
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row: \code{VO2max_incremental}, \code{VO2_verification}, \code{difference}
+a \link[tibble:tibble-package]{tibble} with one row: \code{vo2max_incremental}, \code{vo2_verification}, \code{difference}
 (the bout minus the test), \code{difference_percent}, \code{bout_duration} (in seconds), \code{verified} (whether the
-difference is within \code{tolerance}) and \code{averaging}.
+difference is within \code{tolerance}; \code{NA} for a bout shorter than 2 minutes that stays below the test) and \code{averaging}.
 }
 \description{
 A verification bout is a constant work rate bout to exhaustion performed after the incremental test, to check
@@ -88,7 +88,7 @@ Poole, D. C., & Jones, A. M. (2017). Measurement of the maximum oxygen uptake VO
 acceptable. Journal of Applied Physiology, 122(4), 997-1002. \doi{10.1152/japplphysiol.01063.2016}
 
 Schaun, G. Z. (2017). The maximal oxygen uptake verification phase: a light at the end of the tunnel? Sports
-Medicine - Open, 3, 44. \doi{10.1186/s40798-017-0112-1}
+Medicine - Open, 3(1), 44. \doi{10.1186/s40798-017-0112-1}
 
 Wagner, J., Niemeyer, M., Infanger, D., Hinrichs, T., Guerra, C., Klenk, C., Konigstein, K., Cajochen, C.,
 Schmidt-Trucksass, A., & Knaier, R. (2021). Verification-phase tests show low reliability and add little value in

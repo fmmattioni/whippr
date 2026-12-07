@@ -4,10 +4,12 @@
 \alias{find_blocks}
 \title{Find the data tables of a grid}
 \usage{
-find_blocks(grid)
+find_blocks(grid, min_numbers = 3)
 }
 \arguments{
 \item{grid}{A character matrix, as returned by \code{read_grids()}.}
+
+\item{min_numbers}{How many numbers a row needs to be a row of data.}
 }
 \value{
 a list with one element per table found

@@ -54,7 +54,7 @@ earlier. This function estimates the lag, and \code{\link[=incremental_work_rate
 \strong{\code{"step"}} (Iannetta et al., 2019a). A bout at a constant work rate below the gas exchange threshold is
 performed before the ramp, for example six minutes at 100 W. Its steady-state VO2 is looked up on the line of
 the ramp, and the work rate found there is above the work rate of the bout by the lag. It was the most
-reproducible of the three in their test and retest of 12 men: the lag of a person varied by 15\% between two
+reproducible of the three in their test and retest of 12 men: the lag of a participant varied by 15\% between two
 tests, against 56\% (\code{"linear"}) and 58\% (\code{"exponential"}). The line of the ramp is the one of the \code{"linear"}
 method.
 
@@ -77,18 +77,21 @@ is fitted from 180 seconds before the ramp to the end of the test, with \code{t}
 \code{S} is the rise in VO2 per second and \eqn{\tau'} the effective time constant, which is the lag (Keir et al.,
 2016; Iannetta et al., 2019a).
 
-The lag is not a constant of the person. It grows with the slope of the ramp when it is counted in watts: 1, 2,
+The lag is not a constant of the participant. It grows with the slope of the ramp when it is counted in watts: 1, 2,
 5, 10 and 15 W in ramps of 5, 10, 15, 25 and 30 W/min, or 7, 14, 21, 24 and 29 seconds (Iannetta et al., 2019b).
 A fixed value, such as the 40 seconds that have been assumed for a 30 W/min ramp (Wilcox et al., 2016), is
 therefore not offered as a default: give it to \code{\link[=incremental_work_rate]{incremental_work_rate()}} as a number if you want to use one.
 From a single test, the \code{"linear"} and \code{"exponential"} estimates are uncertain (Hughson and Inman, 1986;
 Markovitz et al., 2004): look at the interval.
 
-The methods do not measure quite the same thing. On simulated tests with a first-order response and a lag of
-45 seconds, \code{"exponential"} gave 45 seconds on average, \code{"extrapolation"} and \code{"step"} 40 to 42, and \code{"linear"}
-34 to 39: its straight line is fitted while VO2 is still bending towards its final slope. \code{"extrapolation"}
-leaves that part out and pays for it with a wider interval. A real response is not first order (Keir et al.,
-2016), which the \code{"step"} method does not assume.
+The methods do not measure quite the same thing. On ramps simulated with \code{\link[=simulate_vo2]{simulate_vo2()}} with a lag of 35 seconds
+and a slow component above the gas exchange threshold, \code{"step"}, \code{"linear"} and \code{"extrapolation"} came within a
+few seconds of the lag on average, while \code{"exponential"} was off by 10 seconds or more, high or low: its curve is
+fitted to the whole ramp, so it follows how the end of the test bends (up with a slow component, flat at a
+plateau). See the article on the ramp response time. \code{"linear"} fits its straight line while
+VO2 may still be bending towards its final slope; \code{"extrapolation"} leaves that part out and pays for it with a
+wider interval. A real response is not first order (Keir et al., 2016), which the \code{"step"} method does not
+assume.
 }
 \examples{
 df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
@@ -119,19 +122,19 @@ ramp-incremental exercise. Medicine & Science in Sports & Exercise, 51(5), 1080-
 
 Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019b). Establishing the VO2 versus
 constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal
-of Applied Physiology, 127, 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
+of Applied Physiology, 127(6), 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
 
 Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of
 muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of
-Applied Physiology, 120, 503-513. \doi{10.1152/japplphysiol.00804.2015}
+Applied Physiology, 120(5), 503-513. \doi{10.1152/japplphysiol.00804.2015}
 
 Markovitz, G. H., Sayre, J. W., Storer, T. W., & Cooper, C. B. (2004). On issues of confidence in determining the
-time constant for oxygen uptake kinetics. British Journal of Sports Medicine, 38, 553-560.
+time constant for oxygen uptake kinetics. British Journal of Sports Medicine, 38(5), 553-560.
 \doi{10.1136/bjsm.2003.004721}
 
 Whipp, B. J., Davis, J. A., Torres, F., & Wasserman, K. (1981). A test to determine parameters of aerobic function
 during exercise. Journal of Applied Physiology, 50(1), 217-221. \doi{10.1152/jappl.1981.50.1.217}
 
 Wilcox, S. L., Broxterman, R. M., & Barstow, T. J. (2016). Constructing quasi-linear VO2 responses from nonlinear
-parameters. Journal of Applied Physiology, 120, 121-129. \doi{10.1152/japplphysiol.00507.2015}
+parameters. Journal of Applied Physiology, 120(2), 121-129. \doi{10.1152/japplphysiol.00507.2015}
 }

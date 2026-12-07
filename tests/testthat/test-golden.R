@@ -1,4 +1,4 @@
-# Golden tests: the numbers whippr 0.1.4 gives on the shipped example files.
+# Golden tests: the numbers whippr gives on the shipped example files.
 # They pin current behaviour, so that every later change shows up here as an
 # explicit diff. Change a value only together with the
 # code change that moves it.
@@ -96,8 +96,8 @@ test_that("VO2 kinetics analysis gives the same numbers", {
   fit <- res$model_summary[[1]]
   expect_equal(fit$term, c("baseline", "Amp", "TD", "tau"))
   expect_equal(fit$estimate, c(1028.7878, 2046.9001, 13.2800, 20.0606), tolerance = 1e-4)
-  expect_equal(fit$conf.low, c(989.4639, 2021.3469, 10.4446, 16.9750), tolerance = 1e-4)
-  expect_equal(fit$conf.high, c(1068.1118, 2072.4532, 16.1155, 23.1462), tolerance = 1e-4)
+  expect_equal(fit$conf_low, c(989.4639, 2021.3469, 10.4446, 16.9750), tolerance = 1e-4)
+  expect_equal(fit$conf_high, c(1068.1118, 2072.4532, 16.1155, 23.1462), tolerance = 1e-4)
 })
 
 test_that("outliers are detected when the time column is not called t", {

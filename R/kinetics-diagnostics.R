@@ -16,8 +16,9 @@
 #' * **Normality of the residuals**: the confidence intervals take the fluctuations to be Gaussian, which Lamarra
 #'   et al. (1987) found breath-to-breath fluctuations to be.
 #' * **One exponential against two**: both fitted to the whole transition. See [kinetics_fit_quality()].
-#' * **The end of phase II** (when it was looked for): the time constant against the end of the fitted window.
-#'   It should be level up to the end that was chosen.
+#' * **The end of phase II** (when it was looked for): the time constant against the end of the fitted window,
+#'   with the level line and the rising line that were fitted to it. It should be level up to the end that was
+#'   chosen.
 #' * **Each transition alone** (with more than one): the time constant and its interval of each transition, over
 #'   the interval of the whole analysis. See [kinetics_transitions()].
 #'
@@ -93,7 +94,7 @@ kinetics_diagnostics <- function(x) {
 
   structure(
     list(
-      fit = tibble::tibble(time = points[[1]], vo2 = points[[2]], fitted = points$.fitted),
+      fit = tibble::tibble(time = points[[1]], vo2 = points[[2]], fitted = points$fitted),
       residuals = tibble::as_tibble(residuals),
       runs = runs_test(residuals$residual),
       parameters = x$model_summary[[1]],
@@ -125,16 +126,17 @@ print.kinetics_diagnostics <- function(x, ...) {
     max(x$fit$time), n, if (n == 1) "" else "s", stats::sd(x$fit$vo2 - x$fit$fitted)
   ))
   cat(sprintf(
-    "Residuals: %d runs where %.0f are expected (%s): %s.\n", x$runs$runs, x$runs$expected, format_p(x$runs$p.value),
-    if (isTRUE(x$runs$p.value < 0.05)) {
+    "Residuals: %d stretches above or below the curve, about %.0f expected from random noise (%s): %s.\n",
+    x$runs$runs, x$runs$expected, format_p(x$runs$p_value),
+    if (isTRUE(x$runs$p_value < 0.05)) {
       "the curve misses the shape of the data"
     } else {
       "no sign that the curve misses the shape of the data"
     }
   ))
   cat(sprintf(
-    "Time constant: %.1f s (%g%% interval %.1f to %.1f s); %d of %d starts ended at this solution.\n",
-    tau$estimate, 100 * info$fit_level, tau$conf.low, tau$conf.high, sum(same), length(same)
+    "Time constant: %.1f s (%g%% interval %.1f to %.1f s); %d of %d first guesses reached this curve.\n",
+    tau$estimate, 100 * info$fit_level, tau$conf_low, tau$conf_high, sum(same), length(same)
   ))
   if (!is.na(second$f_p)) {
     cat(sprintf(
@@ -214,15 +216,16 @@ autoplot.kinetics_diagnostics <- function(object, ...) {
       ) +
       ggplot2::geom_line(colour = colours[["curve"]], linewidth = 0.7) +
       ggplot2::geom_vline(xintercept = info$fit_end, colour = colours[["accent"]], linewidth = 0.6, linetype = "22") +
+      hinge_line(object$windows, colours) +
       ggplot2::labs(x = "End of the fitted window (s)", y = "Time constant (s)") +
-      panel("The end of phase II", "Level up to the green line: the window holds phase II only")
+      panel("The end of phase II", "Green, the level line and the rising line fitted to it; dashed, the end used")
   }
 
   transitions <- as.data.frame(object$transitions)
   alone <- if (nrow(transitions) > 1) {
     ggplot2::ggplot(transitions, ggplot2::aes(tau, factor(transition))) +
       ggplot2::annotate(
-        "rect", xmin = tau$conf.low, xmax = tau$conf.high, ymin = -Inf, ymax = Inf, fill = colours[["faint"]],
+        "rect", xmin = tau$conf_low, xmax = tau$conf_high, ymin = -Inf, ymax = Inf, fill = colours[["faint"]],
         alpha = 0.35
       ) +
       ggplot2::geom_vline(xintercept = tau$estimate, colour = colours[["muted"]], linewidth = 0.4, linetype = "22") +
@@ -236,5 +239,5 @@ autoplot.kinetics_diagnostics <- function(object, ...) {
   }
 
   panels <- Filter(Negate(is.null), list(fit, over_time, normal, models, windows, alone))
-  patchwork::wrap_plots(panels, ncol = 2)
+  wrap_on_paper(panels, ncol = 2)
 }

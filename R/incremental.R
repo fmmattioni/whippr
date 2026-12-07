@@ -9,7 +9,8 @@
 #' incremental test only. Default to `TRUE`.
 #' @param baseline_length The baseline length (in seconds) performed.
 #' @param test_end The time in the file, in seconds, at which the test ended. Breaths after it are the recovery:
-#' they are kept, and left out of the analysis. Default to `NULL`: the test ends with the file.
+#' they are kept, and left out of the analysis. Default to `NULL`: the end of the test is looked for in the file (see
+#' `The end of the test`), and when no recovery is found the test ends with the file.
 #' @param work_rate_magic A boolean indicating whether to perform the work rate calculations. When set to `TRUE`,
 #' it will calculate the work rate throughout a ramp or step test. In the case of a step test, it will also
 #' perform a linear transformation of the work rate.
@@ -26,8 +27,31 @@
 #' `25 W` at each step, then pass the number `25` to this argument.
 #' @param step_length A numeric atomic vector indicating the length (in seconds) of each step in the step incremental
 #' test.
+#' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
-#' @return a [tibble][tibble::tibble-package]
+#' @details # The end of the test
+#'
+#' A file often holds the recovery after the test. Its breaths must not count as the test: they would lengthen the
+#' test, raise the peak work rate and may hold the highest heart rate. When `test_end` is not given, the end of the
+#' test is looked for in the file, in this order, and a message says what was found:
+#'
+#' 1. **A marker.** An event of the file (see `events` in [read_data()]) or a text column, such as a phase column,
+#'    that says recovery, cool-down, or the end or stop of the test or of the exercise, after the start of the test.
+#'    The test ends at the event, or at the last breath before the column says so.
+#' 2. **The work rate of the file.** A column in watts, or named `work_rate`, that changes during the test. The test
+#'    ends at the last breath before the work rate, after its highest value, falls below the middle of its range.
+#' 3. **VO2.** The 30-s rolling average of VO2 falls more than 20% below its highest value and stays there to the
+#'    end of the file. The test then ends at the middle of the last 30 s whose average is still within 5% of the
+#'    highest.
+#'
+#' The labels looked for in 1, the middle of the range in 2 and the whole of 3 are rules of whippr, not of a paper.
+#' Rule 3 is the weakest: VO2 stays high for some seconds after the end of exercise, so the end it finds is an
+#' estimate. In 90 tests simulated with [simulate_vo2()] (three protocols, 30 seeds each), with phase I in the
+#' recovery, it was within 5 s of the true end; in a ramp of 25 W/min, 5 s are 2 W of peak work rate. It needs
+#' about 40 s of recovery in the file. Give `test_end` when you know it. When none of the three is found, the test
+#' ends with the file.
+#'
+#' @return a [tibble][tibble::tibble-package]. Plot the work rate that was derived with [autoplot()].
 #' @export
 #'
 #' @examples
@@ -48,6 +72,9 @@
 #'    baseline_intensity = 20,
 #'    ramp_increase = 25
 #'  )
+#'
+#' ## the work rate that was derived from the protocol
+#' autoplot(ramp_normalized)
 #'
 #' ## get file path from example data
 #' path_example_step <- system.file("step_cortex.xlsx", package = "whippr")
@@ -79,7 +106,8 @@ incremental_normalize <- function(
   ramp_increase = NULL,
   step_start = NULL,
   step_increase = NULL,
-  step_length = NULL
+  step_length = NULL,
+  verbose = TRUE
 ) {
   if (missing(.data)) {
     stop("No data, no fun. Please, pass the data retrieved from 'read_data()' to the function.", call. = FALSE)
@@ -112,8 +140,17 @@ incremental_normalize <- function(
   metadata <- attributes(.data)
   out <- as.data.frame(.data, check.names = FALSE)
 
+  if (is.null(test_end)) {
+    found <- find_test_end(out, time_column, metadata, if (has_baseline) baseline_length else -Inf)
+    if (!is.null(found) && verbose) {
+      message(
+        "The test ends at ", round(found$time), " s of the file: ", found$how, ". The breaths after it are the ",
+        "recovery. Give `test_end` to set it yourself."
+      )
+    }
+    test_end <- if (is.null(found)) max(out[[time_column]], na.rm = TRUE) else found$time
+  }
   ## time zero is the start of the ramp or of the first step: the baseline has negative times
-  if (is.null(test_end)) test_end <- max(out[[time_column]], na.rm = TRUE)
   if (has_baseline) {
     out[[time_column]] <- out[[time_column]] - baseline_length
     test_end <- test_end - baseline_length
@@ -167,14 +204,91 @@ incremental_normalize <- function(
   new_whippr_tibble(tibble::as_tibble(out, .name_repair = "minimal"), metadata)
 }
 
+## what an event or a phase column says when the test is over
+## shortcut: our own list of labels, in English, German and the Romance languages; no file with such a marker was at
+## hand to check it against
+recovery_labels <- paste0(
+  "recovery|erholung|r.cup|cool[ -]?down|(end|stop) (of )?(the )?(test|exercise)|(test|exercise) (end|stop)"
+)
+
+#' Find the end of an incremental test in a file that holds the recovery
+#'
+#' See `The end of the test` in `?incremental_normalize`.
+#'
+#' @param data The data of the file, as a data frame.
+#' @param time_column The name of its time column.
+#' @param metadata The attributes of the data from `read_data()`: its `events` and `units` are used.
+#' @param start The time in the file at which the test starts; nothing before it is looked at.
+#'
+#' @return a list with the `time` in the file at which the test ends and `how` it was found, or `NULL` when no
+#'   recovery is found
+#' @keywords internal
+find_test_end <- function(data, time_column, metadata, start) {
+  time <- data[[time_column]]
+  in_test <- !is.na(time) & time > start
+  says_recovery <- function(labels) grepl(recovery_labels, labels, ignore.case = TRUE)
+
+  ## 1. a marker: an event of the file, or a text column (a phase) that says so
+  events <- metadata$events
+  marked <- which(says_recovery(events$label) & events$time > start)[1]
+  if (!is.na(marked)) {
+    return(list(time = events$time[marked], how = paste0("the event \"", events$label[marked], "\" marks it")))
+  }
+  for (column in names(data)[vapply(data, is.character, logical(1))]) {
+    row <- which(in_test & says_recovery(data[[column]]))[1]
+    if (!is.na(row) && row > 1) {
+      return(list(
+        time = time[row - 1], how = paste0("the column `", column, "` says \"", data[[column]][row], "\" after it")
+      ))
+    }
+  }
+
+  ## 2. the work rate of the file: a column in watts, or named `work_rate`, that changes during the test
+  units <- metadata$units
+  in_watts <- union(names(units)[grepl("^(w|watts?)$", units, ignore.case = TRUE)], "work_rate")
+  for (column in intersect(names(data), in_watts)) {
+    load <- data[[column]][in_test]
+    if (!is.numeric(load) || all(is.na(load)) || diff(range(load, na.rm = TRUE)) == 0) next
+    ## shortcut: a fall below the middle of its range, after its highest value, is the end of the test; a rule of
+    ## whippr
+    low <- which(load < mean(range(load, na.rm = TRUE)) & seq_along(load) > which.max(load))[1]
+    if (is.na(low)) return(NULL)
+    return(list(
+      time = time[in_test][low - 1], how = paste0("the work rate of the file (`", column, "`) falls after it")
+    ))
+  }
+
+  ## 3. VO2: its 30-s average falls from its highest value and does not come back
+  vo2_column <- grep("^v['.]?o2($|[ (])", names(data), ignore.case = TRUE, value = TRUE)[1]
+  if (is.na(vo2_column) || !is.numeric(data[[vo2_column]])) return(NULL)
+  breaths <- stats::na.omit(data.frame(time = time, vo2 = data[[vo2_column]])[in_test, ])
+  if (nrow(breaths) < 2 || diff(range(breaths$time)) < 60) return(NULL)
+  rolling <- average_rows(breaths, "rolling", 30, "seconds")
+  highest <- max(rolling$vo2, na.rm = TRUE)
+  ## shortcut: a recovery is a 30-s average that ends more than 20% below the highest and has stayed there; the test
+  ## ends at the middle of the last 30 s still within 5% of the highest, where a rolling average is placed: VO2 falls
+  ## at once at the end of exercise (phase I), so this window holds about as much recovery as test. Rules of whippr,
+  ## checked on tests simulated with phase I
+  if (max(which(rolling$vo2 >= 0.8 * highest)) == nrow(rolling)) return(NULL)
+  last <- max(which(rolling$vo2 >= 0.95 * highest))
+  list(
+    time = rolling$time[last],
+    how = paste0(
+      "the 30-s average of VO2 (`", vo2_column, "`) falls more than 20% below its highest value after it and stays ",
+      "there, a rule of whippr (see `?incremental_normalize`)"
+    )
+  )
+}
+
 #' Plot incremental test work rate
 #'
-#' Visualize what was done during the process of deriving the work rate from the incremental test protocol
+#' Visualize what was done during the process of deriving the work rate from the incremental test protocol. It is
+#' what [autoplot()] draws for the data of `incremental_normalize()`.
 #'
 #' @param .data data retrieved from `incremental_normalize()`.
 #'
 #' @return a ggplot object
-#' @export
+#' @keywords internal
 plot_incremental <- function(.data) {
   if (is.null(attr(.data, "normalized"))) {
     stop(
@@ -205,11 +319,12 @@ plot_incremental <- function(.data) {
       ggplot2::ggplot(data, ggplot2::aes(time, work_rate)) +
         ggplot2::geom_line(colour = colours[["curve"]], linewidth = 0.9) +
         baseline_name +
+        ## left of the rising line, where the plot is empty
         name(
-          max(data$time), max(data$work_rate) - 0.05 * height, sprintf(
+          max(data$time) - 0.25 * width, max(data$work_rate) - 0.1 * height, sprintf(
             "ramp of %g W/min", attr(.data, "ramp_increase")
           ),
-          hjust = 1.1
+          hjust = 1
         ) +
         ggplot2::labs(
           title = "Ramp test", subtitle = "The work rate from the protocol",

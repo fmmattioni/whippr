@@ -39,8 +39,9 @@ the shape of the data: a window that reaches into the slow component, or a phase
 \item \strong{Normality of the residuals}: the confidence intervals take the fluctuations to be Gaussian, which Lamarra
 et al. (1987) found breath-to-breath fluctuations to be.
 \item \strong{One exponential against two}: both fitted to the whole transition. See \code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}.
-\item \strong{The end of phase II} (when it was looked for): the time constant against the end of the fitted window.
-It should be level up to the end that was chosen.
+\item \strong{The end of phase II} (when it was looked for): the time constant against the end of the fitted window,
+with the level line and the rising line that were fitted to it. It should be level up to the end that was
+chosen.
 \item \strong{Each transition alone} (with more than one): the time constant and its interval of each transition, over
 the interval of the whole analysis. See \code{\link[=kinetics_transitions]{kinetics_transitions()}}.
 }

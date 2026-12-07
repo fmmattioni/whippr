@@ -260,3 +260,70 @@ test_that("room conditions given for every row are added to the metadata", {
   metadata <- attr(read_data(write_file(c(blood_pressure, rows))), "metadata")
   expect_equal(metadata$field, "temperature")
 })
+
+test_that("a csv written by write.csv() with only the time and one signal is read", {
+  path <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(t = seq(0, 60, 3), VO2 = 1000 + seq(0, 60, 3)), path, row.names = FALSE)
+  df <- read_data(path)
+  expect_named(df, c("t", "VO2"))
+  expect_equal(nrow(df), 21)
+  expect_equal(df$VO2[2], 1003)
+})
+
+test_that("an ID beside the table is a value, not a unit", {
+  rows <- paste(seq(5, 30, 5), 1000, 800, 120, sep = ";")
+  metadata <- attr(read_data(write_file(c("ID;S01", "Age;30", "", "t;VO2;VCO2;HR", rows))), "metadata")
+  expect_equal(metadata$value[metadata$field == "id"], "S01")
+})
+
+test_that("the time column is found from its values when its name says nothing", {
+  set.seed(1)
+  path <- tempfile(fileext = ".csv")
+  breaths <- data.frame(
+    T = round(21 + stats::rnorm(40, 0, 0.2), 1), Elapsed = round(cumsum(stats::runif(40, 2, 4)), 1),
+    VO2 = round(1000 + stats::rnorm(40, 0, 50)), VCO2 = round(900 + stats::rnorm(40, 0, 50))
+  )
+  utils::write.csv(breaths, path, row.names = FALSE)
+  df <- read_data(path)
+  # `T`, a temperature, does not rise through the test: `Elapsed` does
+  expect_equal(attr(df, "time_column"), "Elapsed")
+  expect_equal(names(df)[1], "Elapsed")
+  expect_match(attr(df, "read_report")$notes, "`Elapsed` was taken as the time", all = FALSE)
+  # and `T` keeps its values: it is not turned into seconds
+  expect_equal(df$T, breaths$T)
+  expect_false(identical(attr(df, "units")[["T"]], "s"))
+
+  # a column named as a time and rising is taken without a note
+  names(breaths)[2] <- "Time"
+  utils::write.csv(breaths, path, row.names = FALSE)
+  df <- read_data(path)
+  expect_equal(attr(df, "time_column"), "Time")
+  expect_false(any(grepl("was taken as the time", attr(df, "read_report")$notes)))
+})
+
+test_that("the metadata of the file are printed above the data", {
+  df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  expect_output(print(df, n = 1), "# Metadata: temperature 21 .*C, pressure 666 mmHg")
+})
+
+test_that("a summary without the time column prints as a plain table", {
+  df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  counted <- df[, c("VO2", "VCO2")]
+  expect_false(any(grepl("Time column", capture.output(print(counted)))))
+})
+
+test_that("a clock in whole seconds that repeats seconds with fast breathing stays the time column", {
+  set.seed(2)
+  path <- tempfile(fileext = ".csv")
+  seconds <- floor(cumsum(stats::runif(400, 0.6, 1.1)))
+  clock <- sprintf("%02d:%02d", seconds %/% 60, seconds %% 60)
+  breaths <- data.frame(
+    t = clock, VO2 = round(stats::rnorm(400, 3000, 100)), VCO2 = round(stats::rnorm(400, 3200, 100)),
+    EEtot = round(cumsum(stats::runif(400, 0.03, 0.06)), 3)
+  )
+  expect_gt(mean(diff(seconds) == 0), 0.1)
+  utils::write.csv(breaths, path, row.names = FALSE)
+  df <- read_data(path)
+  expect_equal(attr(df, "time_column"), "t")
+  expect_equal(df$EEtot, breaths$EEtot)
+})

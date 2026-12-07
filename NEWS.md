@@ -1,14 +1,25 @@
 # whippr (development version)
 
+* `autoplot()` draws the data: the outliers after `detect_outliers()`, the test after `incremental_normalize()`. `plot_outliers()` and `plot_incremental()` are gone.
+* New `options(whippr.style = "night")` draws every plot on a dark background. New `whippr_colours()` gives the colors of a style.
+* Plots write VO2, VCO2, VE, PETO2 and PETCO2 with their symbols. New `gas_label()` and `gas_code()` do the same in your own plots.
+* Result columns are in snake_case: `conf_low`, `conf_high`, `std_error`, `p_value`, `fitted`, `residual`, `pred_low`, `pred_high`, and in `vo2_max()` and `vo2_verification()` `vo2max_absolute`, `vo2max_relative`, `work_rate_peak`, `heart_rate_max`, `rer_max`, `vo2max_incremental` and `vo2_verification`.
+* `vo2_kinetics()` and `detect_outliers()` take the transitions from several files.
+* The plot of the fitted windows draws the two lines that give the end of phase II.
+* `incremental_normalize()` finds the end of the test when the file holds the recovery.
+* `perform_max()` and `vo2_max()` report the secondary criteria of VO2max when given `age`, `lactate` or `rpe`.
+* `autoplot()` draws the results of `cycling_efficiency()`, `running_economy()` and `vo2max_percentile()`.
 * `simulate_vo2()` ends exercise above the critical power at exhaustion (`w_prime`).
 * `simulate_vo2()` has phase I (`phase1_fraction`, `phase1_tau`) and the slow drift of long exercise (`drift`, `drift_start`), which can end a bout below the critical power.
 * New `simulate_vo2()` simulates the breath-by-breath VO2 of any sequence of loads, for teaching.
+* `print()` shows the metadata of the file above the data.
+* `read_data()` also finds the time column from its values.
 * Every plot has a new look, on white: the data and their fit in blue, the answer in green with its value written beside it. `options(whippr.style = "classic")` brings back the cream background. `theme_whippr()` has a `style` argument and a smaller default size.
-* `plot_incremental()` no longer needs the ggforce package. whippr needs ggplot2 4.0.0 or later.
+* whippr needs ggplot2 4.0.0 or later, and no longer the ggforce package.
 * New `incremental_indices()` gives the indices of an incremental test: OUES, VE/VCO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve.
 * New `cycling_efficiency()` and `running_economy()` for step tests.
 * New `vo2max_percentile()` places a VO2max among the FRIEND reference values (`friend_reference`). New `fatmax_reference` data.
-* New `plot_nine_panel()` draws the nine-panel plot of an incremental test.
+* New `plot_wasserman()` draws the nine-panel plot of an incremental test.
 * New `substrate_oxidation()` calculates fat and carbohydrate oxidation and energy expenditure from VO2 and VCO2.
 * New `fatmax()` finds the maximal fat oxidation, Fatmax, the Fatmax zone, Fatmin and the crossover point of a step test, and `autoplot()` draws them.
 * New `incremental_mrt()` estimates the mean response time of a ramp test, from a moderate bout before the ramp, a flat baseline followed by a straight rise, the back-extrapolation, or an exponential.
@@ -16,7 +27,7 @@
 * `perform_max()` and `vo2_max()` take the highest 30 consecutive seconds by default (`average_method = "rolling"`), and can average in breaths (`average_unit`).
 * `perform_max()` and `vo2_max()` test whether VO2 reached a plateau (`plateau`, `final_increase`, `expected_increase`), for ramp and step tests.
 * `perform_max()` and `vo2_max()` analyse the test itself: the baseline and the recovery are left out. New `test_end` in `incremental_normalize()` marks the recovery.
-* `perform_max()` and `vo2_max()` return the duration of the test and how the values were averaged, with the units of the file in the `units` attribute. `POpeak` is no longer cut to a whole watt.
+* `perform_max()` and `vo2_max()` return the duration of the test and how the values were averaged, with the units of the file in the `units` attribute. The peak work rate is no longer cut to a whole watt.
 * The VO2max plot shows the plateau test and the unit of the file. It no longer needs the ggforce and ggtext packages.
 * New `vo2_verification()` compares a verification bout with the incremental test.
 * The `mrt` argument of `vo2_max()` and the `...` of `incremental_normalize()` are gone.
@@ -58,7 +69,6 @@
 * `read_data()` reads values such as `>.39` as numbers, and `-` or `n/a` as missing (#17).
 * `read_data()` has a `sheet` argument for Excel files with more than one sheet.
 * The print header no longer shows the metabolic cart.
-* `perform_average(type = "bin")` places each bin at the mean time of its data.
 * `perform_average(bin_method = "round")` makes bins of equal length.
 * `perform_average(type = "rolling")` warns when the data are not second-by-second.
 * `perform_max()` and `vo2_max()` work without outlier detection.

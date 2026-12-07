@@ -25,20 +25,25 @@ from one day to the next, and by about 5 seconds with three or more (Spencer et 
 smallest difference that matters.
 \item \strong{Bins}: bins shorter than the time between breaths repeat information, which makes the interval too narrow
 (Francescato et al., 2015; Benson et al., 2017).
-\item \strong{Residuals}: a runs test. When the residuals stay on one side of the curve for stretches of time there are
-fewer runs than chance gives, and the model does not describe the data (Motulsky and Ransnas, 1987). It is
-run on the breaths, see \code{Details} of \code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
+\item \strong{Residuals}: a runs test. A run is a stretch of residuals on the same side of the curve. When the curve
+misses the shape of the data, the residuals stay on one side for long stretches, so there are fewer runs than
+random noise gives (Motulsky and Ransnas, 1987). It is run on the breaths, see \code{Details} of
+\code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
 \item \strong{Fit window} (moderate domain and recovery): the data that were fitted should reach the steady state, four
 time constants after the time delay (Bell et al., 2001).
 \item \strong{Slow component}: in the moderate domain, whether a second exponential describes the transition better
 than one (the F test of Bell et al., 2001, see \code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}). In the heavy and severe domains,
 whether a slow component was found at all.
-\item \strong{Starts}: the fit is started from several values. When they do not all end at the same solution, the one
-reported is the best that was found (Bell et al., 2001).
-\item \strong{Single transitions}: the flags of \code{\link[=kinetics_transitions]{kinetics_transitions()}}.
-\item \strong{Prior exercise} (heavy and severe domains): heavy exercise changes the response to the next bout for at
-least 45 minutes (Burnley et al., 2006), so bouts that follow each other sooner are not repeats. The time is
+\item \strong{Starts}: the fit is started from several first guesses of the parameters. When they do not all reach the
+same curve, the one reported is the best that was found (Bell et al., 2001).
+\item \strong{Single transitions}: whether one transition differs from the others, from the flags of
+\code{\link[=kinetics_transitions]{kinetics_transitions()}}.
+\item \strong{Prior exercise} (heavy and severe domains): heavy exercise changed the response to the next bout after 10
+to 45 minutes of rest, and no longer after 60 (Burnley et al., 2006), so bouts less than 60 minutes apart are
+not repeats. The time is
 counted from the end of \code{protocol_transition_length}: when the bout went on after it, the rest was shorter.
+With several files, only the bouts of the same file are compared: the time between two files is not known,
+and a note says so when every bout is in its own file.
 }
 }
 \examples{

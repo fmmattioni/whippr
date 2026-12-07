@@ -15,6 +15,9 @@ perform_max(
   average_unit = c("seconds", "breaths"),
   plateau_interval = 50,
   plateau_cutoff = NULL,
+  age = NULL,
+  lactate = NULL,
+  rpe = NULL,
   plot = TRUE,
   verbose = TRUE
 )
@@ -48,17 +51,23 @@ for. Default to \code{50}. See \code{Plateau}.}
 \item{plateau_cutoff}{The increase in VO2 below which there is a plateau, in the unit of VO2 per watt for a ramp
 test and per step for a step test. Default to \code{NULL}: half of the increase of the test itself before its end.}
 
+\item{age}{The age, in years, for the secondary criteria. Default to \code{NULL}: they are not reported. See
+\verb{Secondary criteria}.}
+
+\item{lactate, rpe}{The peak blood lactate after the test, in mmol/L, and the rating of perceived exertion at its
+end, on the Borg scale from 6 to 20, for the secondary criteria. Default to \code{NULL}.}
+
 \item{plot}{A boolean indicating whether to produce a plot with the summary results. Default to \code{TRUE}.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} containing one row and the following columns:
-\item{VO2max_absolute}{The highest VO2. It is a VO2max when \code{plateau} is \code{TRUE}, and a VO2peak otherwise.}
-\item{VO2max_relative}{The same for the VO2 relative to body mass.}
-\item{POpeak}{The peak work rate.}
-\item{HRmax}{The highest heart rate.}
-\item{RERmax}{The highest RER.}
+\item{vo2max_absolute}{The highest VO2. It is a VO2max when \code{plateau} is \code{TRUE}, and a VO2peak otherwise.}
+\item{vo2max_relative}{The same for the VO2 relative to body mass.}
+\item{work_rate_peak}{The peak work rate (maximal aerobic power), in watts. See \verb{Peak work rate}.}
+\item{heart_rate_max}{The highest heart rate.}
+\item{rer_max}{The highest RER.}
 \item{plateau}{Whether VO2 reached a plateau; missing when it could not be assessed.}
 \item{final_increase}{The increase in VO2 at the end of the test: per watt over the final \code{plateau_interval} of a
 ramp test, from the next-to-last to the last completed step of a step test.}
@@ -66,7 +75,9 @@ ramp test, from the next-to-last to the last completed step of a step test.}
 \item{test_duration}{The duration of the test, in seconds, without the baseline.}
 \item{averaging}{How VO2 and RER were averaged.}
 \item{plot}{The plot, if \code{plot = TRUE}.}
-The units of the columns of the file are in the \code{units} attribute.
+The units of the columns of the file are in the \code{units} attribute. With \code{age}, \code{lactate} or \code{rpe}, the attribute
+\code{secondary_criteria} is a tibble with one row per criterion and cut-off: \code{criterion}, \code{value}, \code{cutoff}, \code{met},
+\code{rule} (the cut-off in words) and \code{source} (\code{"classical"} or \code{"Wagner et al. (2020)"}).
 }
 \description{
 It calculates the highest VO2, heart rate and respiratory exchange ratio (RER) of an incremental test and its
@@ -82,10 +93,24 @@ Robergs et al. (2010), and 15 to 20 seconds or breaths by Martin-Rincon et al. (
 mean of 30 consecutive seconds, a common choice (Knaier et al., 2019; Wagner et al., 2020), which does not depend
 on where the bins start. The \code{averaging} column of the result says what was done: report it with the value.
 
-The highest RER is taken from the same averages. The highest heart rate is the highest value recorded, and the
-peak work rate is the work rate at the end of the test. In a step test a step that was not completed counts for
-the part of it that was: the peak work rate is the work rate of the last completed step, plus the increment
-times the fraction of the last step that was sustained (Kuipers et al., 1985).
+The highest RER is taken from the same averages. The highest heart rate is the highest value recorded.
+}
+
+\section{Peak work rate}{
+\code{work_rate_peak} is the peak work rate of the test, also called the maximal aerobic power (Wmax). It is the work
+rate of the protocol given to \code{incremental_normalize()} at the last breath of the test, not a measured power.
+
+\strong{Ramp test.} The work rate of the ramp when the test ended: \code{baseline_intensity + ramp_increase * minutes},
+with the minutes counted from the start of the ramp.
+
+\strong{Step test.} A step that was not completed counts for the part of it that was (Kuipers et al., 1985, p. 198):
+\deqn{W_{max} = W_{com} + \frac{t}{T} \cdot \Delta W}{Wmax = Wcom + t / T * dW}
+where \code{Wcom} is the work rate of the last completed step, \code{t} the seconds for which the last, not completed step
+was sustained, \code{T} the length of a step in seconds (150 in their test) and \code{dW} the increase of the work rate at
+each step. A test that ends with a completed step gives the work rate of that step.
+
+The peak work rate depends on the protocol: it rose with the slope of the ramp, from 5 to 30 W/min, while VO2max
+did not change (Iannetta et al., 2019). Compare it between tests of the same protocol only.
 }
 
 \section{Plateau}{
@@ -103,14 +128,52 @@ al. (2020) propose for VO2 in mL/min. The definition was derived for ramps of 20
 
 \strong{Step test.} The mean VO2 of the last minute of each completed step is taken, and there is a plateau when the
 rise from the next-to-last to the last completed step is less than half of the mean rise between the steps before.
-Following Niemeyer et al. (2020), this is done for steps of at least 25 W and one minute only. It is the classic
+This is done for steps of at least 25 W and one minute only: Niemeyer et al. (2020) asked for 25 W and 50 s, and
+the last minute of each step must be complete. It is the classic
 comparison of Taylor et al. (1955) with a cut-off relative to the test, and it has not been validated like the
 ramp definition.
 
-Without a plateau the value is a VO2peak: it may or may not be the highest that the person can reach (Day et al.,
-2003; Poole and Jones, 2017). A verification bout can be compared with \code{\link[=vo2_verification]{vo2_verification()}}. The highest RER and
-heart rate are reported, and not used to accept or reject a test: cut-offs for them are reached well below VO2max
-by many people (Poole et al., 2008; Midgley et al., 2009).
+Without a plateau the value is a VO2peak: it may or may not be the highest that the participant can reach (Day et
+al., 2003; Poole and Jones, 2017). A verification bout can be compared with \code{\link[=vo2_verification]{vo2_verification()}}.
+}
+
+\section{Secondary criteria}{
+When VO2 shows no plateau, a test is often accepted as maximal from secondary criteria. The cut-offs used most
+in 207 studies were a highest RER of 1.10 or more, a highest heart rate within 10 beats/min of the age-predicted
+maximum, a peak blood lactate of 8 mmol/L or more and a rating of perceived exertion of 18 or more (Midgley et
+al., 2007, Table I). These are the \code{"classical"} cut-offs here, with 220 - age as the age-predicted maximal heart
+rate, as in Poole et al. (2008).
+
+whippr does not use them to decide whether the value is a VO2max: \code{plateau} and the label of the value do not
+depend on them. With \code{age}, they are reported in the attribute \code{secondary_criteria} of the result, one row per
+criterion and cut-off, with the value, the cut-off and whether it was met.
+
+\strong{Why they do not confirm VO2max.} They are reached well before VO2max. In eight men on a 20 W/min ramp, VO2 at
+an RER of 1.10 was 27\% below VO2max, and at 1.15 it was 16\% below; the heart rate criterion rejected three and the
+lactate criterion six of the eight tests, although five had shown a plateau (Poole et al., 2008). In 20 athletes
+an RER of 1.10 was reached at a median of 95\% of VO2max, and 90\% of the age-predicted maximal heart rate at 87\%
+(Midgley et al., 2009). In 526 adults aged 20 to 91 the highest RER and heart rate hardly differed between tests
+with and without a plateau, and a lactate of 8 mmol/L was reached in 85\% of the tests at age 20 to 39 and in 9\%
+from age 70 (Wagner et al., 2020). The maximal heart rate predicted from age has a standard deviation of about 11
+beats/min, so a test can fail the heart rate criterion at a true maximum (Poole et al., 2008).
+
+\strong{What they are good for.} A criterion that is not met warns that the test may have stopped early. Low cut-offs
+do not: Knaier et al. (2019) and Wagner et al. (2020) therefore derived higher ones from data, as the values that
+nearly all maximal tests reach. In 70 trained men every test reached an RER of 1.10 and a rating of 19, and all
+but one reached 95\% of 210 - age (Knaier et al., 2019). Wagner et al. (2020, Table 2) give the values that 90\% of
+the tests with a plateau reached (lower tolerance limit, 95\% confidence), by age:\tabular{llll}{
+   Age \tab RER \tab Heart rate, \% of 210 - age \tab Heart rate, \% of 208 - 0.7 x age \cr
+   20 to 39 \tab 1.13 \tab 96 \tab 93 \cr
+   40 to 59 \tab 1.10 \tab 99 \tab 92 \cr
+   60 to 69 \tab 1.06 \tab 99 \tab 89 \cr
+}
+
+
+These are reported too, for ages 20 to 69. They come from ramp tests of 6 to 18 minutes on a cycle ergometer, with
+30-s averages: on a treadmill heart rate and RER differ, and no robust cut-off was found from age 70 (Wagner et
+al., 2020). Blood lactate ranged from 1.7 to 16.2 mmol/L at the end of their tests and varied between days in
+Knaier et al. (2019): neither paper gives a cut-off for it. Meeting these cut-offs lowers the risk of accepting a
+test that stopped early; it still does not show that VO2 was maximal (Knaier et al., 2019; Wagner et al., 2020).
 }
 
 \examples{
@@ -149,6 +212,17 @@ perform_max(
   plot = FALSE,
   verbose = FALSE
 )
+
+## with the age, the secondary criteria are reported (and not used)
+results <- perform_max(
+  .data = data_ramp_outliers,
+  heart_rate_column = "HR",
+  rer_column = "R",
+  age = 30,
+  plot = FALSE,
+  verbose = FALSE
+)
+attr(results, "secondary_criteria")
 }
 \references{
 Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024).
@@ -158,6 +232,10 @@ European Journal of Applied Physiology, 124(6), 1669-1681. \doi{10.1007/s00421-0
 Day, J. R., Rossiter, H. B., Coats, E. M., Skasick, A., & Whipp, B. J. (2003). The maximally attainable VO2 during
 exercise in humans: the peak vs. maximum issue. Journal of Applied Physiology, 95(5), 1901-1907.
 \doi{10.1152/japplphysiol.00024.2003}
+
+Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019). Establishing the VO2 versus
+constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal
+of Applied Physiology, 127(6), 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
 
 Knaier, R., Niemeyer, M., Wagner, J., Infanger, D., Hinrichs, T., Klenk, C., Frutig, S., Cajochen, C., &
 Schmidt-Trucksass, A. (2019). Which cutoffs for secondary VO2max criteria are robust to diurnal variations?
@@ -171,6 +249,10 @@ Martin-Rincon, M., Gonzalez-Henriquez, J. J., Losa-Reyna, J., Perez-Suarez, I., 
 Calle-Herrero, J., Perez-Valera, M., Perez-Lopez, A., Curtelin, D., Cherouveim, E. D., Morales-Alamo, D., & Calbet,
 J. A. L. (2019). Impact of data averaging strategies on VO2max assessment: mathematical modelling and reliability.
 Scandinavian Journal of Medicine & Science in Sports, 29(10), 1473-1488. \doi{10.1111/sms.13495}
+
+Midgley, A. W., McNaughton, L. R., Polman, R., & Marchant, D. (2007). Criteria for determination of maximal oxygen
+uptake: a brief critique and recommendations for future research. Sports Medicine, 37(12), 1019-1028.
+\doi{10.2165/00007256-200737120-00002}
 
 Midgley, A. W., Carroll, S., Marchant, D., McNaughton, L. R., & Siegler, J. (2009). Evaluation of true maximal
 oxygen uptake based on a novel set of standardized criteria. Applied Physiology, Nutrition, and Metabolism, 34(2),

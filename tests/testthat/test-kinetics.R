@@ -88,7 +88,7 @@ test_that("the breaths of all transitions can be fitted, with a wider interval",
   expect_gt(nrow(breaths$data_fitted[[1]]), nrow(bins$data_fitted[[1]]))
   # the same answer, with less certainty claimed
   expect_equal(estimates(breaths)[["tau"]], estimates(bins)[["tau"]], tolerance = 0.15)
-  width <- function(result) diff(unlist(result$model_summary[[1]][4, c("conf.low", "conf.high")]))
+  width <- function(result) diff(unlist(result$model_summary[[1]][4, c("conf_low", "conf_high")]))
   expect_gt(width(breaths), width(bins))
 })
 
@@ -110,12 +110,13 @@ test_that("values are derived from a moderate transition", {
   expect_named(values, c("mean_response_time", "time_to_steady_state", "o2_deficit", "gain"))
   expect_equal(values[["mean_response_time"]], 33.3406, tolerance = 1e-4)
   expect_equal(values[["time_to_steady_state"]], 93.5224, tolerance = 1e-4)
-  # VO2 is in mL/min, so the deficit is in mL
-  expect_equal(values[["o2_deficit"]], fit[["Amp"]] * (fit[["TD"]] + fit[["tau"]]) / 60)
+  # Whipp et al. (1982): one exponential without delay from the onset; VO2 is in mL/min, so the deficit is in mL
+  processed <- result$data_processed[[1]]
+  no_delay <- estimates(perform_kinetics(processed, intensity_domain = "moderate", fit_time_delay = FALSE))
+  expect_equal(values[["o2_deficit"]], no_delay[["Amp"]] * no_delay[["tau"]] / 60)
   expect_equal(values[["gain"]], fit[["Amp"]] / 130)
 
   # no slow component in moderate exercise: the search fits the whole transition
-  processed <- result$data_processed[[1]]
   expect_message(
     searched <- perform_kinetics(processed, intensity_domain = "moderate", fit_transition_length = "auto"),
     "No slow component was found"
@@ -136,7 +137,7 @@ test_that("the parts of the fitting engine do what they say", {
   # the interval is the estimate plus or minus the t value times the standard error
   noisy <- fit_exponential(time, mono + rep(c(-20, 20), length.out = length(time)), baseline = 1000)
   fit <- fit_summary(noisy, level = 0.95)
-  expect_equal(fit$conf.high - fit$estimate, stats::qt(0.975, length(time) - 3) * fit$std.error)
+  expect_equal(fit$conf_high - fit$estimate, stats::qt(0.975, length(time) - 3) * fit$std_error)
 
   # a time constant that stays flat means no slow component; one that bends upwards marks the end of phase II
   flat <- data.frame(end = seq(60, 300, 10), tau = 30 + rep(c(-0.5, 0.5), length.out = 25))
@@ -271,4 +272,101 @@ test_that("the number of transitions needed follows the noise and the amplitude"
 
   expect_error(transitions_needed(noise_sd = -1, amplitude = 1000), "positive")
   expect_error(transitions_needed(noise_sd = 100, amplitude = c(1, 2)), "positive")
+})
+
+test_that("the two lines that find the end of phase II are drawn in the window plot", {
+  flat <- data.frame(end = seq(60, 300, 10), tau = 30 + rep(c(-0.5, 0.5), length.out = 25))
+  bent <- flat
+  bent$tau <- bent$tau + pmax(bent$end - 150, 0) * 0.2
+  hinge <- phase2_hinge(bent)
+  expect_equal(hinge$end, phase2_end(bent))
+  expect_equal(hinge$level, 30, tolerance = 0.01)
+  expect_equal(hinge$slope, 0.2, tolerance = 0.05)
+  expect_equal(hinge$last, hinge$level + hinge$slope * (300 - hinge$end))
+  expect_null(phase2_hinge(flat[1:6, ]))
+
+  # the level line from the first window to the bend, the rising line from there to the last window
+  line <- hinge_line(bent, whippr_colours())$data
+  expect_equal(line$x, c(60, hinge$end, 300))
+  expect_equal(line$y, c(hinge$level, hinge$level, hinge$last))
+
+  result <- analyse_heavy()
+  time_constant <- result$plot_window[[1]][[1]]
+  fit_end <- attr(result, "kinetics")$fit_end
+  labels <- c(sprintf("%.0f s", fit_end), "end of phase II: the level line\nmeets the rising line")
+  expect_true(all(labels %in% plot_text(time_constant)))
+  is_hinge <- function(layer) identical(names(layer$data), c("x", "y")) && nrow(layer$data) == 3
+  expect_equal(Filter(is_hinge, time_constant$layers)[[1]]$data$x[2], fit_end)
+
+  # without a slow component the lines are drawn, and nothing is marked as the end of phase II
+  none <- plot_fit_window(cbind(flat, tau_interval = 1, chi_square = 1), max(flat$end))[[1]]
+  expect_false(any(grepl("end of phase II", plot_text(none))))
+  expect_match(none$labels$subtitle, "no rise of more than 15%")
+})
+
+test_that("the plot of the model names VO2 with its symbol, and keeps the slow component label off the data", {
+  whole <- analyse_heavy(fit_transition_length = 480)$plot_model[[1]][[1]]
+  expect_equal(whole$labels$title, gas_label("VO2 kinetics", bold = TRUE))
+  expect_equal(whole$labels$y, gas_label("VO2"))
+
+  # fitted to the end, the curve ends among the data: the label goes under the breaths above its text
+  label <- Filter(function(layer) any(grepl("^slow component", layer$aes_params$label)), whole$layers)[[1]]
+  breaths <- whole$data
+  expect_lt(label$data$y, min(breaths$y[breaths$x >= max(breaths$x) - 0.35 * diff(range(breaths$x))]))
+})
+
+test_that("transitions in several files give the analysis of one file", {
+  kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  analyse <- function(data, onsets) {
+    vo2_kinetics(
+      data, "moderate", protocol_onsets = onsets, protocol_baseline_length = 360, protocol_transition_length = 360,
+      cleaning_baseline_fit = c("linear", "exponential", "exponential"), verbose = FALSE
+    )
+  }
+  # the example file cut after 12 and 24 minutes, each part with its own clock
+  cut_file <- function(starts) {
+    lapply(seq_along(starts), function(i) {
+      part <- kin[kin$t > starts[i] & kin$t <= c(starts, Inf)[i + 1], ]
+      part$t <- part$t - starts[i]
+      part
+    })
+  }
+  one_file <- analyse(kin, c(360, 1080, 1800))
+  three_files <- analyse(cut_file(c(0, 720, 1440)), c(360, 360, 360))
+  two_files <- analyse(cut_file(c(0, 1440)), list(c(1080, 360), 360))
+
+  for (several in list(three_files, two_files)) {
+    expect_equal(several$model_summary[[1]], one_file$model_summary[[1]])
+    expect_equal(several$model_derived[[1]], one_file$model_derived[[1]])
+    expect_equal(several$data_processed[[1]], one_file$data_processed[[1]], ignore_attr = TRUE)
+    expect_equal(several$data_outliers[[1]]$transition, one_file$data_outliers[[1]]$transition)
+    expect_equal(several$data_outliers[[1]]$outlier, one_file$data_outliers[[1]]$outlier)
+    expect_equal(kinetics_checks(several), kinetics_checks(one_file))
+    expect_equal(
+      kinetics_transitions(several)[c("transition", "breaths", "tau", "tau_without", "flags")],
+      kinetics_transitions(one_file)[c("transition", "breaths", "tau", "tau_without", "flags")]
+    )
+    expect_s3_class(several$plot_outliers[[1]], "patchwork")
+    expect_s3_class(autoplot(kinetics_diagnostics(several)), "patchwork")
+  }
+  # each transition with its file and its onset in the time of that file
+  expect_named(kinetics_transitions(one_file)[1:2], c("transition", "onset"))
+  expect_equal(kinetics_transitions(three_files)$file, 1:3)
+  expect_equal(kinetics_transitions(three_files)$onset, c(360, 360, 360))
+  expect_equal(kinetics_transitions(two_files)$file, c(1, 1, 2))
+  expect_equal(kinetics_transitions(two_files)$onset, c(360, 1080, 360))
+
+  # the steps one by one take the files too
+  outliers <- detect_outliers(
+    cut_file(c(0, 720, 1440)), test_type = "kinetics", protocol_onsets = c(360, 360, 360),
+    protocol_baseline_length = 360, protocol_transition_length = 360, verbose = FALSE
+  )
+  expect_equal(unique(outliers$transition), paste("transition", 1:3))
+  expect_equal(attr(outliers, "time_column"), "t")
+
+  expect_error(analyse(cut_file(c(0, 720, 1440)), c(360, 1080)), "one onset per file")
+  expect_error(analyse(cut_file(c(0, 720, 1440)), list(360, 360, "360")), "one onset per file")
+  expect_error(analyse(cut_file(c(0, 720, 1440)), c(360, 3000, 360)), "onset at 3000 s of file 2")
+  expect_error(analyse(list(kin, mtcars), c(360, 360)), "read_data")
+  expect_error(analyse(list(), 360), "read_data")
 })

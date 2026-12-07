@@ -16,7 +16,11 @@ of the sheet to read. Default (\code{NULL}) uses the sheet that holds the
 largest data table.}
 
 \item{time_column}{The name (quoted) of the time column. Default (\code{NULL})
-finds it from the column names and the values.}
+finds it: a column named as a time column (in English, German, French,
+Italian, Portuguese, Spanish, Dutch or Scandinavian languages) or written
+as a clock (\code{mm:ss}, \code{hh:mm:ss}), whose values rise through the test.
+When no column is named or written as a time, the first column whose
+values rise through the test is taken, and the read report says so.}
 
 \item{work_rate_column}{The name (quoted) of the work rate column, if you
 would like it to be renamed to \code{work_rate}. Default (\code{NULL}) keeps the

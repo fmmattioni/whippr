@@ -11,14 +11,14 @@
 #'   `"exponential"` (for a baseline that is the recovery of the transition
 #'   before it).
 #'
-#' @return a data frame with the columns `.fitted`, `lwr_pred` and `upr_pred`
+#' @return a data frame with the columns `fitted`, `pred_low` and `pred_high`
 #' @keywords internal
 model_bands <- function(time, vo2, sd, baseline_fit) {
   is_baseline <- time <= 0
   baseline <- phase_bands(time[is_baseline], vo2[is_baseline], sd, baseline_fit)
 
   ## the transition starts from the level reached at the end of the baseline
-  start_level <- mean(utils::tail(baseline$.fitted, 10))
+  start_level <- mean(utils::tail(baseline$fitted, 10))
   transition <- phase_bands(time[!is_baseline], vo2[!is_baseline], sd, "exponential", start_level)
 
   bands <- rbind(baseline, transition)
@@ -31,7 +31,7 @@ phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 
     n <- length(vo2)
     ## the band for a new breath around a mean
     half_width <- stats::qt(stats::pnorm(sd), n - 1) * stats::sd(vo2) * sqrt(1 + 1 / n)
-    return(data.frame(.fitted = fitted, lwr_pred = fitted - half_width, upr_pred = fitted + half_width))
+    return(data.frame(fitted = fitted, pred_low = fitted - half_width, pred_high = fitted + half_width))
   }
 
   ## time from the start of the phase, so that the same start values suit baseline and transition
@@ -40,7 +40,11 @@ phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 
   start <- list(Amp = if (rises) max(vo2) - start_level else min(vo2) - start_level, TD = 10, tau = 30)
 
   model <- tryCatch(
-    minpack.lm::nlsLM(vo2 ~ start_level + Amp * (1 - exp(-(t - TD) / tau)), data = data, start = start),
+    ## flat until the time delay: before it the exponential would dip below the start level
+    minpack.lm::nlsLM(
+      vo2 ~ start_level + (t > TD) * Amp * (1 - exp(-(t - TD) / tau)), data = data, start = start,
+      control = minpack.lm::nls.lm.control(maxiter = 200)
+    ),
     error = function(e) {
       stop(
         "The exponential model could not be fitted to one of the phases (", conditionMessage(e), "). ",
@@ -56,7 +60,7 @@ phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 
   half_width <- stats::qt(stats::pnorm(sd), stats::df.residual(model)) * sqrt(fit_variance + stats::sigma(model)^2)
   fitted <- as.vector(stats::fitted(model))
 
-  data.frame(.fitted = fitted, lwr_pred = fitted - half_width, upr_pred = fitted + half_width)
+  data.frame(fitted = fitted, pred_low = fitted - half_width, pred_high = fitted + half_width)
 }
 
 #' Bands around a response, from the breaths around each breath
@@ -72,7 +76,7 @@ phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 
 #' @param window How many breaths make the neighbourhood of a breath (the
 #'   breath itself counted).
 #'
-#' @return a data frame with the columns `.fitted`, `lwr_pred` and `upr_pred`
+#' @return a data frame with the columns `fitted`, `pred_low` and `pred_high`
 #' @keywords internal
 local_bands <- function(time, vo2, sd, window = 31) {
   n <- length(vo2)
@@ -90,5 +94,5 @@ local_bands <- function(time, vo2, sd, window = 31) {
     half_width[i] <- sd * sqrt(sum(line$residuals^2) / (length(around) - 2))
   }
 
-  data.frame(.fitted = fitted, lwr_pred = fitted - half_width, upr_pred = fitted + half_width)
+  data.frame(fitted = fitted, pred_low = fitted - half_width, pred_high = fitted + half_width)
 }

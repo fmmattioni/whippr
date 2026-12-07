@@ -59,16 +59,16 @@ test_that("the runs test counts runs and knows how many chance gives", {
   test <- runs_test(c(1, 2, -1, -3, 2, 1, -1))
   expect_equal(test$runs, 4)
   expect_equal(test$expected, mean(runs))
-  expect_equal(test$p.value, stats::pnorm((4 - mean(runs)) / spread))
+  expect_equal(test$p_value, stats::pnorm((4 - mean(runs)) / spread))
 
   # residuals on the curve are not counted
   expect_equal(runs_test(c(1, 0, 2, -1, -3, 2, 1, -1))$runs, 4)
   # a curve that misses the shape leaves few runs
-  expect_lt(runs_test(rep(c(1, -1), each = 15))$p.value, 0.001)
-  expect_gt(runs_test(rep(c(1, -1), 15))$p.value, 0.99)
+  expect_lt(runs_test(rep(c(1, -1), each = 15))$p_value, 0.001)
+  expect_gt(runs_test(rep(c(1, -1), 15))$p_value, 0.99)
   # nothing to count when every residual is on one side, or there is none
-  expect_true(is.na(runs_test(c(1, 2, 3))$p.value))
-  expect_true(is.na(runs_test(numeric())$p.value))
+  expect_true(is.na(runs_test(c(1, 2, 3))$p_value))
+  expect_true(is.na(runs_test(numeric())$p_value))
   expect_equal(format_p(NA_real_), "no p-value")
 })
 
@@ -99,13 +99,15 @@ test_that("an analysis without problems passes every check", {
   )
   expect_true(all(checks$status == "ok"))
   expect_output(print(checks), "8 checks: 8 passed, 0 notes, 0 warnings")
-  expect_output(print(checks), "Time constant +20.1 s, 95% interval 17.0 to 23.1 s.")
+  expect_output(
+    print(checks), "Time constant +20.1 s, known to within 3.1 s either way \\(95% interval 17.0 to 23.1 s\\)."
+  )
 })
 
 test_that("the checks flag what stands out in the analysis", {
   one <- analyse(onsets = 360, baseline_fit = "linear")
   expect_equal(status(kinetics_checks(one))[["Transitions"]], "note")
-  expect_equal(kinetics_checks(one)$details[8], "One transition.")
+  expect_equal(kinetics_checks(one)$details[8], "One transition, so there is nothing to compare.")
 
   # bins shorter than the 2.9 s between breaths
   expect_equal(status(kinetics_checks(analyse(fit_bin_average = 2)))[["Bins"]], "note")
@@ -137,14 +139,18 @@ test_that("a slow component is flagged where it is not expected, and its absence
   expect_equal(status(kinetics_checks(no_slow_component))[["Slow component"]], "note")
 })
 
-test_that("heavy bouts that follow each other within 45 minutes are flagged", {
+test_that("heavy bouts that follow each other within 60 minutes are flagged", {
   soon <- kinetics_checks(analyse_simulated(heavy, c(300, 1500), "heavy"))
   expect_equal(status(soon)[["Prior exercise"]], "warning")
   expect_match(soon$details[soon$check == "Prior exercise"], "Transition 2 started 12 min after")
 
-  # 47 minutes from the end of the first bout to the start of the second
-  apart <- simulate_heavy(c(300, 3600))
-  expect_equal(status(kinetics_checks(analyse_simulated(apart, c(300, 3600), "heavy")))[["Prior exercise"]], "ok")
+  # 47 minutes from the end of the first bout to the start of the second: the response may still differ
+  between <- analyse_simulated(simulate_heavy(c(300, 3600)), c(300, 3600), "heavy")
+  expect_equal(status(kinetics_checks(between))[["Prior exercise"]], "warning")
+
+  # 62 minutes
+  apart <- analyse_simulated(simulate_heavy(c(300, 4500)), c(300, 4500), "heavy")
+  expect_equal(status(kinetics_checks(apart))[["Prior exercise"]], "ok")
 
   expect_false("Prior exercise" %in% kinetics_checks(moderate)$check)
 })
@@ -238,7 +244,7 @@ test_that("the diagnostics summarise the fit and plot it", {
   expect_equal(diagnostics$transitions, kinetics_transitions(moderate))
 
   expect_output(print(diagnostics), "Mono-exponential fitted to 44 points from 23 to 238 s \\(3 transitions\\)")
-  expect_output(print(diagnostics), "Time constant: 20.1 s \\(95% interval 17.0 to 23.1 s\\); 3 of 3 starts")
+  expect_output(print(diagnostics), "Time constant: 20.1 s \\(95% interval 17.0 to 23.1 s\\); 3 of 3 first guesses")
   expect_output(
     print(diagnostics), "Each transition alone: 21.8, 18.9, 19.5 s. Without each in turn: 19.2, 20.6, 20.3 s."
   )
@@ -283,4 +289,25 @@ test_that("the checks work for the other models, the recovery and the breaths", 
   expect_false("Slow component" %in% checks$check)
   expect_true("Fit window" %in% checks$check)
   expect_s3_class(autoplot(kinetics_diagnostics(recovery)), "patchwork")
+})
+
+test_that("heavy bouts in different files are not compared", {
+  # the two bouts 12 minutes apart, in one file and cut into two files
+  cut <- list(heavy[heavy$t <= 1000, ], heavy[heavy$t > 1000, ])
+  cut[[2]]$t <- cut[[2]]$t - 1000
+  separate <- kinetics_checks(analyse_simulated(cut, c(300, 500), "heavy"))
+  expect_equal(status(separate)[["Prior exercise"]], "note")
+  expect_match(separate$details[separate$check == "Prior exercise"], "not known")
+
+  # two bouts in the first file are still compared
+  third <- simulate_heavy(300, seed = 2)
+  together <- kinetics_checks(analyse_simulated(list(heavy, third), list(c(300, 1500), 300), "heavy"))
+  expect_equal(status(together)[["Prior exercise"]], "warning")
+  expect_match(together$details[together$check == "Prior exercise"], "Transition 2 started 12 min after")
+
+  # 62 minutes apart in the first file: fine, as far as the files say
+  apart <- simulate_heavy(c(300, 4500))
+  rested <- kinetics_checks(analyse_simulated(list(apart, third), list(c(300, 4500), 300), "heavy"))
+  expect_equal(status(rested)[["Prior exercise"]], "ok")
+  expect_match(rested$details[rested$check == "Prior exercise"], "to the next of its file")
 })

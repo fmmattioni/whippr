@@ -15,7 +15,7 @@ theme_whippr(
 
 \item{base_family}{Base font family.}
 
-\item{style}{\code{"light"} or \code{"classic"}.}
+\item{style}{\code{"light"}, \code{"classic"} or \code{"night"}.}
 }
 \value{
 a ggplot2 theme.
@@ -27,8 +27,8 @@ Use it to make your own plots match.
 \details{
 Two options change every whippr plot:
 \itemize{
-\item \code{options(whippr.style = "classic")} switches to the cream background of the first versions of whippr.
-\code{"light"}, on white, is the default.
+\item \code{options(whippr.style = "night")} switches to a dark version, and \code{"classic"} to the cream background of the
+first versions of whippr. \code{"light"}, on white, is the default.
 \item \code{options(whippr.font = "IBM Plex Sans")} sets the font of the text and the annotations. The font must be
 installed.
 }

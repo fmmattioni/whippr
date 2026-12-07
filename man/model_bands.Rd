@@ -18,7 +18,7 @@ model_bands(time, vo2, sd, baseline_fit)
 before it).}
 }
 \value{
-a data frame with the columns \code{.fitted}, \code{lwr_pred} and \code{upr_pred}
+a data frame with the columns \code{fitted}, \code{pred_low} and \code{pred_high}
 }
 \description{
 The baseline and the transition are fitted on their own, and each breath

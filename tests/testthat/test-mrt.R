@@ -44,13 +44,14 @@ test_that("the mean response time of the example test is the same", {
   expect_s3_class(with_plot$plot[[1]], "ggplot")
   expect_equal(with_plot$plot[[1]]$labels$title, "Mean response time of the ramp")
   expect_true(all(c("57 s", "24 W of the ramp\nCI 43 to 72 s") %in% plot_text(with_plot$plot[[1]])))
-  expect_equal(with_plot$plot[[1]]$labels$y, "VO2 (ml/min)")
+  expect_equal(with_plot$plot[[1]]$labels$y, gas_label("VO2 (mL/min)"))
 })
 
 test_that("the back-extrapolation draws the rise back to the baseline", {
   # a flat baseline, then a straight rise from 30 s on: the line fitted from 120 s on meets the baseline at 30 s
   time <- seq(-180, 400, by = 2)
-  exact <- back_extrapolate(time, 900 + 4 * pmax(time - 30, 0), start = 120, level = 0.95)
+  # data without noise: R warns that the fit is perfect
+  exact <- suppressWarnings(back_extrapolate(time, 900 + 4 * pmax(time - 30, 0), start = 120, level = 0.95))
   expect_equal(c(exact$baseline, exact$slope, exact$mrt), c(900, 4, 30))
   expect_equal(exact$half_width, 0, tolerance = 1e-6)
 

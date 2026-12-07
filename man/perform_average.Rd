@@ -20,11 +20,11 @@ perform_average(
 \item{bins}{If bin-average is chosen, here you can specify the size of the bin-average, in seconds. Default to 30-s
 bin-average.}
 
-\item{bin_method}{Method for determining bin boundaries when \code{type = "bin"}.
-One of \code{"ceiling"} (default), \code{"round"}, or \code{"floor"}.
-\code{"ceiling"} is recommended as it ensures no data points are excluded
-from the analysis by always rounding up to the next bin boundary.
-Each bin is placed at the mean time of the data in it.}
+\item{bin_method}{How the seconds are grouped into bins when \code{type = "bin"}: \code{"ceiling"} (the default), \code{"round"}
+or \code{"floor"}. With 5-s bins, \code{"ceiling"} puts seconds 1 to 5 in one bin, 6 to 10 in the next, and so on, so
+that the bins start at the onset of exercise (0 s) and none holds both baseline and exercise. \code{"round"} centres
+the bins on 0, 5, 10 s: the bin at 0 s holds seconds -2 to 2, before and after the onset. \code{"floor"} puts
+seconds 0 to 4 in one bin. All three keep every data point. See \code{Details} for where a bin is drawn.}
 
 \item{rolling_window}{If rolling-average is chosen, here you can specify the rolling-average window, in seconds.
 Default to 30-s rolling-average.
@@ -41,12 +41,9 @@ You must specify the \code{type} of the average before continuing.
 Ensemble average is used in VO2 kinetics analysis, where a series of transitions from baseline to
 the moderate/heavy/severe intensity-domain is ensembled averaged into a single 'bout' for further data processing.
 
-When using bin averaging, the \code{bin_method} parameter controls how time points are assigned to bins:
-\itemize{
-\item \code{"ceiling"}: Rounds up to the next bin boundary (recommended)
-\item \code{"round"}: Rounds to the nearest bin boundary
-\item \code{"floor"}: Rounds down to the previous bin boundary
-}
+\strong{Where a bin is drawn.} Every column is averaged within its bin, time included, so a bin is drawn at the mean
+time of its data. In second-by-second data, the bin of seconds 1 to 5 is drawn at 3 s and the next at 8 s,
+because their averages are the VO2 around those seconds.
 }
 \examples{
 \dontrun{

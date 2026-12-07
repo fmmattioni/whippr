@@ -23,7 +23,7 @@
 #' **`"step"`** (Iannetta et al., 2019a). A bout at a constant work rate below the gas exchange threshold is
 #' performed before the ramp, for example six minutes at 100 W. Its steady-state VO2 is looked up on the line of
 #' the ramp, and the work rate found there is above the work rate of the bout by the lag. It was the most
-#' reproducible of the three in their test and retest of 12 men: the lag of a person varied by 15% between two
+#' reproducible of the three in their test and retest of 12 men: the lag of a participant varied by 15% between two
 #' tests, against 56% (`"linear"`) and 58% (`"exponential"`). The line of the ramp is the one of the `"linear"`
 #' method.
 #'
@@ -46,18 +46,21 @@
 #' `S` is the rise in VO2 per second and \eqn{\tau'} the effective time constant, which is the lag (Keir et al.,
 #' 2016; Iannetta et al., 2019a).
 #'
-#' The lag is not a constant of the person. It grows with the slope of the ramp when it is counted in watts: 1, 2,
+#' The lag is not a constant of the participant. It grows with the slope of the ramp when it is counted in watts: 1, 2,
 #' 5, 10 and 15 W in ramps of 5, 10, 15, 25 and 30 W/min, or 7, 14, 21, 24 and 29 seconds (Iannetta et al., 2019b).
 #' A fixed value, such as the 40 seconds that have been assumed for a 30 W/min ramp (Wilcox et al., 2016), is
 #' therefore not offered as a default: give it to [incremental_work_rate()] as a number if you want to use one.
 #' From a single test, the `"linear"` and `"exponential"` estimates are uncertain (Hughson and Inman, 1986;
 #' Markovitz et al., 2004): look at the interval.
 #'
-#' The methods do not measure quite the same thing. On simulated tests with a first-order response and a lag of
-#' 45 seconds, `"exponential"` gave 45 seconds on average, `"extrapolation"` and `"step"` 40 to 42, and `"linear"`
-#' 34 to 39: its straight line is fitted while VO2 is still bending towards its final slope. `"extrapolation"`
-#' leaves that part out and pays for it with a wider interval. A real response is not first order (Keir et al.,
-#' 2016), which the `"step"` method does not assume.
+#' The methods do not measure quite the same thing. On ramps simulated with [simulate_vo2()] with a lag of 35 seconds
+#' and a slow component above the gas exchange threshold, `"step"`, `"linear"` and `"extrapolation"` came within a
+#' few seconds of the lag on average, while `"exponential"` was off by 10 seconds or more, high or low: its curve is
+#' fitted to the whole ramp, so it follows how the end of the test bends (up with a slow component, flat at a
+#' plateau). See the article on the ramp response time. `"linear"` fits its straight line while
+#' VO2 may still be bending towards its final slope; `"extrapolation"` leaves that part out and pays for it with a
+#' wider interval. A real response is not first order (Keir et al., 2016), which the `"step"` method does not
+#' assume.
 #'
 #' @return a [tibble][tibble::tibble-package] with one row: `method`, `mrt` (the lag in seconds), `mrt_work_rate`
 #' (the lag in watts), `conf_low` and `conf_high` (the confidence interval of `mrt`, not for `"step"`),
@@ -77,21 +80,21 @@
 #'
 #' Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019b). Establishing the VO2 versus
 #' constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal
-#' of Applied Physiology, 127, 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
+#' of Applied Physiology, 127(6), 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
 #'
 #' Keir, D. A., Benson, A. P., Love, L. K., Robertson, T. C., Rossiter, H. B., & Kowalchuk, J. M. (2016). Influence of
 #' muscle metabolic heterogeneity in determining the VO2p kinetic response to ramp-incremental exercise. Journal of
-#' Applied Physiology, 120, 503-513. \doi{10.1152/japplphysiol.00804.2015}
+#' Applied Physiology, 120(5), 503-513. \doi{10.1152/japplphysiol.00804.2015}
 #'
 #' Markovitz, G. H., Sayre, J. W., Storer, T. W., & Cooper, C. B. (2004). On issues of confidence in determining the
-#' time constant for oxygen uptake kinetics. British Journal of Sports Medicine, 38, 553-560.
+#' time constant for oxygen uptake kinetics. British Journal of Sports Medicine, 38(5), 553-560.
 #' \doi{10.1136/bjsm.2003.004721}
 #'
 #' Whipp, B. J., Davis, J. A., Torres, F., & Wasserman, K. (1981). A test to determine parameters of aerobic function
 #' during exercise. Journal of Applied Physiology, 50(1), 217-221. \doi{10.1152/jappl.1981.50.1.217}
 #'
 #' Wilcox, S. L., Broxterman, R. M., & Barstow, T. J. (2016). Constructing quasi-linear VO2 responses from nonlinear
-#' parameters. Journal of Applied Physiology, 120, 121-129. \doi{10.1152/japplphysiol.00507.2015}
+#' parameters. Journal of Applied Physiology, 120(2), 121-129. \doi{10.1152/japplphysiol.00507.2015}
 #'
 #' @export
 #'
@@ -308,27 +311,27 @@ back_extrapolate <- function(time, vo2, start, level) {
 #'
 #' @references
 #' Caen, K., Boone, J., Bourgois, J. G., Colosio, A. L., & Pogliaghi, S. (2020). Translating ramp VO2 into constant
-#' power output: a novel strategy that minds the gap. Medicine & Science in Sports & Exercise, 52, 2020-2028.
+#' power output: a novel strategy that minds the gap. Medicine & Science in Sports & Exercise, 52(9), 2020-2028.
 #' \doi{10.1249/MSS.0000000000002328}
 #'
 #' Caen, K., Pogliaghi, S., Lievens, M., Vermeire, K., Bourgois, J. G., & Boone, J. (2021). Ramp vs. step tests: valid
-#' alternatives to determine the maximal lactate steady-state intensity? European Journal of Applied Physiology, 121,
+#' alternatives to determine the maximal lactate steady-state intensity? European Journal of Applied Physiology, 121(7),
 #' 1899-1907. \doi{10.1007/s00421-021-04620-9}
 #'
 #' Iannetta, D., de Almeida Azevedo, R., Keir, D. A., & Murias, J. M. (2019). Establishing the VO2 versus
 #' constant-work-rate relationship from ramp-incremental exercise: simple strategies for an unsolved problem. Journal
-#' of Applied Physiology, 127, 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
+#' of Applied Physiology, 127(6), 1519-1527. \doi{10.1152/japplphysiol.00508.2019}
 #'
 #' Iannetta, D., Inglis, E. C., Pogliaghi, S., Murias, J. M., & Keir, D. A. (2020). A "step-ramp-step" protocol to
-#' identify the maximal metabolic steady state. Medicine & Science in Sports & Exercise, 52, 2011-2019.
+#' identify the maximal metabolic steady state. Medicine & Science in Sports & Exercise, 52(9), 2011-2019.
 #' \doi{10.1249/MSS.0000000000002343}
 #'
 #' Keir, D. A., Paterson, D. H., Kowalchuk, J. M., & Murias, J. M. (2018). Using ramp-incremental VO2 responses for
-#' constant-intensity exercise selection. Applied Physiology, Nutrition, and Metabolism, 43, 882-892.
+#' constant-intensity exercise selection. Applied Physiology, Nutrition, and Metabolism, 43(9), 882-892.
 #' \doi{10.1139/apnm-2017-0826}
 #'
 #' Stuer, L., Boone, J., Mucci, P., Colosio, A. L., Bourgois, J. G., & Caen, K. (2025). Linear modelling of the
-#' VO2/PO-relationship during constant work rate exercise. Medicine & Science in Sports & Exercise, 57, 1275-1283.
+#' VO2/PO-relationship during constant work rate exercise. Medicine & Science in Sports & Exercise, 57(6), 1275-1283.
 #' \doi{10.1249/MSS.0000000000003647}
 #'
 #' @export
@@ -377,16 +380,10 @@ incremental_work_rate <- function(
     )
   }
 
-  ## VO2 against the work rate of the ramp, below and above the gas exchange threshold (Caen et al., 2020);
-  ## the start of the ramp, when VO2 has not risen yet, is left out
   breaths <- ramp$breaths
-  threshold_time <- time_of_vo2(breaths, vo2_get)
-  line <- function(rows) {
-    slope <- stats::cov(breaths$work_rate[rows], breaths$vo2[rows]) / stats::var(breaths$work_rate[rows])
-    c(intercept = mean(breaths$vo2[rows]) - slope * mean(breaths$work_rate[rows]), slope = slope)
-  }
-  below <- line(breaths$time >= max(mrt, 0) & breaths$time <= threshold_time)
-  above <- line(breaths$time > threshold_time)
+  lines <- ramp_lines(breaths, vo2_get, mrt)
+  below <- lines$below
+  above <- lines$above
   heavy <- unname(vo2 > vo2_get)
   ramp_work_rate <- ifelse(
     heavy, (vo2 - above[["intercept"]]) / above[["slope"]], (vo2 - below[["intercept"]]) / below[["slope"]]
@@ -427,6 +424,17 @@ incremental_work_rate <- function(
   )
 }
 
+## VO2 against the work rate of the ramp, below and above the gas exchange threshold (Caen et al., 2020); the start
+## of the ramp, when VO2 has not risen yet, is left out
+ramp_lines <- function(breaths, vo2_get, mrt) {
+  threshold_time <- time_of_vo2(breaths, vo2_get)
+  line <- function(rows) straight_line(breaths$work_rate[rows], breaths$vo2[rows])
+  list(
+    below = line(breaths$time >= max(mrt, 0) & breaths$time <= threshold_time),
+    above = line(breaths$time > threshold_time)
+  )
+}
+
 ## The breaths of a ramp test, without recovery and outliers, the work rate at the start of the ramp
 ## and its slope in watts per second
 ramp_breaths <- function(.data, vo2_column) {
@@ -453,12 +461,14 @@ ramp_breaths <- function(.data, vo2_column) {
   on_ramp <- breaths$time > 0
 
   ## the work rate of the ramp as a line against time: its slope, and its value at time zero
-  rate <- stats::cov(breaths$time[on_ramp], breaths$work_rate[on_ramp]) / stats::var(breaths$time[on_ramp])
-  list(
-    breaths = breaths,
-    start = mean(breaths$work_rate[on_ramp]) - rate * mean(breaths$time[on_ramp]),
-    rate = rate
-  )
+  ramp <- straight_line(breaths$time[on_ramp], breaths$work_rate[on_ramp])
+  list(breaths = breaths, start = ramp[["intercept"]], rate = ramp[["slope"]])
+}
+
+## The least-squares line of y on x
+straight_line <- function(x, y) {
+  slope <- stats::cov(x, y) / stats::var(x)
+  c(intercept = mean(y) - slope * mean(x), slope = slope)
 }
 
 ## The time at which the VO2 of the ramp first reaches a value: from its 30-s rolling average
@@ -564,7 +574,7 @@ plot_mrt <- function(fitted, curve, result, step_vo2, vo2_column, unit) {
     ggplot2::labs(
       title = "Mean response time of the ramp",
       subtitle = paste0("Method: ", method),
-      x = axis_label("Time from the start of the ramp", "s"), y = axis_label(vo2_column, unit)
+      x = axis_label("Time from the start of the ramp", "s"), y = gas_label(axis_label(vo2_column, unit))
     ) +
     theme_whippr()
 }

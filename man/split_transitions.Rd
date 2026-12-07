@@ -7,9 +7,11 @@
 split_transitions(.data, onsets, baseline_length, transition_length)
 }
 \arguments{
-\item{.data}{The data retrieved from \code{read_data()}.}
+\item{.data}{The data retrieved from \code{read_data()}, or a list of them, one
+per file.}
 
-\item{onsets}{The time (in seconds) at which each transition started.}
+\item{onsets}{The time (in seconds) at which each transition started. With
+several files, a list with the onsets of each file, or one onset per file.}
 
 \item{baseline_length}{How many seconds before each onset are used.}
 
@@ -23,5 +25,10 @@ column counted from each onset and the columns \code{transition} and \code{phase
 Each transition takes the breaths from \code{baseline_length} seconds before its
 onset to \code{transition_length} seconds after it. Time is then counted from
 the onset: the baseline has negative times.
+}
+\details{
+With several files, each file is split by its own onsets, in its own time,
+and the transitions are numbered across the files, in the order of the
+files. Only the columns that every file has are kept.
 }
 \keyword{internal}

@@ -1,7 +1,8 @@
-## two styles: white (the default) and "classic", the cream of the first versions of whippr. The data carry the
-## color: blue for the measured response and its fit, amber for a second series, green for the answer, red for the
-## breaths left out. The four stay apart under color-vision deficiency (worst pair green/amber, deltaE 9.3 protan;
-## red/amber 17.4 in normal vision; dataviz palette validator).
+## three styles: white (the default), "classic", the cream of the first versions of whippr, and "night", on a dark
+## background, with the colors of the night style of lactater. The data carry the color: blue for the measured
+## response and its fit, amber for a second series, green for the answer, red for the breaths left out. The four stay
+## apart under color-vision deficiency (light: worst pair green/amber, deltaE 9.3 protan; red/amber 17.4 in normal
+## vision. night: worst pair red/amber, deltaE 9.6 deutan, 16.5 in normal vision; dataviz palette validator).
 whippr_palettes <- list(
   light = c(
     paper = "#ffffff", ink = "#11181f", muted = "#66707a", faint = "#b7c3cf",
@@ -10,14 +11,29 @@ whippr_palettes <- list(
   classic = c(
     paper = "#fefeda", ink = "#11181f", muted = "#5f6670", faint = "#c4c3a6",
     curve = "#1f5fa8", second = "#c47f17", accent = "#0f9d74", outlier = "#b8322a"
+  ),
+  night = c(
+    paper = "#0f1720", ink = "#e8edf2", muted = "#93a1ae", faint = "#3a4a5a",
+    curve = "#5aa9e6", second = "#d99a2b", accent = "#3fcf8e", outlier = "#e5564e"
   )
 )
 
-#' Colors of the current plot style
+#' Colors of the whippr plots
 #'
-#' @param style `"light"` or `"classic"`.
-#' @return a named vector of colors.
-#' @keywords internal
+#' The colors that every whippr plot is drawn with, for your own plots to match: `paper` (the background), `ink`
+#' (text and axes), `muted` and `faint` (quiet text and lines), `curve` (the data and their fit, blue), `second` (a
+#' second series, amber), `accent` (the answer, green) and `outlier` (what is left out, red).
+#'
+#' @param style `"light"` (white, the default), `"classic"` (the cream of the first versions of whippr) or `"night"`
+#'   (dark). Default to the option `whippr.style`.
+#'
+#' @return a named character vector of colors.
+#' @export
+#'
+#' @examples
+#' colours <- whippr_colours()
+#' colours[["curve"]]
+#' whippr_colours("night")
 whippr_colours <- function(style = getOption("whippr.style", "light")) {
   whippr_palettes[[match.arg(style, names(whippr_palettes))]]
 }
@@ -29,8 +45,8 @@ whippr_colours <- function(style = getOption("whippr.style", "light")) {
 #'
 #' Two options change every whippr plot:
 #'
-#' * `options(whippr.style = "classic")` switches to the cream background of the first versions of whippr.
-#'   `"light"`, on white, is the default.
+#' * `options(whippr.style = "night")` switches to a dark version, and `"classic"` to the cream background of the
+#'   first versions of whippr. `"light"`, on white, is the default.
 #' * `options(whippr.font = "IBM Plex Sans")` sets the font of the text and the annotations. The font must be
 #'   installed.
 #'
@@ -38,7 +54,7 @@ whippr_colours <- function(style = getOption("whippr.style", "light")) {
 #'
 #' @param base_size Base font size, in points. Default to `11`.
 #' @param base_family Base font family.
-#' @param style `"light"` or `"classic"`.
+#' @param style `"light"`, `"classic"` or `"night"`.
 #'
 #' @return a ggplot2 theme.
 #' @export
@@ -92,15 +108,19 @@ theme_whippr <- function(
 #' @param value,detail The two lines of the label.
 #' @param colours The plot colours.
 #' @param hjust 0 for a label that starts at `label_x`, 1 for one that ends there.
+#' @param dot Whether a green dot marks the value; `FALSE` when the arrow points at an area.
 #' @param bend How far the arrow bows out; the sign sets the side.
 #' @keywords internal
-label_layers <- function(x, y, label_x, label_y, value, detail, colours, hjust = 0, bend = -0.2) {
+label_layers <- function(x, y, label_x, label_y, value, detail, colours, hjust = 0, bend = -0.2, dot = TRUE) {
   list(
     pointer_layer(c(label_x, label_y), c(x, y), bend, colours[["muted"]]),
-    ggplot2::annotate(
-      "point", x = x, y = y, shape = 21, size = 3.6, stroke = 1.1, fill = colours[["accent"]],
-      colour = colours[["paper"]]
-    ),
+    ## no dot when the arrow points at an area rather than at a value
+    if (dot) {
+      ggplot2::annotate(
+        "point", x = x, y = y, shape = 21, size = 3.6, stroke = 1.1, fill = colours[["accent"]],
+        colour = colours[["paper"]]
+      )
+    },
     ggplot2::annotate(
       "text", x = label_x, y = label_y, label = value, hjust = hjust, vjust = -0.25, fontface = "bold", size = 5,
       colour = colours[["ink"]]
@@ -165,4 +185,82 @@ makeContent.whippr_pointer <- function(x) {
 #' @keywords internal
 axis_label <- function(name, unit) {
   if (is.null(unit) || is.na(unit) || unit == "" || unit == "---") name else paste0(name, " (", unit, ")")
+}
+
+#' The axis of a residual plot
+#'
+#' Symmetric around zero, with a tick at a round value on each side, so that the ticks never crowd a short panel.
+#'
+#' @param residuals The residuals shown.
+#' @param zero Whether zero gets a tick too.
+#' @keywords internal
+residual_scale <- function(residuals, zero = TRUE) {
+  largest <- max(abs(residuals), na.rm = TRUE)
+  if (!is.finite(largest) || largest == 0) return(ggplot2::scale_y_continuous(n.breaks = 3))
+  step <- 10^floor(log10(largest))
+  tick <- floor(largest / step) * step
+  ggplot2::scale_y_continuous(limits = c(-largest, largest), breaks = c(-tick, if (zero) 0, tick))
+}
+
+## Panels put together on the paper of the style: without it the space around and between them stays white
+wrap_on_paper <- function(...) {
+  patchwork::wrap_plots(...) + patchwork::plot_annotation(
+    theme = ggplot2::theme(plot.background = ggplot2::element_rect(fill = whippr_colours()[["paper"]], colour = NA))
+  )
+}
+
+## The symbols of gas exchange as the papers write them: a dot above the V of VO2, VCO2 and VE, and subscripts
+gas_symbols <- c(
+  VO2max = 'dot("V")*"O"["2max"]', VO2peak = 'dot("V")*"O"["2peak"]', VCO2 = 'dot("V")*"CO"["2"]',
+  VO2 = 'dot("V")*"O"["2"]', PETCO2 = '"P"["ET"]*"CO"["2"]', PETO2 = '"P"["ET"]*"O"["2"]', VE = 'dot("V")["E"]',
+  CO2 = '"CO"["2"]', O2 = '"O"["2"]'
+)
+
+#' Plot labels with the symbols of gas exchange
+#'
+#' Turns the plain names in a label (`VO2`, `VO2max`, `VO2peak`, `VCO2`, `VE`, `PETO2`, `PETCO2`, `O2`, `CO2`) into
+#' the symbols that papers use, with the dot above the V and the subscripts, for your own plots to match the whippr
+#' plots. The symbols are drawn with R's plotmath, which every graphics device supports.
+#'
+#' @param text One label, on one line, such as `"VO2 (mL/min)"`.
+#' @param bold Whether the label is drawn in bold, as a plot title is. Default to `FALSE`.
+#'
+#' @return `gas_label()` returns an expression for `ggplot2::labs()`, or `text` itself when it holds no symbol or
+#'   more than one line. `gas_code()` returns the plotmath code as a string, for the labels of
+#'   `ggplot2::annotate("text", parse = TRUE)` and `ggplot2::geom_text(parse = TRUE)`.
+#' @export
+#'
+#' @examples
+#' library(ggplot2)
+#' df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+#' ggplot(df, aes(t, VO2)) +
+#'   geom_point() +
+#'   annotate("text", x = 300, y = 3000, label = gas_code("VO2 rises in each bout"), parse = TRUE) +
+#'   labs(x = "Time (s)", y = gas_label("VO2 (mL/min)")) +
+#'   theme_whippr()
+gas_code <- function(text, bold = FALSE) {
+  pattern <- paste0("\\b(", paste(names(gas_symbols), collapse = "|"), ")\\b")
+  found <- regmatches(text, gregexpr(pattern, text))[[1]]
+  plain <- regmatches(text, gregexpr(pattern, text), invert = TRUE)[[1]]
+  quote_text <- function(x) {
+    code <- encodeString(x, quote = "\"")
+    if (bold) paste0("bold(", code, ")") else code
+  }
+  ## in bold, each piece of text of the symbol is made bold
+  symbol <- function(x) if (bold) gsub('("[^"]*")', "bold(\\1)", gas_symbols[[x]]) else gas_symbols[[x]]
+  ## plain text and symbols alternate, starting with plain text
+  parts <- character()
+  for (i in seq_along(plain)) {
+    if (nzchar(plain[i])) parts <- c(parts, quote_text(plain[i]))
+    if (i <= length(found)) parts <- c(parts, symbol(found[i]))
+  }
+  paste(parts, collapse = "*")
+}
+
+#' @rdname gas_code
+#' @export
+gas_label <- function(text, bold = FALSE) {
+  pattern <- paste0("\\b(", paste(names(gas_symbols), collapse = "|"), ")\\b")
+  if (is.null(text) || length(text) != 1 || is.na(text) || grepl("\n", text) || !grepl(pattern, text)) return(text)
+  str2expression(gas_code(text, bold))
 }

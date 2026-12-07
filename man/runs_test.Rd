@@ -11,7 +11,7 @@ runs_test(residuals)
 }
 \value{
 a list with the number of \code{runs}, the number \code{expected} by chance, and the probability of so few runs
-or fewer (\code{p.value}, missing when all the residuals are on one side)
+or fewer (\code{p_value}, missing when all the residuals are on one side)
 }
 \description{
 A run is a series of consecutive residuals of the same sign. A curve that misses the shape of the data leaves

@@ -11,7 +11,11 @@
 #'   of the sheet to read. Default (`NULL`) uses the sheet that holds the
 #'   largest data table.
 #' @param time_column The name (quoted) of the time column. Default (`NULL`)
-#'   finds it from the column names and the values.
+#'   finds it: a column named as a time column (in English, German, French,
+#'   Italian, Portuguese, Spanish, Dutch or Scandinavian languages) or written
+#'   as a clock (`mm:ss`, `hh:mm:ss`), whose values rise through the test.
+#'   When no column is named or written as a time, the first column whose
+#'   values rise through the test is taken, and the read report says so.
 #' @param work_rate_column The name (quoted) of the work rate column, if you
 #'   would like it to be renamed to `work_rate`. Default (`NULL`) keeps the
 #'   name as it is in the file.
@@ -52,11 +56,15 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
 
   grids <- read_grids(path, sheet)
 
-  tables <- list()
-  for (s in names(grids)) {
-    for (block in find_blocks(grids[[s]])) {
-      tables[[length(tables) + 1]] <- c(block, list(sheet = s))
+  ## rows of a table hold at least three numbers, or two in a file with only the time and one signal
+  for (min_numbers in 3:2) {
+    tables <- list()
+    for (s in names(grids)) {
+      for (block in find_blocks(grids[[s]], min_numbers)) {
+        tables[[length(tables) + 1]] <- c(block, list(sheet = s))
+      }
     }
+    if (length(tables) > 0) break
   }
   if (length(tables) == 0) {
     stop("No data table was found in `", basename(path), "`.", call. = FALSE)
@@ -87,8 +95,23 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
 
   # time ---------------------------------------------------------------------
   if (is.null(time_column)) {
-    candidates <- which(is_time_name(table$names) | colMeans(kinds == "clock") > 0.6)
-    if (length(candidates) == 0) candidates <- 1
+    ## a time column is named as one or written as a clock, and its values rise through the test
+    named <- which(is_time_name(table$names) | colMeans(kinds == "clock") > 0.6)
+    is_rising <- function(j) rises(body[, j], table$units[j], table$names[j])
+    candidates <- named[vapply(named, is_rising, NA)]
+    ## a column named as a time whose values do not rise (a temperature called `T`) gives way to the first that rises
+    first_rising <- if (length(candidates) == 0) {
+      strictly_rising <- function(j) rises(body[, j], table$units[j], table$names[j], strict = TRUE)
+      Find(strictly_rising, setdiff(seq_len(ncol(body)), named))
+    }
+    if (!is.null(first_rising)) {
+      candidates <- first_rising
+      notes <- c(notes, paste0(
+        "No column named as a time column rises through the test: `", table$names[candidates], "` was taken as ",
+        "the time because its values do. Give `time_column` if it is not the time."
+      ))
+    }
+    if (length(candidates) == 0) candidates <- if (length(named) > 0) named else 1
   } else {
     candidates <- which(table$names == time_column)
     if (length(candidates) == 0) {
@@ -149,8 +172,10 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
       next
     } else if (mean(kinds[filled, j] == "text") > 0.5) {
       columns[[j]] <- body[, j]
-    } else if (mean(kinds[filled, j] == "clock") > 0.6 || is_time_name(table$names[j])) {
-      ## other time columns (time within a phase, for example) are also given in seconds
+    } else if (mean(kinds[filled, j] == "clock") > 0.6 ||
+                 (is_time_name(table$names[j]) && rises(body[, j], table$units[j], table$names[j]))) {
+      ## other time columns (time within a phase, for example) are also given in seconds; a column named as a time
+      ## whose values do not rise (a temperature called `T`) keeps its values
       other_times <- c(other_times, j)
       columns[[j]] <- round(time_to_seconds(body[, j], table$units[j], table$names[j])$seconds, 3)
     } else {
@@ -269,15 +294,19 @@ read_text_grid <- function(path) {
   n_columns <- max(lengths(fields), 1)
   grid <- t(vapply(fields, function(x) c(x, rep(NA_character_, n_columns - length(x))), character(n_columns)))
   if (n_columns == 1) grid <- matrix(grid, ncol = 1)
+  ## quotes around a field, as written by write.csv()
+  grid[] <- sub('^\\s*"(.*)"\\s*$', "\\1", grid)
 
   clean_cells(grid)
 }
 
 clean_cells <- function(grid) {
   dimensions <- dim(grid)
-  ## replacement characters and non-breaking spaces left by the export,
-  ## matched as bytes so that it works the same in any locale
-  grid <- gsub("\xef\xbf\xbd|\xc2\xa0", "", grid, useBytes = TRUE)
+  ## replacement characters and non-breaking spaces left by the export, matched as bytes; the pattern is built
+  ## from raw bytes so that it does not depend on the locale the package was installed in
+  junk <- paste(rawToChar(as.raw(c(0xef, 0xbf, 0xbd))), rawToChar(as.raw(c(0xc2, 0xa0))), sep = "|")
+  Encoding(junk) <- "bytes"
+  grid <- gsub(junk, "", grid, useBytes = TRUE)
   Encoding(grid) <- "UTF-8"
   grid <- trimws(grid)
   grid[!is.na(grid) & grid == ""] <- NA
@@ -317,10 +346,11 @@ as_number <- function(x) {
 #' above it are its header: column names, and units when there are any.
 #'
 #' @param grid A character matrix, as returned by `read_grids()`.
+#' @param min_numbers How many numbers a row needs to be a row of data.
 #'
 #' @return a list with one element per table found
 #' @keywords internal
-find_blocks <- function(grid) {
+find_blocks <- function(grid, min_numbers = 3) {
   if (length(grid) == 0 || nrow(grid) == 0) return(list())
 
   kinds <- cell_kinds(grid)
@@ -328,7 +358,7 @@ find_blocks <- function(grid) {
   kinds[!is.na(grid) & grepl("^[-=._*~ ]+$", grid)] <- "empty"
   n_numbers <- rowSums(kinds == "number" | kinds == "clock")
   n_filled <- rowSums(kinds != "empty")
-  data_rows <- which(n_numbers >= 3 & n_numbers / pmax(n_filled, 1) >= 0.5)
+  data_rows <- which(n_numbers >= min_numbers & n_numbers / pmax(n_filled, 1) >= 0.5)
   if (length(data_rows) == 0) return(list())
 
   ## rows of data that are no more than 4 rows apart belong to the same table,
@@ -422,7 +452,8 @@ unit_pattern <- paste0("^#?\\(?", unit_word, "\\)?([ /*.^(]+\\(?", unit_word, "\
 is_unit <- function(x) {
   ## characters outside ASCII (the degree sign) are left out, so that it works the same in any locale
   ascii <- gsub("[^ -~]", "", x, useBytes = TRUE)
-  !is.na(x) & grepl(unit_pattern, tolower(gsub("\\(btps\\)|\\(stpd\\)|[0-9^]", "", ascii)))
+  ## two digits in a row are a value or an ID (S01), not a unit
+  !is.na(x) & !grepl("[0-9]{2}", ascii) & grepl(unit_pattern, tolower(gsub("\\(btps\\)|\\(stpd\\)|[0-9^]", "", ascii)))
 }
 
 read_header <- function(header, n_columns) {
@@ -517,6 +548,17 @@ time_to_seconds <- function(x, unit, name) {
   } else {
     list(seconds = value, kind = "seconds")
   }
+}
+
+## Whether the values of a column rise through the test, as a time does: once restarts are taken out, they almost
+## never go down and they end higher than they start. A clock in whole seconds repeats a second when two breaths fall
+## in it, so a column named as a time may stay level from one row to the next; any other column (`strict`) must go up
+## from nearly every row to the next, so that a level counter such as a cumulative energy is not taken for the time
+rises <- function(x, unit, name, strict = FALSE) {
+  if (mean(is.na(as_number(x)) & !grepl(clock_pattern, x)) > 0.5) return(FALSE)
+  seconds <- suppressWarnings(time_to_seconds(x, unit, name)$seconds)
+  steps <- diff(cumulative_time(seconds[!is.na(seconds)]))
+  length(steps) >= 10 && mean(steps >= 0) >= 0.98 && sum(steps) > 0 && (!strict || mean(steps > 0) >= 0.9)
 }
 
 cumulative_time <- function(seconds) {

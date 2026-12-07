@@ -30,7 +30,8 @@ vo2_kinetics(
 )
 }
 \arguments{
-\item{.data}{Data retrieved from \code{read_data()}.}
+\item{.data}{Data retrieved from \code{read_data()}. When the transitions are in several files, a list with the data
+of each file. See \verb{Several files} below.}
 
 \item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or
 \emph{severe}.}
@@ -39,7 +40,8 @@ vo2_kinetics(
 \code{"VO2"}.}
 
 \item{protocol_onsets}{The time, in seconds, at which each transition started. For example, \code{c(360, 1080, 1800)}
-for three transitions that started 6, 18 and 30 minutes into the file.}
+for three transitions that started 6, 18 and 30 minutes into the file. With several files, a list with the onsets
+of each file, or one onset per file.}
 
 \item{protocol_baseline_length}{How many seconds before each onset are used as baseline.}
 
@@ -129,7 +131,7 @@ The function works like the following sequence:
 \itemize{
 \item \code{detect_outliers( )} = separates the data into the transitions, draws a band around the response of each one,
 and flags the breaths outside the band as outliers.
-\item \code{plot_outliers( )} = plots each transition identifying outliers.
+\item \code{autoplot( )} = plots each transition identifying outliers.
 \item \code{process_data( )} = removes the outliers, interpolates each transition,
 ensemble-averages all the transitions into one, and performs a bin-average.
 Time zero is the onset of the transition.
@@ -177,7 +179,8 @@ time constant, its confidence interval and the scatter around the fit rise (Murg
 studies the end of phase II is judged by eye from these curves. With \code{fit_transition_length = "auto"} it is
 found from the time constant: a flat level followed by a straight rise is fitted to it, and phase II ends at
 the bend when the time constant rises by more than 15\%. This rule is a choice of this package, so always look
-at \code{plot_window}, and give \code{fit_transition_length} in seconds if you read the curves differently.
+at \code{plot_window}, which draws the level line and the rising line over the time constants, and give
+\code{fit_transition_length} in seconds if you read the curves differently.
 
 With \code{fit_model = "bi"} a second exponential with its own time delay is fitted for the slow component, over
 the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
@@ -185,6 +188,26 @@ its value at the end of exercise. With \code{fit_model = "tri"} phase I is not l
 exponential of its own, which starts at the onset and stops where phase II starts (Barstow et al., 1996). The
 rise that phase II is heading to is then the rise of phase I plus the amplitude of phase II.
 }
+}
+
+\section{Several files}{
+The transitions of one analysis are often recorded in several files, one per transition or one per visit. Read
+each file with \code{read_data()} and give them together as a list. Each file keeps its own time, so
+\code{protocol_onsets} are given per file: one onset per file, or a list with the onsets of each file.
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{files <- lapply(c("visit_1.xlsx", "visit_2.xlsx", "visit_3.xlsx"), read_data)
+
+## one transition in each file
+vo2_kinetics(files, protocol_onsets = c(360, 360, 400), ...)
+
+## two transitions in the first file
+vo2_kinetics(files, protocol_onsets = list(c(360, 1080), 360, 400), ...)
+}\if{html}{\out{</div>}}
+
+The transitions are numbered across the files, in the order of the files, and the analysis is the same as for
+one file. Only the columns that every file has are kept, and what the first file says about the participant is
+kept for all of them. \code{\link[=kinetics_transitions]{kinetics_transitions()}} says which file each transition is in. The time between two files
+is not known, so \code{\link[=kinetics_checks]{kinetics_checks()}} looks at the rest between heavy bouts within each file only.
 }
 
 \section{Recovery}{

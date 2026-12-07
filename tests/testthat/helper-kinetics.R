@@ -3,7 +3,8 @@
 # for each transition.
 simulate_kinetics <- function(onsets, seed = 1, noise = 100, tau = 30, slow = 0) {
   set.seed(seed)
-  time <- cumsum(runif(1500, 2, 4))
+  ## enough breaths (at most 4 s apart) for the last transition; 1500 keeps the earlier draws for short tests
+  time <- cumsum(runif(max(1500, ceiling((max(onsets) + 480) / 2)), 2, 4))
   time <- time[time <= max(onsets) + 480]
   transition <- findInterval(time, onsets)
   since <- ifelse(transition == 0, Inf, time - onsets[pmax(transition, 1)])

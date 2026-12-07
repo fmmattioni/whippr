@@ -57,7 +57,7 @@ test_that("a VO2max is placed among the FRIEND values", {
   # women, on a cycle ergometer: the 30th percentile at 50 to 59 years is 15.2
   expect_equal(vo2max_percentile(15.2, age = 59, sex = "female", mode = "cycle")$percentile, 30)
   # the result of vo2_max()
-  expect_equal(vo2max_percentile(data.frame(VO2max_relative = 39.7), age = 30)$percentile, 50)
+  expect_equal(vo2max_percentile(data.frame(vo2max_relative = 39.7), age = 30)$percentile, 50)
 
   expect_error(vo2max_percentile(40, age = 18), "ages 20 to 89")
   expect_error(vo2max_percentile(3500, age = 30), "relative to body mass")
@@ -100,7 +100,9 @@ test_that("the indices of a test with known gas exchange are recovered", {
   expect_equal(value[["OUES"]], by_hand)
 
   # the predicted values of Sun et al. (2002), for a woman of 40 and 170 cm
-  expect_equal(predicted[["VE/VCO2 slope"]], 34.38 + 0.082 * 40 - 0.0723 * 170)
+  expect_equal(predicted[["VE/VCO2 slope, up to the RCP"]], 34.38 + 0.082 * 40 - 0.0723 * 170)
+  # their slope ends at the ventilatory compensation point, so the whole-test slope has no predicted value
+  expect_true(is.na(predicted[["VE/VCO2 slope"]]))
   expect_equal(predicted[["VE/VCO2 nadir"]], 27.94 + 0.108 * 40 + 0.97 - 0.0376 * 170)
   expect_equal(predicted[["VE/VCO2 at GET"]], 28.25 + 0.105 * 40 + 1.00 - 0.0375 * 170)
   expect_true(is.na(predicted[["OUES"]]))
@@ -204,15 +206,88 @@ test_that("running economy is given as oxygen cost and energy cost", {
   expect_error(running_economy(test), "`body_mass` must be one number")
 })
 
-test_that("the nine-panel plot is drawn", {
-  plot <- plot_nine_panel(simulate_gas(), mvv = 200)
+test_that("the nine-panel plot of Wasserman is drawn", {
+  plot <- plot_wasserman(simulate_gas(), mvv = 200)
   expect_s3_class(plot, "patchwork")
   expect_length(plot$patches$plots, 8)
+  # the panels are numbered, and the gases are written with their symbols
+  first <- plot$patches$plots[[1]]
+  expect_equal(first$labels$title, gas_label("1. VO2 and VCO2", bold = TRUE))
+  expect_true(all(c(gas_code("VO2"), gas_code("VCO2")) %in% plot_text(first)))
+  expect_equal(plot$patches$plots[[3]]$labels$x, gas_label("VO2 (L/min)"))
 
   # without heart rate, end-tidal pressures and tidal volume: panels 2, 7 and 9 are left out
-  fewer <- plot_nine_panel(simulate_gas(), heart_rate_column = "FC", peto2_column = "x", vt_column = "y")
+  fewer <- plot_wasserman(simulate_gas(), heart_rate_column = "FC", peto2_column = "x", vt_column = "y")
   expect_length(fewer$patches$plots, 5)
 
-  expect_error(plot_nine_panel(simulate_gas(), ve_column = "V'E"), "needs at least VO2, VCO2 and VE")
-  expect_error(plot_nine_panel(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
+  expect_error(plot_wasserman(simulate_gas(), ve_column = "V'E"), "needs at least VO2, VCO2 and VE")
+  expect_error(plot_wasserman(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
 })
+
+test_that("the efficiency plot draws the line of delta efficiency and names the steps left out", {
+  res <- cycling_efficiency(simulate_steps(), verbose = FALSE)
+  expect_s3_class(res, "whippr_efficiency")
+  plot <- autoplot(res)
+  expect_s3_class(plot, "ggplot")
+  texts <- plot_text(plot)
+  expect_true(sprintf("%.1f%%", attr(res, "delta_efficiency")) %in% texts)
+  expect_true("delta efficiency\n1 / slope, 5 steps" %in% texts)
+  expect_true("RER above 1:\nleft out of the line" %in% texts)
+  # the gross efficiency of each step is written under it
+  expect_true(all(sprintf("%.1f%%", res$gross_efficiency[-1]) %in% texts))
+  # the line of delta efficiency runs over the valid steps, in the color of the answer
+  line <- plot$layers[[1]]
+  expect_equal(c(line$data$x, line$data$xend), c(80, 240))
+  expect_equal(line$aes_params$colour, whippr_colours()[["accent"]])
+
+  # too few valid steps: the steps without a line
+  few <- autoplot(cycling_efficiency(simulate_steps(seq(80, 160, 40)), verbose = FALSE))
+  expect_false(any(grepl("delta efficiency", plot_text(few))))
+  expect_true(any(grepl("RER above 1", plot_text(few))))
+  # when every step is valid, none is said to be left out
+  all_valid <- simulate_steps()
+  all_valid$VCO2 <- 0.9 * all_valid$VO2
+  expect_false(any(grepl("RER above 1", plot_text(autoplot(cycling_efficiency(all_valid, verbose = FALSE))))))
+})
+
+test_that("the economy plot draws the energy cost and the oxygen cost of each step", {
+  test <- simulate_steps(10:15)
+  test$VO2 <- ifelse(test$protocol_phase == "step", 3.5 * test$step_work_rate * 70 / 1000, 0.5)
+  test$VCO2 <- ifelse(test$step_work_rate == 15, 1.05, 0.85) * test$VO2
+  res <- running_economy(test, body_mass = 70)
+  expect_s3_class(res, "whippr_economy")
+  plot <- autoplot(res)
+  expect_s3_class(plot, "patchwork")
+  energy <- plot$patches$plots[[1]]
+  expect_equal(energy$labels$title, "Running economy")
+  expect_true(all(c(formatC(res$energy_cost, format = "f", digits = 3), "RER above 1") %in% plot_text(energy)))
+  # the last step, with an RER above 1, is drawn in the color of what is left out
+  expect_equal(
+    energy$layers[[2]]$aes_params$colour,
+    whippr_colours()[c(rep("accent", 5), "outlier")] |> unname()
+  )
+  expect_equal(plot$labels$y, gas_label("O2 cost (mL/kg/km)"))
+  expect_true("210" %in% plot_text(plot))
+})
+
+test_that("the percentile plot marks the value on the percentile curve of its reference group", {
+  res <- vo2max_percentile(c(22, 43, 60), age = 34, sex = "male")
+  expect_s3_class(res, "whippr_percentile")
+  expect_equal(attr(res, "reference")$age_group, "30-39")
+  plot <- autoplot(res)
+  expect_s3_class(plot, "ggplot")
+  # the curve is the nine tabulated percentiles
+  reference <- friend_reference[friend_reference$mode == "treadmill" & friend_reference$sex == "male", ][2, ]
+  expect_equal(plot$data$x, unname(unlist(reference[paste0("p", seq(10, 90, 10))])))
+  expect_equal(plot$data$y, seq(10, 90, 10))
+  expect_equal(plot$labels$title, gas_label("VO2max among the FRIEND reference values", bold = TRUE))
+  expect_match(plot$labels$subtitle, "^Men aged 30 to 39, treadmill, n = 1,473")
+  texts <- plot_text(plot)
+  expect_true(all(c("below 10th", "above 90th", "43.0 mL/kg/min") %in% texts))
+  expect_true(paste0(round(res$percentile[2]), "th percentile") %in% texts)
+
+  one <- autoplot(vo2max_percentile(30, age = 52, sex = "female", mode = "cycle"))
+  expect_match(one$labels$subtitle, "^Women aged 50 to 59, cycle ergometer")
+  expect_true("above 90th" %in% plot_text(one))
+})
+

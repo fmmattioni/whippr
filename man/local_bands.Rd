@@ -17,7 +17,7 @@ local_bands(time, vo2, sd, window = 31)
 breath itself counted).}
 }
 \value{
-a data frame with the columns \code{.fitted}, \code{lwr_pred} and \code{upr_pred}
+a data frame with the columns \code{fitted}, \code{pred_low} and \code{pred_high}
 }
 \description{
 For each breath, a line is fitted to the breaths around it (the breath

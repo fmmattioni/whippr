@@ -6,6 +6,8 @@
 #'
 #' @param .data Data retrieved from `read_data()` for a **kinetics** test, or
 #'   the data retrieved from `incremental_normalize()` for an **incremental** test.
+#'   For a kinetics test in several files, a list with the data of each file. See
+#'   `Several files` in `?vo2_kinetics`.
 #' @param test_type The test to be analyzed. Either 'incremental' or 'kinetics'.
 #' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to `VO2`.
 #' @param cleaning_method How the band is drawn. `"model"` fits the response
@@ -24,7 +26,8 @@
 #'   breath is flagged. Default to `20`. See `Details`.
 #' @param protocol_onsets For **kinetics** test only. The time, in seconds, at
 #'   which each transition started. For example, `c(360, 1080, 1800)` for
-#'   three transitions that started 6, 18 and 30 minutes into the file.
+#'   three transitions that started 6, 18 and 30 minutes into the file. With
+#'   several files, a list with the onsets of each file, or one onset per file.
 #' @param protocol_baseline_length For **kinetics** test only. How many seconds
 #'   before each onset are used as baseline.
 #' @param protocol_transition_length For **kinetics** test only. How many
@@ -64,6 +67,9 @@
 #' onset of each transition (the baseline has negative times), and the breaths
 #' outside the transitions are left out.
 #'
+#' Plot the result with [autoplot()]: the band, the breaths, and the outliers
+#' in red.
+#'
 #' @references
 #' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
 #' and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
@@ -80,7 +86,7 @@
 #'
 #' @return a [tibble][tibble::tibble-package] with the data and, for each
 #'   breath, the time (`x`) and VO2 (`y`) used, the value of the response
-#'   (`.fitted`), the residual (`.resid`), the band (`lwr_pred`, `upr_pred`)
+#'   (`fitted`), the residual (`residual`), the band (`pred_low`, `pred_high`)
 #'   and whether the breath is an `outlier`.
 #' @export
 #'
@@ -102,6 +108,9 @@
 #'   protocol_transition_length = 360,
 #'   verbose = FALSE
 #'  )
+#'
+#' ## plot the outliers
+#' autoplot(data_outliers)
 #'
 #' ## get file path from example data
 #' path_example_ramp <- system.file("ramp_cosmed.xlsx", package = "whippr")
@@ -143,7 +152,10 @@ detect_outliers <- function(
   if (missing(.data)) {
     stop("No data, no fun. Please, pass the data retrieved from 'read_data()' to the function.", call. = FALSE)
   }
-  if (is.null(attr(.data, "read_data"))) {
+  ## a kinetics test can be in several files: the checks look at each of them
+  files <- if (is.data.frame(.data)) list(.data) else .data
+  in_every_file <- function(check) all(vapply(files, check, logical(1)))
+  if (!is.list(.data) || length(files) == 0 || !in_every_file(function(file) !is.null(attr(file, "read_data")))) {
     stop(
       "It looks like you did not read your data with the `read_data()` function. Make sure you use it before ",
       "continuing.", call. = FALSE
@@ -156,10 +168,10 @@ detect_outliers <- function(
     )
   }
   test_type <- match.arg(test_type)
-  if (!vo2_column %in% colnames(.data)) {
+  if (!in_every_file(function(file) vo2_column %in% colnames(file))) {
     stop("It looks like the name of the VO2 column you chose does not exist.", call. = FALSE)
   }
-  if ("outlier" %in% colnames(.data)) {
+  if (!in_every_file(function(file) !"outlier" %in% colnames(file))) {
     stop(
       "These data already have their outliers. `detect_outliers()` starts from data without outliers.", call. = FALSE
     )
@@ -172,7 +184,7 @@ detect_outliers <- function(
   }
   cleaning_method <- match.arg(cleaning_method, c("model", "local"))
 
-  time_column <- attr(.data, "time_column")
+  time_column <- attr(files[[1]], "time_column")
 
   if (test_type == "kinetics") {
     if (missing(protocol_onsets) || missing(protocol_baseline_length) || missing(protocol_transition_length)) {
@@ -225,13 +237,13 @@ detect_outliers <- function(
   results <- data.frame(
     x = time,
     y = vo2,
-    .fitted = bands$.fitted,
-    .resid = vo2 - bands$.fitted,
-    lwr_pred = bands$lwr_pred,
-    upr_pred = bands$upr_pred
+    fitted = bands$fitted,
+    residual = vo2 - bands$fitted,
+    pred_low = bands$pred_low,
+    pred_high = bands$pred_high
   )
   ## a breath without a band (too few breaths around it) is kept
-  results$outlier <- !is.na(results$lwr_pred) & !is.na(vo2) & (vo2 < results$lwr_pred | vo2 > results$upr_pred)
+  results$outlier <- !is.na(results$pred_low) & !is.na(vo2) & (vo2 < results$pred_low | vo2 > results$pred_high)
   ## the model does not describe the first seconds of a transition
   if (test_type == "kinetics" && cleaning_method == "model") {
     results$outlier[time > 0 & time <= cleaning_keep_early] <- FALSE
@@ -247,7 +259,7 @@ detect_outliers <- function(
     message(paste0("  ", n_outliers, " in ", names(n_outliers), collapse = "\n"))
   }
 
-  metadata <- attributes(.data)
+  metadata <- attributes(files[[1]])
   metadata$vo2_column <- vo2_column
   metadata$data_status <- "raw data - outliers detected"
   metadata$test_type <- test_type
@@ -259,27 +271,24 @@ detect_outliers <- function(
 
 #' Plot outliers
 #'
+#' What `autoplot()` draws for the data retrieved from `detect_outliers()`: the
+#' band, the breaths, and the outliers in red. For internal use only.
+#'
 #' @param .data The data retrieved from `detect_outliers()`.
 #'
 #' @return a patchwork object for a kinetics test, a ggplot object for an incremental test
-#' @export
+#' @keywords internal
 plot_outliers <- function(.data) {
-  if (missing(.data)) {
-    stop("No data, no fun. Please, pass the data retrieved from 'detect_outliers()' to the function.", call. = FALSE)
-  }
-  if (!"outlier" %in% colnames(.data)) {
-    stop("Are you sure you passed the data retrieved from 'detect_outliers()'?", call. = FALSE)
-  }
   colours <- whippr_colours()
   vo2_column <- if (is.null(attr(.data, "vo2_column"))) "VO2" else attr(.data, "vo2_column")
-  vo2_label <- axis_label(vo2_column, unit_of(.data, vo2_column))
+  vo2_label <- gas_label(axis_label(vo2_column, unit_of(.data, vo2_column)))
 
   band_plot <- function(data, title) {
     kept <- data[!data$outlier, ]
     out <- data[data$outlier, ]
     ggplot2::ggplot(data, ggplot2::aes(x, y)) +
-      ggplot2::geom_ribbon(ggplot2::aes(ymin = lwr_pred, ymax = upr_pred), fill = colours[["faint"]], alpha = 0.35) +
-      ggplot2::geom_line(ggplot2::aes(y = .fitted), colour = colours[["curve"]], linewidth = 0.6) +
+      ggplot2::geom_ribbon(ggplot2::aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.35) +
+      ggplot2::geom_line(ggplot2::aes(y = fitted), colour = colours[["curve"]], linewidth = 0.6) +
       ggplot2::geom_point(
         data = kept, shape = 21, size = 1.4, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]]
       ) +
@@ -301,18 +310,18 @@ plot_outliers <- function(.data) {
 
   plots <- lapply(unique(.data$transition), function(transition) {
     data <- .data[.data$transition == transition, ]
-    residuals <- ggplot2::ggplot(data, ggplot2::aes(x, .resid)) +
+    residuals <- ggplot2::ggplot(data, ggplot2::aes(x, residual)) +
       ggplot2::geom_hline(yintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
       ggplot2::geom_line(colour = colours[["muted"]], linewidth = 0.4) +
-      ggplot2::scale_y_continuous(n.breaks = 3) +
+      residual_scale(data$residual, zero = FALSE) +
       ggplot2::labs(x = axis_label("Time from the onset", "s"), y = "Residual") +
       theme_whippr(base_size = 9)
 
     patchwork::wrap_plots(
       band_plot(data, sub("^t", "T", transition)) + ggplot2::labs(x = NULL) + theme_whippr(base_size = 9),
-      residuals, ncol = 1, heights = c(5, 1)
+      residuals, ncol = 1, heights = c(3, 1)
     )
   })
 
-  patchwork::wrap_plots(plots, nrow = if (length(plots) <= 2) 1 else 2)
+  wrap_on_paper(plots, nrow = if (length(plots) <= 2) 1 else 2)
 }
