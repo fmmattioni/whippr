@@ -1,0 +1,461 @@
+---
+title: "Reading any metabolic cart file"
+---
+
+```{r, include = FALSE}
+source("setup.R")
+```
+
+Every metabolic cart exports its data in its own way. Some write Excel files, others text files. Some put the details
+of the participant above the table, others do not. Some write the time as a clock (`01:35`), others in seconds or in
+minutes. Some put the units in a row of their own, others inside the column names. `read_data()` reads them all with
+one function, and you do not have to say which device wrote the file.
+
+This article explains how `read_data()` finds the data and the time in a file, what it keeps besides the data, and how
+to check that a file was read well. It ends with the first step of most analyses: putting the breaths on a time base
+of one value per second.
+
+```{r, message = FALSE}
+library(whippr)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+## the colours of the whippr plots, for the figures of this article
+colours <- whippr_colours()
+```
+
+## Read a file
+
+Give `read_data()` the path to the file:
+
+```{r}
+path_example <- system.file("example_cosmed.xlsx", package = "whippr")
+df <- read_data(path_example)
+df
+```
+
+The result is a table with one row per breath. The lines at the top say that the data are raw (as they came out of
+the file), which column holds the time, and what the file says about the room: here the temperature and the
+barometric pressure. The time always comes first, in seconds. The other columns keep the names they have in the file.
+
+## How the table is found
+
+`read_data()` has no separate reader for each device. Instead, it reads the file as a grid of cells, like a
+spreadsheet, and applies the same rules to every file:
+
+1. **The format** is taken from the first bytes of the file, not from its extension: a `.txt` file that is really an
+   Excel file is read as Excel. In a text file, the delimiter (tab, semicolon, comma or another) is the one that
+   splits the most lines into the same number of fields.
+2. **Each cell** is a number (with a decimal point or a decimal comma), a clock time such as `01:35`, text, or empty.
+3. **The table** is the largest block of rows that hold mostly numbers and that has a time column.
+4. **The header** is the rows of text right above the table: the column names, and the units when there is a row
+   of them.
+5. **Pages** of the same test (tables with the same rows and the same first column) are put side by side.
+
+These rules were checked against exports from COSMED (Omnia and K5), CORTEX MetaSoft, Parvo Medics, Vyntus,
+Geratherm, nSpire, CardioCoach, PNOE, Medisoft and Minato, in Excel and in text files.
+
+To see the rules at work, we write a made-up export in the style of some devices. It has the details of the
+participant at the top, a row of units under the names, the time as a clock, decimal commas, a missing heart rate
+written as `-`, a marker row in the middle of the table, and a list of events under the table.
+
+```{r}
+set.seed(11)
+
+## 40 breaths, 2 to 4 s apart
+breaths <- tibble(seconds = round(cumsum(runif(40, 2, 4)))) |>
+  mutate(
+    Time = sprintf("%02d:%02d", seconds %/% 60, seconds %% 60), # a clock, mm:ss
+    VO2 = round(rnorm(n(), 1200, 80)),
+    VCO2 = round(VO2 * 0.85 + rnorm(n(), 0, 30)),
+    `VO2/kg` = format(round(VO2 / 75, 1), decimal.mark = ","), # a decimal comma
+    HR = if_else(row_number() == 7, "-", as.character(round(rnorm(n(), 110, 2)))), # one heart rate missing
+    Load = rep(c(20, 100), each = 20)
+  )
+
+## one line of text per breath, with the cells separated by semicolons
+table_lines <- breaths |>
+  unite("line", Time, VO2, VCO2, `VO2/kg`, HR, Load, sep = ";") |>
+  pull(line)
+
+export <- c(
+  "Test export",
+  "Age:;34;years",
+  "Weight:;75,0;kg",
+  "Height:;181;cm",
+  "Barometric pressure:;1013;hPa",
+  "",
+  "Time;VO2;VCO2;VO2/kg;HR;Load",
+  "mm:ss;ml/min;ml/min;ml/min/kg;bpm;W",
+  table_lines[1:20],
+  paste(breaths$Time[20], "Start of exercise", sep = ";"), # a marker: a time and a label, no data
+  table_lines[21:40],
+  "",
+  "Events",
+  paste(breaths$Time[30], "Ramp started", sep = ";")
+)
+
+path_export <- tempfile(fileext = ".txt")
+writeLines(export, path_export)
+```
+
+The first lines of the file look like this:
+
+```{r}
+writeLines(head(export, 12))
+```
+
+Here is the whole file, cell by cell, as `read_data()` sees it. Each rectangle is a cell, coloured by what it holds.
+The table is the long block of rows full of numbers; what lies around it is the header, the metadata and the events.
+
+```{r grid, echo = FALSE, fig.height = 6.5}
+cells <- tibble(line = seq_along(export), text = export) |>
+  mutate(cell = strsplit(text, ";")) |>
+  unnest_longer(cell, indices_to = "column") |>
+  mutate(kind = case_when(
+    grepl("^[0-9]{1,2}:[0-9]{2}$", cell) ~ "clock",
+    grepl("^-?[0-9]+([.,][0-9]+)?$", cell) ~ "number",
+    .default = "text"
+  ))
+
+table_rows <- which(grepl("^[0-9]{2}:[0-9]{2};[0-9]", export))
+marker_row <- which(grepl(";Start of exercise", export))
+events_rows <- which(export == "Events"):length(export)
+parts <- tibble(
+  from = c(2, min(table_rows) - 2, min(table_rows), min(events_rows)),
+  to = c(5, min(table_rows) - 1, max(table_rows), max(events_rows)),
+  at = c(3.5, min(table_rows) - 1.5, min(table_rows) + 6, max(events_rows) - 0.5),
+  label = c(
+    "details of the participant: the metadata",
+    "names and units: the header",
+    "rows of numbers with a time: the table",
+    "a list under the table: events"
+  )
+)
+
+ggplot(cells) +
+  geom_tile(aes(column, -line, fill = kind), width = 0.9, height = 0.75) +
+  scale_fill_manual(
+    values = c(number = colours[["curve"]], clock = colours[["second"]], text = colours[["muted"]]), guide = "none"
+  ) +
+  geom_segment(data = parts, aes(x = 6.8, xend = 6.8, y = -from + 0.35, yend = -to - 0.35), colour = colours[["muted"]]) +
+  geom_text(
+    data = parts, aes(x = 7.1, y = -at, label = label),
+    hjust = 0, size = 3.3, colour = colours[["muted"]]
+  ) +
+  annotate(
+    "segment", x = 2.6, xend = 6.6, y = -marker_row, yend = -marker_row, colour = colours[["muted"]], linewidth = 0.3
+  ) +
+  annotate(
+    "text", x = 7.1, y = -marker_row, label = "a time and a label, no data: an event",
+    hjust = 0, size = 3.3, colour = colours[["muted"]]
+  ) +
+  scale_x_continuous(limits = c(0.5, 12.5), expand = c(0, 0)) +
+  labs(
+    title = "The made-up export, cell by cell",
+    subtitle = "Blue: a number. Amber: a clock time. Grey: text. Blank: an empty cell."
+  ) +
+  theme_whippr() +
+  theme(
+    axis.line = element_blank(), axis.text = element_blank(), axis.ticks = element_blank(), axis.title = element_blank()
+  )
+```
+
+Now read it:
+
+```{r}
+test <- read_data(path_export)
+test
+```
+
+The table was found below the details of the participant. The clock became seconds, the decimal commas became
+numbers, and the `-` became `NA` (a missing value). The marker row is not a breath: a row that holds a time and a
+label but no data is an event.
+
+## How the time is found
+
+Every analysis needs the time, so `read_data()` finds it first. It takes the column that passes two tests.
+
+**It looks like a time.** Its name is a word for time, in one of several languages: `t`, `Time`, `Zeit` (German),
+`Temps` (French), `Tempo` (Italian and Portuguese), `Tiempo` (Spanish), `Tijd` (Dutch) or `Tid` (Danish, Norwegian and
+Swedish). Names such as `t (s)`, `Time (min)` or `Exercise time` count too. Or most of its values (more than 6 in 10)
+are written as a clock, such as `01:35` or `00:01:35`.
+
+**Its values rise through the test.** Time only goes forward. So from one row to the next, the value must go up (in
+at least 9 rows in 10) and almost never go down (in fewer than 2 rows in 100). Some devices restart the time at
+each phase of the test (rest, warm-up, exercise). Such a time still passes the test: each restart is added to the
+time before it, so that the time runs through the whole test, and a note in the read report says so.
+
+When a file has several columns that pass both tests, the one that restarts the fewest times (ideally never) is
+taken. The others are also given in seconds.
+
+When no column passes both tests, `read_data()` takes the first column whose values rise through the test, and says
+so in the read report. Here is a file whose time column has a name that is not on the list:
+
+```{r}
+set.seed(3)
+lab_file <- tibble(
+  Elapsed = round(cumsum(runif(30, 2, 4)), 1), # the time, in seconds
+  VO2 = round(rnorm(30, 1200, 80)),
+  VCO2 = round(rnorm(30, 1000, 70))
+)
+path_lab <- tempfile(fileext = ".csv")
+write.csv(lab_file, path_lab, row.names = FALSE)
+
+lab <- read_data(path_lab)
+attr(lab, "time_column")
+attr(lab, "read_report")$notes
+```
+
+`Elapsed` was taken because its values rise, and `VO2` and `VCO2` do not. If the guess is wrong, or to make it
+explicit, give the name of the time column:
+
+```{r}
+lab <- read_data(path_lab, time_column = "Elapsed")
+```
+
+### From the time in the file to seconds
+
+Once the time column is found, it is turned into seconds:
+
+* A time written as a **clock** (`mm:ss` or `hh:mm:ss`) is read as a clock, whatever the unit row says.
+* A number is read from its **unit and its size**:
+  * Excel stores a time as a fraction of a day, so a column whose values all stay below 0.5 (half a day) is read as
+    such.
+  * A unit of minutes (or `(min` in the column name) gives minutes.
+  * Some files label the time `min:sec` but store it in Excel as hours and minutes: 1 min 30 s is stored as
+    1 h 30 min. So a `min:sec` column whose values are small numbers with decimals (below 5) is read back as minutes
+    and seconds.
+  * A column with no unit, whose values have decimals, step by less than 1 and stay below 180, is taken as minutes.
+  * Anything else is taken as seconds.
+
+`read_report$time` says which reading was used. For the made-up export:
+
+```{r}
+attr(test, "read_report")$time
+```
+
+## What is kept besides the data
+
+What the file says outside the table is kept as **attributes** of the result: extra information that travels with
+the table. `attr()` gets each one.
+
+`units` holds the unit of each column, as written in the file:
+
+```{r}
+attr(test, "units")
+```
+
+`metadata` holds the details of the participant, the room and the test that were found next to a known label, in
+several languages. The values are kept as they are written, with their unit: nothing is converted. The line
+`Metadata` at the top of the printed table shows up to six of them.
+
+```{r}
+attr(test, "metadata")
+```
+
+When the file gives the room temperature, pressure or humidity only as a column of the table, the median of the
+column is taken. The COSMED example has no details of the participant, but its table has those columns:
+
+```{r}
+attr(df, "metadata")
+```
+
+`events` holds the events of the test, with their time in seconds: the marker rows of the table, and the list of
+events under it.
+
+```{r}
+attr(test, "events")
+```
+
+`read_report` says how the file was read: the sheet, the rows of the header, the first row of data, how the time was
+written, and notes on anything that was changed (rows left out, values that could not be read as numbers, a time that
+restarted and was made cumulative).
+
+```{r}
+attr(test, "read_report")
+```
+
+## Arguments for the files that need them
+
+Most files need only the path. Three arguments cover the rest:
+
+* `sheet`: an Excel file with several sheets is read from the sheet with the largest table. Give the name or number
+  of another sheet to read it instead. A note in `read_report` says when other sheets also hold tables.
+* `time_column`: the name of the time column, when the file has several and you want another one, or when the guess
+  is wrong.
+* `work_rate_column`: the name of the work rate column, to rename it to `work_rate`.
+
+```{r}
+read_data(path_export, work_rate_column = "Load") |>
+  names()
+```
+
+## Check what was read
+
+The reader cannot know what you expect, so look at the result before you analyse it. Four quick checks:
+
+* **The first and last time, and the time between breaths.** The last time should match the length of the test,
+  and a breath should come every few seconds.
+* **The units of V̇O<sub>2</sub>.** Devices export V̇O<sub>2</sub> in mL/min or in L/min, and the analyses keep the
+  unit of the file.
+* **The notes of `read_report`.** An empty result (`character(0)`) means that nothing was changed.
+* **A plot of V̇O<sub>2</sub> against time.** It shows at a glance whether the test looks like the protocol.
+
+```{r}
+df |>
+  summarise(first = min(t), last = max(t), between_breaths = median(diff(t)))
+
+attr(df, "units")["VO2"]
+attr(df, "read_report")$notes
+```
+
+```{r read-plot, fig.height = 3.8}
+ggplot(df, aes(t, VO2)) +
+  geom_point(colour = colours[["curve"]], size = 0.9) +
+  labs(
+    title = "The example file, breath by breath",
+    subtitle = "Three transitions from 20 W to a moderate work rate",
+    x = "Time (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+The three bouts of exercise are there, 6 minutes each, as the protocol says. The CORTEX example of the package gives
+V̇O<sub>2</sub> in L/min, under another name:
+
+```{r}
+step <- read_data(system.file("step_cortex.xlsx", package = "whippr"))
+attr(step, "units")[c("V'O2 (STPD)", "V'CO2")]
+```
+
+## When a file is not read well
+
+If a file is not read, or not read well, please [open an issue](https://github.com/fmmattioni/whippr/issues) and
+attach an example file. Remove the participant's details first: the name, the birth date and any ID. Replace them
+with made-up values rather than deleting the rows, so that the layout of the file stays the same.
+
+## From breaths to seconds
+
+Breaths come at uneven times: one after 2.5 s, the next after 3.8 s. Many analyses need the data on a regular time
+base instead, for example to average several repeats of the same test second by second. `interpolate()` gives a
+value at every whole second, on the straight line between the breath before and the breath after it:
+
+```{r}
+seconds_data <- interpolate(df)
+seconds_data |>
+  select(t, VO2)
+```
+
+The figure shows half a minute of the example file. The interpolated values (small dots) lie on the straight lines
+that join the breaths (large dots).
+
+```{r interpolation, echo = FALSE, fig.height = 3.8}
+window <- c(400, 430)
+## a few breaths on each side, so that the lines reach the edges
+breaths_window <- df |> filter(between(t, window[1] - 10, window[2] + 10))
+seconds_window <- seconds_data |> filter(between(t, window[1], window[2]))
+top <- max(seconds_window$VO2)
+
+ggplot(breaths_window, aes(t, VO2)) +
+  geom_line(colour = colours[["faint"]], linewidth = 0.5) +
+  geom_point(data = seconds_window, colour = colours[["second"]], size = 1) +
+  geom_point(colour = colours[["curve"]], size = 2.6) +
+  annotate("text", x = window[1], y = top, label = "breaths", colour = colours[["curve"]], hjust = 0, size = 3.4) +
+  annotate(
+    "text", x = window[1], y = top, label = "one value per second",
+    colour = colours[["second"]], hjust = 0, vjust = 2.4, size = 3.4
+  ) +
+  coord_cartesian(xlim = window) +
+  labs(
+    title = "Interpolation: one value per second",
+    subtitle = paste0("Seconds ", window[1], " to ", window[2], " of the example file"),
+    x = "Time (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+`perform_average()` then averages the data in one of three ways:
+
+* `type = "bin"`: the mean of each block of `bins` seconds. Each bin is placed at the mean time of its data.
+* `type = "rolling"`: the mean of every run of `rolling_window` rows, moved one row at a time. On interpolated data
+  a row is a second; on breaths the window counts breaths, and a warning says so.
+* `type = "ensemble"`: the mean of the rows that have the same time. It is meant for transitions that were aligned
+  to their onsets, as `vo2_kinetics()` does.
+
+```{r}
+bins <- perform_average(seconds_data, type = "bin", bins = 30)
+rolling <- perform_average(seconds_data, type = "rolling", rolling_window = 30)
+```
+
+The 30-s bins give one value every 30 s. The 30-s rolling average gives one value every second, each the mean of the
+30 s around it, so it draws a smooth line.
+
+```{r averages, fig.height = 4}
+first_transition <- function(data) filter(data, between(t, 240, 720))
+
+ggplot(first_transition(df), aes(t, VO2)) +
+  geom_point(colour = colours[["muted"]], size = 0.9) +
+  geom_line(data = first_transition(rolling), colour = colours[["second"]], linewidth = 0.7) +
+  geom_point(data = first_transition(bins), colour = colours[["curve"]], size = 2.6) +
+  annotate("text", x = 710, y = 2650, label = "30-s rolling", colour = colours[["second"]], hjust = 1, size = 3.4) +
+  annotate("text", x = 710, y = 3500, label = "30-s bins", colour = colours[["curve"]], hjust = 1, size = 3.4) +
+  labs(
+    title = "Breaths, 30-s bins and a 30-s rolling average",
+    subtitle = "The first transition of the example file; the breaths in grey",
+    x = "Time (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+Which average to use depends on the analysis. For V̇O<sub>2</sub> kinetics, the breaths of the repeated transitions
+are interpolated, aligned to their onset and averaged together, as in Lamarra et al.
+([1987](https://doi.org/10.1152/jappl.1987.62.5.2003)). Interpolation is needed to put breaths that came at
+different times in each transition on the same time base (Benson et al.
+[2017](https://doi.org/10.1152/japplphysiol.00988.2016)). `vo2_kinetics()` does this for you: see
+[moderate exercise](kinetics-moderate.html). For V̇O<sub>2max</sub> the choice of the average changes the result: see
+[V̇O<sub>2max</sub>](vo2max.html).
+
+## In short
+
+```{r, echo = FALSE}
+library(gt)
+
+tribble(
+  ~question, ~does, ~you,
+  "Which device wrote the file?",
+  "It does not need to know: it finds the table from the cells of the file.",
+  "Nothing.",
+  "Which column is the time?",
+  "A column named as a time or written as a clock, whose values rise through the test; failing that, the first
+  column whose values rise.",
+  "Give `time_column` if the guess is wrong.",
+  "In which unit is the time?",
+  "A clock is read as a clock; a number from its unit and its size. All times are given in seconds.",
+  "Check `read_report$time`.",
+  "What else does the file say?",
+  "The units, the metadata, the events and how the file was read are kept as attributes.",
+  "Read them with `attr()`.",
+  "Was the file read well?",
+  "Every change is written in the notes of `read_report`.",
+  "Check the times, the units, the notes and a plot."
+) |>
+  gt() |>
+  fmt_markdown(columns = everything()) |>
+  cols_label(question = "Question", does = md("What `read_data()` does"), you = "What you can do") |>
+  cols_width(question ~ pct(24), does ~ pct(48), you ~ pct(28)) |>
+  tab_style(cell_text(weight = 600), cells_body(columns = question)) |>
+  tab_style(cell_text(v_align = "top"), cells_body()) |>
+  gt_whippr()
+```
+
+## References
+
+Benson AP, Bowen TS, Ferguson C, Murgatroyd SR, Rossiter HB. Data collection, handling, and fitting strategies to
+optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. J Appl
+Physiol. 2017;123(1):227-242. [doi:10.1152/japplphysiol.00988.2016](https://doi.org/10.1152/japplphysiol.00988.2016)
+
+Lamarra N, Whipp BJ, Ward SA, Wasserman K. Effect of interbreath fluctuations on characterizing exercise gas exchange
+kinetics. J Appl Physiol. 1987;62(5):2003-2012.
+[doi:10.1152/jappl.1987.62.5.2003](https://doi.org/10.1152/jappl.1987.62.5.2003)

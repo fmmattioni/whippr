@@ -1,124 +1,188 @@
+url: https://fmmattioni.github.io/whippr/
+
 destination: docs
+
+figures:
+  fig.asp: 0.65
 
 template:
   bootstrap: 5
-  bootswatch: sandstone
+  light-switch: true
+  math-rendering: katex
   bslib:
-    primary: "#0054AD"
+    primary: "#183A53"
+    link-color: "#1F5FA8"
+    base_font: {google: "IBM Plex Sans"}
+    heading_font: {google: "IBM Plex Sans"}
+    code_font: {google: "IBM Plex Mono"}
     border-radius: 0.5rem
     btn-border-radius: 0.25rem
   opengraph:
     image:
       src: man/figures/header.png
-      alt: "Tools for Manipulating Gas Exchange Data"
+      alt: "Tools for analysing gas exchange data"
     twitter:
       creator: "@felipe_mattioni"
       card: summary_large_image
-  params:
-    ganalytics: UA-126092763-1
 
 authors:
   Felipe Mattioni Maturana:
     href: https://fmattioni.me
 
-toc:
-  depth: 3
-
 development:
-  mode: unreleased
+  mode: auto
 
 navbar:
-  title: ~
-  type: default
-  left:
-    - icon: fa-home fa-lg
-      href: index.html
-    - icon: fa-book fa-lg
-      text: "Articles"
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+  components:
+    articles:
+      text: Articles
       menu:
-      - text: "VO2 kinetics analysis"
-        href: articles/vo2_kinetics.html
-      - text: "Incremental test analyses"
-        href: articles/incremental.html
-    - text: Reference
-      icon: fa-balance-scale
-      href: reference/index.html
-    - text: News
-      icon: fa-newspaper
-      menu:
-      - text: "Change log"
-        href: news/index.html
-  right:
-  - icon: fa-github fa-lg
-    href: https://github.com/fmmattioni/whippr
-  - icon: fa-twitter fa-lg
-    href: https://twitter.com/felipe_mattioni
+      - text: The data
+      - text: Reading any metabolic cart file
+        href: articles/reading-files.html
+      - text: Cleaning breath-by-breath data
+        href: articles/cleaning.html
+      - text: -------
+      - text: VO2 kinetics
+      - text: Moderate exercise, and how sure we are
+        href: articles/kinetics-moderate.html
+      - text: Heavy and severe exercise
+        href: articles/kinetics-heavy.html
+      - text: Response time, O2 deficit and recovery
+        href: articles/kinetics-derived.html
+      - text: Checking a kinetics analysis
+        href: articles/kinetics-checking.html
+      - text: -------
+      - text: Incremental tests
+      - text: VO2max, averaging, plateau and verification
+        href: articles/vo2max.html
+      - text: From thresholds to training zones
+        href: articles/thresholds-zones.html
+      - text: Ramp response time and constant work rates
+        href: articles/ramp-mrt.html
+      - text: Other indices, reports and reference values
+        href: articles/test-indices.html
+      - text: Comparing two tests
+        href: articles/comparing-tests.html
+      - text: -------
+      - text: Metabolism
+      - text: Fat and carbohydrate use, and Fatmax
+        href: articles/fatmax.html
+      - text: Resting metabolic rate
+        href: articles/resting-metabolism.html
+      - text: -------
+      - text: Teaching and lab tests
+      - text: A VO2 simulator for teaching
+        href: articles/simulator.html
+      - text: "Lab tests: MAOD, VO2 from heart rate and the ACSM equations"
+        href: articles/lab-tests.html
+      - text: -------
+      - text: Best practices, with the evidence
+        href: articles/best-practices.html
+      - text: What's new in whippr 1.0
+        href: articles/whats-new.html
 
 reference:
-- title: Read data
+- title: Read and prepare the data
   desc: >
-    Read raw data from metabolic cart.
+    `read_data()` reads the file of any metabolic cart, with its units, the participant and the events of the test.
+    `interpolate()` and `perform_average()` turn breaths into seconds and averages.
   contents:
   - read_data
-- title: Interpolate data
-  desc: >
-    Interpolate data from breath-by-breath into second-by-second
-  contents:
   - interpolate
-- title: Perform averages
-  desc: >
-    Perform average on second-by-second data
-  contents:
   - perform_average
-- title: VO2 kinetics analysis
+  - print.whippr
+- title: Clean the data
   desc: >
-    Tools for performing VO2 kinetics analysis
+    `detect_outliers()` flags the breaths that lie outside the response; `run_manual_cleaner()` lets you exclude
+    breaths by hand, and `set_outliers()` repeats that cleaning in a script.
+  contents:
+  - detect_outliers
+  - autoplot.whippr
+  - run_manual_cleaner
+  - set_outliers
+- title: VO2 kinetics
+  desc: >
+    `vo2_kinetics()` analyses square-wave transitions in the moderate, heavy and severe domains, at the onset of
+    exercise or in recovery. `process_data()` and `perform_kinetics()` are its steps; `transitions_needed()` plans
+    how many transitions a test needs.
   contents:
   - vo2_kinetics
-  - detect_outliers
-  - plot_outliers
   - process_data
   - perform_kinetics
   - transitions_needed
+- title: Check a kinetics analysis
+  desc: >
+    `kinetics_checks()` lists what to look at, `kinetics_transitions()` describes each transition,
+    `kinetics_fit_quality()` compares one exponential with two, and `kinetics_diagnostics()` puts it together.
+  contents:
   - kinetics_checks
   - kinetics_transitions
   - kinetics_fit_quality
   - kinetics_diagnostics
-- title: VO2 max analysis
+- title: Incremental tests
   desc: >
-    Tools for performing incremental test analysis
+    `incremental_normalize()` describes the protocol; `vo2_max()` finds the highest VO2 and tests for a plateau;
+    `vo2_verification()` compares a verification bout with it.
   contents:
   - incremental_normalize
-  - plot_incremental
-  - detect_outliers
-  - perform_max
   - vo2_max
+  - perform_max
   - vo2_verification
+- title: Thresholds, constant work rates and training zones
+  desc: >
+    `plot_thresholds()` draws the responses against VO2 to find the thresholds by eye. `incremental_mrt()` estimates
+    how far VO2 lags behind the ramp, `incremental_work_rate()` turns a VO2 of the ramp, such as a threshold, into
+    the constant work rate that elicits it, and `incremental_zones()` builds training zones from the thresholds.
+  contents:
+  - plot_thresholds
   - incremental_mrt
   - incremental_work_rate
+  - incremental_zones
 - title: Metabolism
   desc: >
-    Fat and carbohydrate oxidation, and Fatmax
+    Fat and carbohydrate oxidation from the gas exchange, their totals over a bout, the intensity of maximal fat
+    oxidation and the crossover point, the resting metabolic rate, and the energy and units of a VO2.
   contents:
   - substrate_oxidation
+  - substrate_totals
   - fatmax
-- title: Incremental test indices
+  - fatmax_reference
+  - resting_metabolic_rate
+  - vo2_to_energy
+  - convert_vo2
+- title: Indices, reference values and reports
   desc: >
-    Ventilatory efficiency, efficiency and economy, reference values, and the nine-panel plot
+    Ventilatory efficiency, cardiovascular and breathing indices, cycling efficiency and running economy, the FRIEND
+    reference values for VO2max, the nine-panel plot, the report of a ramp test, and the comparison of two
+    tests of the same participant.
   contents:
   - incremental_indices
   - cycling_efficiency
   - running_economy
   - vo2max_percentile
   - friend_reference
-  - fatmax_reference
-  - plot_nine_panel
-- title: Additional tools
+  - plot_wasserman
+  - incremental_report
+  - starts_with("cpet_")
+  - gt_whippr
+  - incremental_compare
+- title: Laboratory tests and teaching
   desc: >
-    Collection of a few additional helpful tools
+    A simulator of the VO2 response to any load, the maximal accumulated oxygen deficit, the oxygen uptake after
+    exercise, VO2 from heart rate with an individual calibration, and the ACSM metabolic equations.
   contents:
-  - run_manual_cleaner
-  - set_outliers
+  - simulate_vo2
+  - maod
+  - epoc
+  - vo2_from_heart_rate
+  - acsm_vo2
+- title: Plot style
+  contents:
   - theme_whippr
-  - print.whippr
+  - whippr_colours
+  - gas_label
   - reexports

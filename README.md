@@ -14,10 +14,82 @@ coverage](https://codecov.io/gh/fmmattioni/whippr/branch/master/graph/badge.svg)
 [![R-CMD-check](https://github.com/fmmattioni/whippr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/fmmattioni/whippr/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-The goal of `whippr` is to provide a set of tools for manipulating gas
-exchange data from cardiopulmonary exercise testing.
+whippr analyses gas exchange data from cardiopulmonary exercise tests,
+from the file of the metabolic cart to the result and its plot. Its
+methods and defaults follow the papers that describe them, cited in the
+help page of each function and in the articles.
 
-## Why `whippr`?
+- **Read** the file of any metabolic cart, Excel or text, with the
+  units, participant, room and events: `read_data()`. [Reading
+  files](https://fmmattioni.github.io/whippr/articles/reading-files.html)
+- **Clean** the breaths that lie outside the response, or remove them by
+  hand in a window; interpolate and average: `detect_outliers()`,
+  `run_manual_cleaner()`, `interpolate()`, `perform_average()`.
+  [Cleaning](https://fmmattioni.github.io/whippr/articles/cleaning.html)
+- **V̇O<sub>2</sub> kinetics** of square-wave transitions in the
+  moderate, heavy and severe domains, at the onset and in recovery, from
+  one file or from several (one per transition or per visit), with the
+  mean response time, O<sub>2</sub> deficit, gain and slow component:
+  `vo2_kinetics()`.
+  [Moderate](https://fmmattioni.github.io/whippr/articles/kinetics-moderate.html),
+  [heavy and
+  severe](https://fmmattioni.github.io/whippr/articles/kinetics-heavy.html),
+  [derived
+  values](https://fmmattioni.github.io/whippr/articles/kinetics-derived.html)
+- **Check the kinetics**: whether the fit can be trusted, which
+  transition stands out, how many transitions you need:
+  `kinetics_checks()`, `kinetics_diagnostics()`,
+  `kinetics_transitions()`, `transitions_needed()`.
+  [Checking](https://fmmattioni.github.io/whippr/articles/kinetics-checking.html)
+- **V̇O<sub>2max</sub>** from the highest 30 s of a ramp or step test,
+  with the recovery found in the file and left out, a plateau test, the
+  secondary criteria (reported, not used to confirm the value), a
+  verification bout and the FRIEND percentile: `vo2_max()`,
+  `vo2_verification()`, `vo2max_percentile()`.
+  [V̇O<sub>2max</sub>](https://fmmattioni.github.io/whippr/articles/vo2max.html)
+- **Thresholds and training zones**: the threshold plot against
+  V̇O<sub>2</sub>, how far V̇O<sub>2</sub> lags behind a ramp, the
+  constant work rate for a V̇O<sub>2</sub> such as a threshold
+  (step-ramp-step included), and three or five training zones:
+  `plot_thresholds()`, `incremental_mrt()`, `incremental_work_rate()`,
+  `incremental_zones()`. [From thresholds to training
+  zones](https://fmmattioni.github.io/whippr/articles/thresholds-zones.html),
+  [ramp response
+  time](https://fmmattioni.github.io/whippr/articles/ramp-mrt.html)
+- **Fat and carbohydrate** oxidation and energy expenditure, their
+  totals over a bout, Fatmax and the crossover point from a step test,
+  and the resting metabolic rate: `substrate_oxidation()`,
+  `substrate_totals()`, `fatmax()`, `resting_metabolic_rate()`.
+  [Fatmax](https://fmmattioni.github.io/whippr/articles/fatmax.html),
+  [resting metabolic
+  rate](https://fmmattioni.github.io/whippr/articles/resting-metabolism.html)
+- **Indices**: V̇<sub>E</sub>/V̇CO<sub>2</sub> slope, OUES, O<sub>2</sub>
+  pulse, cycling efficiency and running economy:
+  `incremental_indices()`, `cycling_efficiency()`, `running_economy()`.
+  [Other
+  indices](https://fmmattioni.github.io/whippr/articles/test-indices.html)
+- **Reports**: a two-page report of a ramp test in one call, or built
+  section by section with your lab’s name and logo, and the comparison
+  of two tests of the same athlete: `incremental_report()`,
+  `cpet_start()` and the other `cpet_*()` functions,
+  `incremental_compare()`. [Reports and reference
+  values](https://fmmattioni.github.io/whippr/articles/test-indices.html)
+- **Teaching and lab tests**: a simulator of the V̇O<sub>2</sub> response
+  to any load, with exhaustion above the critical power, the maximal
+  accumulated oxygen deficit, the oxygen uptake after exercise,
+  V̇O<sub>2</sub> from heart rate, and the ACSM equations:
+  `simulate_vo2()`, `maod()`, `epoc()`, `vo2_from_heart_rate()`,
+  `acsm_vo2()`.
+  [Simulator](https://fmmattioni.github.io/whippr/articles/simulator.html),
+  [lab
+  tests](https://fmmattioni.github.io/whippr/articles/lab-tests.html)
+- **Plots** for every result, in the result itself or with `autoplot()`,
+  in a light and a night style, with the symbols written as in the
+  papers, and the nine-panel plot of a whole test: `autoplot()`,
+  `plot_wasserman()`, `theme_whippr()`, `whippr_colours()`,
+  `gas_label()`. `gt_whippr()` gives your tables the same look.
+
+## Why whippr?
 
 The name of the package is in honor of [Prof. Brian J
 Whipp](https://erj.ersjournals.com/content/39/1/1) and his invaluable
@@ -25,31 +97,37 @@ contribution to the field of exercise physiology.
 
 ## Installation
 
-You can install the development version of `whippr` from
-[Github](https://github.com/fmmattioni/whippr) with:
+Install whippr from CRAN:
 
 ``` r
-# install.packages("remotes")
-remotes::install_github("fmmattioni/whippr")
+install.packages("whippr")
 ```
 
-## Use
+Or the development version from
+[GitHub](https://github.com/fmmattioni/whippr):
 
-### Read data
+``` r
+# install.packages("pak")
+pak::pak("fmmattioni/whippr")
+```
+
+## Read a file
+
+`read_data()` finds the table in the file from its contents, so it does
+not need to know which metabolic cart wrote it. The time comes first, in
+seconds; the units, the participant and the events of the test are kept
+beside the data.
 
 ``` r
 library(whippr)
 
-## example file that comes with the package for demonstration purposes
 path_example <- system.file("example_cosmed.xlsx", package = "whippr")
-
-df <- read_data(path = path_example, metabolic_cart = "cosmed")
-
+df <- read_data(path_example)
 df
-#> # Metabolic cart: COSMED 
 #> # Data status: raw data
 #> # Time column: t
-#> # A tibble: 754 × 119
+#> # Metadata: temperature 21 °C, pressure 666 mmHg
+#> # A tibble: 754 × 118
 #>        t    Rf    VT    VE   VO2  VCO2 O2exp CO2exp `VE/VO2` `VE/VCO2` `VO2/Kg`
 #>    <dbl> <dbl> <dbl> <dbl> <dbl> <dbl> <dbl>  <dbl>    <dbl>     <dbl>    <dbl>
 #>  1     2  8.08 1.19   9.60  380.  301.  185.   52.9     25.3      31.9     4.58
@@ -63,37 +141,7 @@ df
 #>  9    31 17.7  1.51  26.7  1048.  860.  234.   68.8     25.5      31.0    12.6 
 #> 10    35 14.2  1.68  23.8   973.  794.  257.   79.3     24.5      30.0    11.7 
 #> # ℹ 744 more rows
-#> # ℹ 108 more variables: R <dbl>, FeO2 <dbl>, FeCO2 <dbl>, HR <dbl>,
-#> #   `VO2/HR` <dbl>, Load1 <dbl>, Load2 <dbl>, Load3 <dbl>, Phase <dbl>,
-#> #   Marker <lgl>, FetO2 <dbl>, FetCO2 <dbl>, FiO2 <dbl>, FiCO2 <dbl>, Ti <dbl>,
-#> #   Te <dbl>, Ttot <dbl>, `Ti/Ttot` <dbl>, IV <dbl>, PetO2 <dbl>, PetCO2 <dbl>,
-#> #   `P(a-et)CO2` <dbl>, SpO2 <dbl>, `VD(phys)` <dbl>, `VD/VT` <dbl>,
-#> #   `Env. Temp.` <dbl>, `Analyz. Temp.` <dbl>, `Analyz. Press.` <dbl>, …
-```
-
-### Interpolate
-
-``` r
-df %>% 
-  interpolate()
-#> # Metabolic cart: COSMED 
-#> # Data status: interpolated data
-#> # Time column: t
-#> # A tibble: 2,159 × 114
-#>        t    Rf    VT    VE   VO2  VCO2 O2exp CO2exp `VE/VO2` `VE/VCO2` `VO2/Kg`
-#>    <dbl> <dbl> <dbl> <dbl> <dbl> <dbl> <dbl>  <dbl>    <dbl>     <dbl>    <dbl>
-#>  1     2  8.08 1.19   9.60  380.  301.  185.   52.9     25.3      31.9     4.58
-#>  2     3 15.6  1.05  15.4   622.  483.  163.   46.8     24.9      31.9     7.50
-#>  3     4 23.2  0.915 21.2   864.  665.  141.   40.8     24.5      31.9    10.4 
-#>  4     5 21.3  1.21  24.1   978.  767.  187.   54.9     24.6      31.6    11.8 
-#>  5     6 19.4  1.51  27.1  1091.  870.  233.   69.0     24.8      31.3    13.1 
-#>  6     7 17.5  1.81  30.0  1204.  973.  279.   83.1     24.9      30.9    14.5 
-#>  7     8 15.6  2.11  32.9  1317. 1075.  325.   97.2     25.0      30.6    15.9 
-#>  8     9 17.3  1.80  30.1  1176.  955.  279.   81.2     25.7      31.8    14.2 
-#>  9    10 19.0  1.49  27.2  1035.  834.  233.   65.2     26.5      33.0    12.5 
-#> 10    11 20.6  1.18  24.4   894.  714.  188.   49.2     27.3      34.1    10.8 
-#> # ℹ 2,149 more rows
-#> # ℹ 103 more variables: R <dbl>, FeO2 <dbl>, FeCO2 <dbl>, HR <dbl>,
+#> # ℹ 107 more variables: R <dbl>, FeO2 <dbl>, FeCO2 <dbl>, HR <dbl>,
 #> #   `VO2/HR` <dbl>, Load1 <dbl>, Load2 <dbl>, Load3 <dbl>, Phase <dbl>,
 #> #   FetO2 <dbl>, FetCO2 <dbl>, FiO2 <dbl>, FiCO2 <dbl>, Ti <dbl>, Te <dbl>,
 #> #   Ttot <dbl>, `Ti/Ttot` <dbl>, IV <dbl>, PetO2 <dbl>, PetCO2 <dbl>,
@@ -101,168 +149,96 @@ df %>%
 #> #   `Env. Temp.` <dbl>, `Analyz. Temp.` <dbl>, `Analyz. Press.` <dbl>, …
 ```
 
-### Perform averages
+## V̇O<sub>2</sub> kinetics
 
-#### Bin-average
-
-``` r
-## example of performing 30-s bin-averages
-df %>% 
-  interpolate() %>% 
-  perform_average(type = "bin", bins = 30)
-#> # Metabolic cart: COSMED 
-#> # Data status: averaged data - 30-s bins
-#> # Time column: t
-#> # A tibble: 72 × 114
-#>        t    Rf    VT    VE   VO2  VCO2 O2exp CO2exp `VE/VO2` `VE/VCO2` `VO2/Kg`
-#>    <dbl> <dbl> <dbl> <dbl> <dbl> <dbl> <dbl>  <dbl>    <dbl>     <dbl>    <dbl>
-#>  1    30  16.3  1.75  26.5 1032.  852.  272.   80.5     25.7      31.4     12.4
-#>  2    60  19.0  1.39  25.1 1046.  822.  211.   65.0     24.1      30.7     12.6
-#>  3    90  16.6  1.76  28.1 1164.  949.  268.   85.0     24.3      29.7     14.0
-#>  4   120  17.8  1.93  25.7 1054.  853.  296.   92.5     24.6      30.5     12.7
-#>  5   150  15.4  1.68  24.6  993.  823.  257.   80.4     24.8      29.9     12.0
-#>  6   180  18.1  1.38  25.1 1058.  833.  209.   65.4     24.0      30.4     12.7
-#>  7   210  22.3  1.37  29.1 1122.  935.  213.   63.4     26.0      31.3     13.5
-#>  8   240  16.6  1.91  24.9  966.  825.  301.   89.5     25.8      30.2     11.6
-#>  9   270  16.8  1.64  26.2 1044.  896.  252.   79.7     25.2      29.4     12.6
-#> 10   300  14.5  2.09  27.2 1097.  945.  322.  103.      24.6      28.8     13.2
-#> # ℹ 62 more rows
-#> # ℹ 103 more variables: R <dbl>, FeO2 <dbl>, FeCO2 <dbl>, HR <dbl>,
-#> #   `VO2/HR` <dbl>, Load1 <dbl>, Load2 <dbl>, Load3 <dbl>, Phase <dbl>,
-#> #   FetO2 <dbl>, FetCO2 <dbl>, FiO2 <dbl>, FiCO2 <dbl>, Ti <dbl>, Te <dbl>,
-#> #   Ttot <dbl>, `Ti/Ttot` <dbl>, IV <dbl>, PetO2 <dbl>, PetCO2 <dbl>,
-#> #   `P(a-et)CO2` <dbl>, SpO2 <dbl>, `VD(phys)` <dbl>, `VD/VT` <dbl>,
-#> #   `Env. Temp.` <dbl>, `Analyz. Temp.` <dbl>, `Analyz. Press.` <dbl>, …
-```
-
-#### Rolling-average
+Three transitions from 20 W to a moderate work rate, 6 minutes each:
+whippr removes the breaths that lie outside the response, aligns and
+averages the transitions, and fits the model.
 
 ``` r
-## example of performing 30-s rolling-averages
-df %>% 
-  interpolate() %>% 
-  perform_average(type = "rolling", rolling_window = 30)
-#> # Metabolic cart: COSMED 
-#> # Data status: averaged data - 30-s rolling average
-#> # Time column: t
-#> # A tibble: 2,130 × 114
-#>        t    Rf    VT    VE   VO2  VCO2 O2exp CO2exp `VE/VO2` `VE/VCO2` `VO2/Kg`
-#>    <dbl> <dbl> <dbl> <dbl> <dbl> <dbl> <dbl>  <dbl>    <dbl>     <dbl>    <dbl>
-#>  1  16.5  16.4  1.75  26.5 1033.  852.  271.   80.1     25.7      31.3     12.4
-#>  2  17.5  16.6  1.76  27.0 1054.  870.  273.   80.7     25.7      31.3     12.7
-#>  3  18.5  16.7  1.78  27.3 1067.  882.  276.   81.6     25.7      31.3     12.9
-#>  4  19.5  16.4  1.80  27.4 1071.  887.  280.   82.8     25.7      31.2     12.9
-#>  5  20.5  16.2  1.82  27.4 1071.  888.  282.   83.6     25.7      31.1     12.9
-#>  6  21.5  16.0  1.82  27.3 1068.  885.  282.   83.8     25.7      31.1     12.9
-#>  7  22.5  16.0  1.81  27.1 1062.  880.  280.   83.4     25.7      31.1     12.8
-#>  8  23.5  16.0  1.78  26.9 1052.  871.  277.   82.4     25.6      31.0     12.7
-#>  9  24.5  16.1  1.77  26.7 1048.  867.  274.   81.8     25.5      31.0     12.6
-#> 10  25.5  16.1  1.76  26.6 1050.  868.  273.   81.9     25.4      30.8     12.6
-#> # ℹ 2,120 more rows
-#> # ℹ 103 more variables: R <dbl>, FeO2 <dbl>, FeCO2 <dbl>, HR <dbl>,
-#> #   `VO2/HR` <dbl>, Load1 <dbl>, Load2 <dbl>, Load3 <dbl>, Phase <dbl>,
-#> #   FetO2 <dbl>, FetCO2 <dbl>, FiO2 <dbl>, FiCO2 <dbl>, Ti <dbl>, Te <dbl>,
-#> #   Ttot <dbl>, `Ti/Ttot` <dbl>, IV <dbl>, PetO2 <dbl>, PetCO2 <dbl>,
-#> #   `P(a-et)CO2` <dbl>, SpO2 <dbl>, `VD(phys)` <dbl>, `VD/VT` <dbl>,
-#> #   `Env. Temp.` <dbl>, `Analyz. Temp.` <dbl>, `Analyz. Press.` <dbl>, …
-```
-
-### Perform VO<sub>2</sub> kinetics analysis
-
-``` r
-results_kinetics <- vo2_kinetics(
-  .data = df,
+kinetics <- vo2_kinetics(
+  df,
   intensity_domain = "moderate",
-  vo2_column = "VO2",
-  protocol_n_transitions = 3,
+  protocol_onsets = c(360, 1080, 1800),
   protocol_baseline_length = 360,
   protocol_transition_length = 360,
-  cleaning_level = 0.95,
+  ## the baselines of transitions 2 and 3 are the recovery from the bout before
   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-  fit_level = 0.95,
-  fit_bin_average = 5,
-  fit_phase_1_length = 20,
-  fit_baseline_length = 120,
-  fit_transition_length = 240,
-  verbose = TRUE
+  verbose = FALSE
 )
-#> ──────────────────────────  * V̇O₂ kinetics analysis *  ─────────────────────────
-#> ✔ Detecting outliers
-#> • 14 outliers found in transition 1
-#> • 15 outliers found in transition 2
-#> • 13 outliers found in transition 3
-#> ✔ Processing data...
-#> ✔       └─ Removing outliers
-#> ✔       └─ Interpolating each transition
-#> ✔       └─ Ensemble-averaging transitions
-#> ✔       └─ Performing 5-s bin averages
-#> ✔ Fitting data...
-#> ✔       └─ Fitting baseline
-#> ✔       └─ Fitting transition
-#> ✔       └─ Calculating residuals
-#> ✔       └─ Preparing plots
-#> ──────────────────────────────────  * DONE *  ──────────────────────────────────
+
+kinetics$model_summary[[1]]
+#> # A tibble: 4 × 7
+#>   term     estimate std_error statistic  p_value conf_low conf_high
+#>   <chr>       <dbl>     <dbl>     <dbl>    <dbl>    <dbl>     <dbl>
+#> 1 baseline   1029.      19.0      54.1  9.37e-26    989.     1068. 
+#> 2 Amp        2047.      12.7     162.   3.77e-59   2021.     2072. 
+#> 3 TD           13.3      1.40      9.46 7.32e-12     10.4      16.1
+#> 4 tau          20.1      1.53     13.1  2.82e-16     17.0      23.1
+kinetics$plot_model[[1]]
 ```
 
-### Perform VO<sub>2max</sub> analysis
+<img src="man/figures/README-kinetics-1.png" alt="" width="100%" />
+
+`kinetics_checks()` then says whether the analysis can be trusted:
+whether the fit follows the data, how wide the confidence interval of
+the time constant is, and whether one transition changes the result.
 
 ``` r
-df_incremental <- read_data(path = system.file("ramp_cosmed.xlsx", package = "whippr"), metabolic_cart = "cosmed")
+kinetics_checks(kinetics)
+#> 8 checks: 8 passed, 0 notes, 0 warnings
+#> ✔ Transitions         3 transitions.
+#> ✔ Time constant       20.1 s, known to within 3.1 s either way (95% interval 17.0 to 23.1 s).
+#> ✔ Bins                The 5-s bins are longer than the 2.9 s between breaths, so bins do not repeat the same breath.
+#> ✔ Residuals           The residuals cross the curve about as often as random noise would: 22 stretches above or below it, about 23 expected (p = 0.327). The curve follows the shape of the data.
+#> ✔ Fit window          The fit ends at 240 s, after the steady state (94 s).
+#> ✔ Slow component      No slow component: one exponential describes the whole transition as well as two.
+#> ✔ Starts              The fit was started from 3 different first guesses and all reached the same curve.
+#> ✔ Single transitions  The transitions are alike: none has another baseline, a drifting baseline, another time constant, or much more noise than the others.
+```
 
-vo2_max(
-  .data = df_incremental, ## data from `read_data()`
-  vo2_column = "VO2",
+## V̇O<sub>2max</sub>
+
+A ramp test of 25 W/min after 4 minutes at 20 W. `vo2_max()` takes the
+highest 30-s rolling average and tests for a plateau.
+
+``` r
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+
+max_test <- vo2_max(
+  ramp,
   vo2_relative_column = "VO2/Kg",
   heart_rate_column = "HR",
   rer_column = "R",
-  detect_outliers = TRUE,
-  average_method = "bin",
-  average_length = 30,
-  plot = TRUE,
-  verbose = TRUE,
-  ## arguments for `incremental_normalize()`
   incremental_type = "ramp",
-  has_baseline = TRUE,
-  baseline_length = 240, ## 4-min baseline
-  work_rate_magic = TRUE, ## produce a work rate column
-  baseline_intensity = 20, ## baseline was performed at 20 W
-  ramp_increase = 25, ## 25 W/min ramp
-  ## arguments for `detect_outliers()`
-  test_type = "incremental",
-  cleaning_level = 0.95, 
-  method_incremental = "linear"
+  baseline_length = 240,
+  work_rate_magic = TRUE,
+  baseline_intensity = 20,
+  ramp_increase = 25,
+  verbose = FALSE
 )
-#> ────────────────────────────  * V̇O₂ max analysis *  ────────────────────────────
-#> ✔ Normalizing incremental data...
-#> ✔ Detecting outliers
-#> • 2 outlier(s) found in baseline
-#> • 15 outlier(s) found in ramp
-#> ✔ Filtering out outliers...
-#> ✔ Interpolating from breath-by-breath into second-by-second...
-#> ✔ Performing averages...
-#> # A tibble: 1 × 6
-#>   VO2max_absolute VO2max_relative POpeak HRmax RERmax plot  
-#>             <dbl>           <dbl>  <int> <dbl>  <dbl> <list>
-#> 1           3514.            45.8    303   193   1.13 <gg>
+
+max_test$plot[[1]]
 ```
 
-## Metabolic carts currently supported
+<img src="man/figures/README-vo2max-1.png" alt="" width="100%" />
 
-- [COSMED](https://www.cosmed.com/en/)
-- [CORTEX](https://cortex-medical.com/EN)
-- [NSpire](https://www.pressebox.de/pressemitteilung/nspire-health-gmbh/ZAN-100-Diagnostische-Spirometrie/boxid/745555)
-- Parvo Medics
-- [Geratherm
-  Respiratory](https://www.geratherm-respiratory.com/our-products/cpet)
-- [CardioCoach](https://korr.com/go/cardiocoach/)
+## Learn more
 
-## Online app
+The [site](https://fmmattioni.github.io/whippr/) has an article for each
+item of the list above, with the evidence behind each default, and a
+checklist of best practices.
 
-Would you like to perform VO<sub>2</sub> kinetics analyses but don’t
-know R? No problem! You can use our online app: [VO2 Kinetics
-App](https://exphyslab.com/kinetics/)
+## Metabolic carts
 
-## Code of Conduct
+`read_data()` has no reader per device. It was checked against exports
+from COSMED (Omnia and K5), CORTEX MetaSoft, Parvo Medics, Vyntus,
+Geratherm, nSpire, CardioCoach, PNOE, Medisoft and Minato, in Excel and
+text files. If a file of yours is not read well, please [open an
+issue](https://github.com/fmmattioni/whippr/issues) with an example file
+(without the participant’s details).
+
+## Code of conduct
 
 Please note that this project is released with a [Contributor Code of
 Conduct](https://www.contributor-covenant.org/version/1/0/0/code-of-conduct.html).

@@ -25,13 +25,15 @@ Imports:
     rlang,
     pillar
 Suggests:
+    dplyr,
     gt,
     htmltools,
     knitr,
     pagedown,
     rmarkdown,
-    fansi,
-    collapsibleTree,
     testthat,
-    shiny
+    shiny,
+    systemfonts
+VignetteBuilder: knitr
+Config/Needs/website: ragg, tidyr, purrr, readr
 Config/roxygen2/version: 8.1.1

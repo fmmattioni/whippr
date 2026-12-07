@@ -6,7 +6,7 @@
 ^docs$
 ^pkgdown$
 ^\.github$
-^vignettes$
+^vignettes/articles$
 ^codecov\.yml$
 ^CRAN-SUBMISSION$
 ^cran-comments\.md$

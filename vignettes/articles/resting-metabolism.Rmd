@@ -1,0 +1,490 @@
+---
+title: "Resting metabolic rate"
+---
+
+```{r, include = FALSE}
+source("setup.R")
+```
+
+```{r, include = FALSE}
+## an advice table: the first column in bold, text aligned at the top, links and symbols written in markdown
+advice_table <- function(rows, labels) {
+  rows |>
+    gt::gt() |>
+    gt::fmt_markdown(columns = gt::everything()) |>
+    gt::cols_label(.list = as.list(labels)) |>
+    gt::cols_width(1 ~ gt::pct(13), 2 ~ gt::pct(30), 3 ~ gt::pct(31), 4 ~ gt::pct(26)) |>
+    gt::tab_style(gt::cell_text(weight = 600), gt::cells_body(columns = 1)) |>
+    gt::tab_style(gt::cell_text(v_align = "top"), gt::cells_body()) |>
+    gt_whippr()
+}
+compher <- "[Compher et al. 2006](https://doi.org/10.1016/j.jada.2006.02.009)"
+fullmer <- "[Fullmer et al. 2015](https://doi.org/10.1016/j.jand.2015.04.003)"
+```
+
+The **resting metabolic rate** (RMR) is the energy the body spends when it does nothing: awake, lying still, after a
+fast, in a comfortable room. It is given in kilocalories per day (kcal/day). Dietitians use it to plan how much a client
+should eat ([Frankenfield et al. 2005](https://doi.org/10.1016/j.jada.2005.02.005)). It can be measured from the gases
+breathed in and out (indirect calorimetry, explained in [fat and carbohydrate use](fatmax.html)), or predicted from body
+mass, height, age and sex.
+
+This article covers:
+
+* how to prepare the participant and run the measurement, from two systematic reviews;
+* how `resting_metabolic_rate()` finds the steadiest minutes of the measurement;
+* how the Weir equation turns V̇O<sub>2</sub> and V̇CO<sub>2</sub> into kcal/day;
+* how the respiratory quotient checks the measurement;
+* how far the Mifflin-St Jeor prediction can sit from a measured value.
+
+The code uses these packages. The colours of the figures come from `whippr_colours()`, so that the figures match the
+plots of whippr:
+
+```{r packages, message = FALSE}
+library(whippr)
+library(dplyr)
+library(purrr)
+library(readr)
+library(ggplot2)
+
+colours <- whippr_colours()
+```
+
+## Before the measurement
+
+Eating, coffee, smoking, exercise, moving and a cold room all raise the metabolic rate for a while. The preparation
+removes these effects. Two systematic reviews from the evidence analysis work of the
+American dietetics associations give the rules ([Compher et al. 2006](https://doi.org/10.1016/j.jada.2006.02.009);
+[Fullmer et al. 2015](https://doi.org/10.1016/j.jand.2015.04.003)). They grade their conclusions from I (strong,
+consistent evidence) to V (no studies).
+
+```{r before, echo = FALSE}
+tribble(
+  ~what, ~advice, ~why, ~evidence,
+  "Food",
+  "Fast for at least 7 hours.",
+  "Meals of 450 to 1500 kcal raise the metabolic rate for at least 3 to 5 h; after 1300 kcal the effect was gone at
+  7 h.",
+  paste0("Systematic review, grade II (", fullmer, "); at least 5 h, grade II (", compher, ")"),
+  "Caffeine",
+  "None for at least 4 hours.",
+  "Caffeine and other stimulants raise the metabolic rate for at least 4 h.",
+  paste0("Systematic reviews, grades II and III (", compher, "; ", fullmer, ")"),
+  "Nicotine",
+  "None for more than 140 minutes (2 h in the older review).",
+  "Smoking raises the metabolic rate for at least 140 min.",
+  paste0("Systematic reviews, grades II and III (", compher, "; ", fullmer, ")"),
+  "Alcohol",
+  "None for at least 2 hours.",
+  "",
+  paste0("Systematic review, grade III (", compher, ")"),
+  "Exercise",
+  "No moderate or vigorous exercise for 12 to 48 hours.",
+  "After 90 min of resistance exercise the metabolic rate was still 3% higher 48 h later.",
+  paste0(
+    "Expert consensus, no studies on the timing (", fullmer, "); single study, grade III, for resistance exercise"
+  ),
+  "Rest before",
+  "30 minutes lying quietly, without reading, music or fidgeting; 20 minutes may be enough.",
+  "Every study reached a resting state by minute 30; participants who moved did not rest by minute 20.",
+  paste0("Systematic review, grade I (", fullmer, ")"),
+  "Room",
+  "Quiet, dim, at 22 to 25 °C, or a blanket.",
+  "A room below 20 °C raised the metabolic rate.",
+  paste0("Systematic review, grade II (", fullmer, ")"),
+  "Time of day",
+  "Any time, if the participant is at rest.",
+  "Time of day had little effect.",
+  paste0("Systematic review, grade III (", fullmer, ")")
+) |>
+  advice_table(labels = c(what = "", advice = "What to do", why = "Why", evidence = "Evidence"))
+```
+
+## During the measurement
+
+The first minutes of a measurement hold changes in the gases that do not come from metabolism (artefacts), so they are
+left out ([Fullmer et al. 2015](https://doi.org/10.1016/j.jand.2015.04.003)). The reviews say what to keep:
+
+* **Leave out the first 5 minutes**, then find **5 minutes in a steady state** ([Compher et al.
+  2006](https://doi.org/10.1016/j.jada.2006.02.009), grade II). Four minutes are enough ([Fullmer et al.
+  2015](https://doi.org/10.1016/j.jand.2015.04.003), grade III): 4 minutes agreed with 5 minutes within 2%, and 3
+  minutes did not.
+* A **steady state** is a stretch in which the gases barely change from one minute to the next. It is measured with
+  the **coefficient of variation** (CV): the standard deviation of the minute values divided by their mean, as a
+  percentage. A CV of 10% or less in both V̇O<sub>2</sub> and V̇CO<sub>2</sub> counts as steady.
+* When no steady state is found, measure two or three times ([Compher et al.
+  2006](https://doi.org/10.1016/j.jada.2006.02.009)).
+* Even a good measurement is not exact: repeated measurements of the same participant differ by 3 to 5% within a day
+  and by up to 10% over weeks to months ([Compher et al. 2006](https://doi.org/10.1016/j.jada.2006.02.009), grade II).
+
+## A simulated resting measurement
+
+whippr has no example file of a measurement at rest, so we make one. The simulator of whippr,
+[`simulate_vo2()`](../reference/simulate_vo2.html), cannot help here: it models cycling (its lowest state is pedalling
+at 0 W) and gives no V̇CO<sub>2</sub>. So **the data below are made by hand**, not measured: 25 minutes of breaths of a
+man lying still, with a V̇O<sub>2</sub> of about 250 mL/min. V̇O<sub>2</sub> starts higher and settles over the first
+minutes, the kind of change the 5 discarded minutes are meant to remove. From 13 to 14.5 minutes the man moves. Every
+breath is a little larger or smaller than the average, which moves V̇O<sub>2</sub> and V̇CO<sub>2</sub> together; the
+sizes of these effects are our choice.
+
+```{r simulate-rest}
+set.seed(1)
+rest_breaths <- tibble(t = seq(5, 25 * 60, by = 5)) |> # a breath every 5 s for 25 minutes
+  mutate(
+    ## the VO2 without noise settles from about 330 to 250 mL/min, and is 60 mL/min higher while the man moves
+    vo2_true = 250 + 80 * exp(-t / 240) + if_else(t > 13 * 60 & t < 14.5 * 60, 60, 0),
+    ## each breath is about 10% larger or smaller than the average
+    VO2 = round(vo2_true * rnorm(n(), 1, 0.1)),
+    ## VCO2 is 0.83 times VO2, with a little noise of its own
+    VCO2 = round(0.83 * VO2 + rnorm(n(), 0, 10))
+  )
+
+## read_data() reads files, so the breaths go through a temporary file: the names, a row of units, the breaths
+path <- tempfile(fileext = ".csv")
+write_lines(c("t,VO2,VCO2", "s,mL/min,mL/min"), path)
+rest_breaths |>
+  select(t, VO2, VCO2) |>
+  write_csv(path, append = TRUE)
+
+rest <- read_data(path)
+rest
+```
+
+## Finding the steadiest minutes
+
+`resting_metabolic_rate()` follows the reviews, with their defaults:
+
+1. It averages V̇O<sub>2</sub> and V̇CO<sub>2</sub> over each minute, counted from the start of the file.
+2. It leaves out the first 5 minutes (`discard = 5`).
+3. It takes every run of 5 minutes in a row after them (`window = 5`), and works out the CV of the 5 minute values of
+   V̇O<sub>2</sub> and of V̇CO<sub>2</sub>.
+4. A run is a steady state when both CVs are 10% or less (`cv = 10`).
+5. Of all the runs, it keeps the steadiest: the one whose larger CV is the lowest. No source says which run to keep
+   when several are steady, so this is whippr's choice.
+
+```{r rmr}
+rmr <- resting_metabolic_rate(rest, body_mass = 70, height = 175, age = 30, sex = "male")
+rmr |> select(rmr, vo2, vco2, rq, window_start, window_end, cv_vo2, cv_vco2, steady)
+rmr$plot[[1]]
+```
+
+The figure shows the breaths (circles) and the minute averages (lines). The first 5 minutes are left out, and the
+shaded window is the one that was kept: from `r rmr$window_start / 60` to `r rmr$window_end / 60` minutes.
+
+The column `rq` is the **respiratory quotient** (RQ): V̇CO<sub>2</sub> divided by V̇O<sub>2</sub>. It is the same
+ratio that the exercise articles call the respiratory exchange ratio (RER); the reviews on resting measurements call
+it RQ.
+
+To see why that window won, here are the same steps by hand. Each run of 5 minutes is named by the minute it starts
+at:
+
+```{r windows}
+cv <- function(x) 100 * sd(x) / mean(x)
+
+## minute 1 holds the breaths from 0 to 60 s, minute 2 those from 60 to 120 s, and so on
+minutes <- rest |>
+  mutate(minute = pmax(ceiling(t / 60), 1)) |>
+  group_by(minute) |>
+  summarise(vo2 = mean(VO2), vco2 = mean(VCO2))
+
+## a run from `from` to `from + 5` minutes holds minutes from + 1 to from + 5
+windows <- map(5:20, \(from) {
+  minutes |>
+    filter(minute > from, minute <= from + 5) |>
+    summarise(from = from, cv_vo2 = cv(vo2), cv_vco2 = cv(vco2))
+}) |>
+  list_rbind() |>
+  mutate(larger = pmax(cv_vo2, cv_vco2))
+kept <- slice_min(windows, larger)
+kept
+```
+
+```{r windows-plot, fig.height = 4}
+ggplot(windows, aes(from, larger)) +
+  ## the runs that overlap the movement, from 13 to 14.5 minutes
+  annotate("rect", xmin = 8.5, xmax = 14.5, ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.3) +
+  annotate(
+    "text", x = 11.5, y = 0, label = "runs that include\nthe movement", vjust = 0, size = 3.2,
+    lineheight = 1, colour = colours[["muted"]]
+  ) +
+  geom_hline(yintercept = 10, colour = colours[["outlier"]], linewidth = 0.5, linetype = "22") +
+  annotate(
+    "text", x = 20, y = 10, label = "10%: steady below", hjust = 1, vjust = -0.5, size = 3.2,
+    colour = colours[["outlier"]]
+  ) +
+  geom_line(colour = colours[["curve"]], linewidth = 0.8) +
+  geom_point(colour = colours[["curve"]], size = 2) +
+  geom_point(data = kept, colour = colours[["accent"]], size = 3.2) +
+  geom_text(
+    data = kept, aes(label = sprintf("kept: %d to %d min\nCV %.1f%%", from, from + 5, larger)),
+    hjust = "inward", vjust = -0.6, size = 3.2, lineheight = 1, colour = colours[["accent"]]
+  ) +
+  scale_x_continuous(breaks = seq(5, 20, by = 3)) +
+  expand_limits(y = 0) +
+  labs(
+    title = "How steady is each run of 5 minutes?",
+    subtitle = gas_label("The larger of the two CVs (VO2 and VCO2) of each run"),
+    x = "Start of the run (min)", y = "Larger CV (%)"
+  ) +
+  theme_whippr()
+```
+
+Of the `r nrow(windows)` runs, `r sum(windows$larger <= 10)` are steady (both CVs of 10% or less). The runs that
+include the movement are the least steady, and the kept run, from `r kept$from` to `r kept$from + 5` minutes, has the
+lowest CV, as the function found. If no run is steady, the function keeps the steadiest anyway, sets `steady` to
+`FALSE`, and says so in a message.
+
+## From the gases to kcal/day: the Weir equation
+
+Weir ([1949](https://doi.org/10.1113/jphysiol.1949.sp004363)) worked out how much energy each litre of oxygen
+releases. It depends a little on the fuel: about 4.74 kcal per litre of oxygen when fat is burnt, and 5.05 kcal when
+carbohydrate is burnt (his Table 1). The RQ reflects the mix of fuels, so the energy of a litre of oxygen is a
+straight line on the RQ. Weir added protein, which he took to give about one eighth of the energy, and found his short
+equation:
+
+$$\text{kcal} = 3.9 \times \text{litres of } O_2 + 1.1 \times \text{litres of } CO_2$$
+
+When protein gives 10 to 14% of the energy, its error is less than 1 in 500. With V̇O<sub>2</sub> and
+V̇CO<sub>2</sub> in L/min, multiplying by 1440 minutes gives kcal/day. Here, by hand:
+
+```{r weir}
+1440 * (3.9 * rmr$vo2 / 1000 + 1.1 * rmr$vco2 / 1000)
+```
+
+the same as the `rmr` of the function, `r format(round(rmr$rmr), big.mark = ",")` kcal/day.
+
+The data are simulated, so the values they were built from are known: in the kept window, the V̇O<sub>2</sub>
+without the noise of the breaths, and the RMR that goes with it, are
+
+```{r built-from}
+## without noise, VCO2 is 0.83 times VO2 in the simulation
+built_from <- rest_breaths |>
+  filter(t > rmr$window_start, t <= rmr$window_end) |>
+  summarise(vo2 = mean(vo2_true)) |>
+  mutate(rmr = 1440 * (3.9 * vo2 / 1000 + 1.1 * 0.83 * vo2 / 1000))
+built_from
+```
+
+The measurement gave `r round(rmr$vo2)` mL/min and `r format(round(rmr$rmr), big.mark = ",")` kcal/day, and the data
+were built from `r round(built_from$vo2)` mL/min and `r format(round(built_from$rmr), big.mark = ",")` kcal/day: a
+difference of `r sprintf("%+.1f", 100 * (rmr$rmr / built_from$rmr - 1))`%, from the noise of the breaths in only 5
+minutes. A real
+measurement carries this kind of error too, and one measurement alone cannot show how large it was.
+
+```{r weir-plot, echo = FALSE, fig.height = 3.8}
+## Weir (1949), equation 9: the kcal of one litre of oxygen at each RQ, with protein one eighth of the energy
+weir <- tibble(rq = c(0.7, 1), kcal = 3.9 + 1.1 * rq)
+measured <- tibble(rq = rmr$rq, kcal = 3.9 + 1.1 * rmr$rq)
+more_energy <- 100 * (weir$kcal[2] / weir$kcal[1] - 1)
+
+ggplot(weir, aes(rq, kcal)) +
+  geom_line(colour = colours[["curve"]], linewidth = 0.9) +
+  geom_text(
+    aes(label = sprintf("%.2f kcal", kcal)), hjust = c(0, 1), vjust = -1, size = 3.2, colour = colours[["muted"]]
+  ) +
+  geom_point(data = measured, colour = colours[["accent"]], size = 3) +
+  geom_text(
+    data = measured, aes(label = sprintf("this measurement:\nRQ %.2f, %.2f kcal per litre", rq, kcal)),
+    vjust = 1.5, size = 3.2, lineheight = 1, colour = colours[["accent"]]
+  ) +
+  scale_y_continuous(limits = c(0, 5.8), breaks = 0:5, expand = c(0, 0)) +
+  labs(
+    title = sprintf("From an RQ of 0.7 to 1.0, a litre of oxygen gives %.0f%% more energy", more_energy),
+    subtitle = gas_label("Weir (1949): 3.9 + 1.1 x RQ kcal per litre of O2, with protein one eighth of the energy"),
+    x = "Respiratory quotient", y = gas_label("kcal per litre of O2")
+  ) +
+  theme_whippr()
+```
+
+The line runs from `r sprintf("%.2f", 3.9 + 1.1 * 0.7)` kcal at an RQ of 0.7 to `r sprintf("%.2f", 3.9 + 1.1)` kcal at
+an RQ of 1.0. These ends are a little below the 4.74 and 5.05 kcal of pure fat and pure carbohydrate, because the
+short equation counts one eighth of the energy as protein, whose litre of oxygen gives less (4.46 kcal; Weir's Table
+1). From one end to the other, a litre of oxygen gives `r round(more_energy)`% more energy; the axis of the figure
+starts at zero to show that change at its real size. The RMR therefore depends mostly on V̇O<sub>2</sub>: a
+measurement that gets V̇O<sub>2</sub> wrong by 10% gets the RMR wrong by about 10%, whatever the RQ.
+
+If you collected the urine and measured its nitrogen (g/day), give it with `urinary_nitrogen`: the protein is then
+measured instead of assumed (Weir's equation 10).
+
+## The energy and the units of any V̇O<sub>2</sub>
+
+`vo2_to_energy()` applies the same line to any V̇O<sub>2</sub>, at rest or during exercise, with the RER at which it
+was measured. Over the 1440 minutes of a day it gives the RMR again:
+
+```{r vo2-to-energy}
+vo2_to_energy(rmr$vo2, rer = rmr$rq) * 1440
+```
+
+It has no default RER, because the RER changes the result by up to 7%: the round "5 kcal per litre" often used for
+exercise matches an RER of about 0.96 and is 7% too high when fat is burnt. Its help page gives the values to use when
+the RER was not measured, and the equations of `substrate_oxidation()` as an alternative to Weir's.
+
+`convert_vo2()` changes the unit. One MET is 3.5 mL/kg/min: Jetté et al.
+([1990](https://doi.org/10.1002/clc.4960130809)) define it as the V̇O<sub>2</sub> of sitting quietly at rest, and
+call 3.5 an approximate average. In 769 adults (83% women, mean BMI about 30), the V̇O<sub>2</sub> measured lying at
+rest was 2.6 mL/kg/min on average, and only 2% of them reached 3.5
+([Byrne et al. 2005](https://doi.org/10.1152/japplphysiol.00023.2004)). One MET is therefore usually more than the
+V̇O<sub>2</sub> of rest. For this simulated man, at 70 kg:
+
+```{r convert-vo2}
+convert_vo2(rmr$vo2, from = "mL/min", to = "mL/kg/min", body_mass = 70)
+convert_vo2(rmr$vo2, from = "mL/min", to = "MET", body_mass = 70)
+```
+
+## The respiratory quotient checks the measurement
+
+In healthy adults who had fasted overnight, the RQ ranged from 0.68 to 0.90
+([Fullmer et al. 2015](https://doi.org/10.1016/j.jand.2015.04.003)). The review uses it as a check:
+
+* **Below 0.67 or above 1.3**: outside what the body can produce. Suspect an error and repeat the measurement.
+* **0.91 to 1.3** in an adult who fasted: suspect a problem and consider repeating it.
+* **0.67 to 0.90**: accept it. An RQ in this range cannot tell whether the participant really fasted: after a meal the
+  RQ rose by only 0.03 to 0.05.
+
+`resting_metabolic_rate()` gives a message in the first two cases. Here is the same measurement with V̇CO<sub>2</sub>
+12% higher, as if the man had breathed faster than needed and blown off CO<sub>2</sub> stored in his body, which can
+push the RQ towards 1 ([Keir et al. 2022](https://doi.org/10.1007/s40279-021-01581-z)):
+
+```{r rq-check, message = TRUE}
+rest |>
+  mutate(VCO2 = 1.12 * VCO2) |>
+  resting_metabolic_rate(plot = FALSE) |>
+  select(rmr, rq)
+```
+
+## Measured or predicted?
+
+Without a metabolic cart, the RMR is predicted from body size. The equation of Mifflin et al.
+([1990](https://doi.org/10.1093/ajcn/51.2.241)) comes from 498 healthy adults aged 19 to 78 years, of normal weight
+(264) or obese (234):
+
+$$RMR = 9.99 \times \text{mass (kg)} + 6.25 \times \text{height (cm)} - 4.92 \times \text{age (y)} + 5 \text{ (men) or } - 161 \text{ (women)}$$
+
+With `body_mass`, `height`, `age` and `sex`, `resting_metabolic_rate()` gives it as `predicted`, and the measured RMR
+as a percentage of it:
+
+```{r predicted}
+rmr |> select(rmr, predicted, percent_predicted)
+```
+
+How far can the prediction be off? A systematic review compared four common equations with measured values
+([Frankenfield et al. 2005](https://doi.org/10.1016/j.jada.2005.02.005)). Mifflin-St Jeor was the most reliable of
+them. In its strongest validation study it was within 10% of the measured RMR for 82% of 83 nonobese adults and for
+70% of 47 obese adults. The largest errors were 18% (nonobese) and 20% (obese) below the measured value, and 15% above
+it. Older adults and ethnic minorities were underrepresented: no study of older adults reported how many were
+predicted within 10%, and in two studies of adults aged 50 to 81 the prediction fell up to 18% (men) and 31% (women)
+below the measured value.
+
+```{r predicted-plot, echo = FALSE, fig.height = 2.8}
+## the measured value, the band of +-10% around it, and the prediction
+compare <- tibble(
+  what = c("measured", "Mifflin-St Jeor"),
+  kcal = c(rmr$rmr, rmr$predicted),
+  colour = c(colours[["accent"]], colours[["curve"]])
+)
+
+ggplot(compare, aes(kcal, 1)) +
+  annotate(
+    "rect", xmin = 0.9 * rmr$rmr, xmax = 1.1 * rmr$rmr, ymin = 0.6, ymax = 1.4, fill = colours[["faint"]], alpha = 0.4
+  ) +
+  annotate(
+    "text", x = 0.9 * rmr$rmr, y = 1.4, label = "within 10% of the measured value", hjust = 0, vjust = -0.6,
+    size = 3.2, colour = colours[["muted"]]
+  ) +
+  geom_point(aes(colour = colour), size = 3.4) +
+  ## each label beside its point: the lower value on the left, the higher on the right
+  geom_text(
+    aes(
+      label = sprintf("%s\n%s kcal/day", what, format(round(kcal), big.mark = ",")), colour = colour,
+      hjust = if_else(kcal == min(kcal), 1.15, -0.15)
+    ),
+    size = 3.2, lineheight = 1
+  ) +
+  scale_colour_identity() +
+  scale_x_continuous(limits = c(0.8, 1.2) * rmr$rmr) +
+  scale_y_continuous(limits = c(0.3, 1.7)) +
+  labs(
+    title = "The prediction and the measurement",
+    subtitle = "For about 4 in 5 nonobese adults the prediction lands in the grey band",
+    x = "Resting metabolic rate (kcal/day)", y = NULL
+  ) +
+  theme_whippr() +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), axis.line.y = element_blank())
+```
+
+For this simulated man the measured RMR is `r round(rmr$percent_predicted)`% of the predicted one. For a single adult, a
+prediction can be off by a fifth or more; a careful measurement, repeated on another day, varies by 3 to 10%.
+
+## In short
+
+```{r in-short, echo = FALSE}
+tribble(
+  ~topic, ~advice, ~found, ~evidence,
+  "Preparation",
+  "Fast 7 h, no caffeine 4 h, no nicotine for more than 140 min, no hard exercise for 12 to 48 h.",
+  "Each of these raises the metabolic rate for hours.",
+  paste0("Systematic reviews, grades II and III, consensus (", compher, "; ", fullmer, ")"),
+  "Rest",
+  "30 min lying quietly before the measurement (20 may do).",
+  "All studies reached rest by minute 30.",
+  paste0("Systematic review, grade I (", fullmer, ")"),
+  "Steady state",
+  "Leave out 5 min, then keep 5 min (at least 4) with a CV of 10% or less in V̇O<sub>2</sub> and V̇CO<sub>2</sub> (the
+  defaults).",
+  "4 min agreed with 5 min within 2%; 3 min did not.",
+  paste0("Systematic reviews, grades II and III (", compher, "; ", fullmer, ")"),
+  "No steady state",
+  "Measure two or three times.",
+  "",
+  paste0("Systematic review, grade II (", compher, ")"),
+  "Energy",
+  "Weir's short equation (the default); give the urinary nitrogen if you have it.",
+  "Error below 1 in 500 when protein gives 10 to 14% of the energy.",
+  "Derivation ([Weir 1949](https://doi.org/10.1113/jphysiol.1949.sp004363))",
+  "RQ",
+  "Repeat below 0.67 or above 1.3; consider repeating from 0.91 to 1.3 after a fast.",
+  "Fasted adults had an RQ of 0.68 to 0.90.",
+  paste0("Systematic review, grade II, with consensus recommendations (", fullmer, ")"),
+  "Prediction",
+  "Prefer a measurement; Mifflin-St Jeor is the best of the common equations.",
+  "Within 10% for 82% of nonobese and 70% of obese adults; errors up to 20%, more in older women.",
+  "Systematic review ([Frankenfield et al. 2005](https://doi.org/10.1016/j.jada.2005.02.005))",
+  "Repeats",
+  "Treat changes below about 10% over weeks as possible noise.",
+  "Repeated measurements differ by 3 to 5% within a day and up to 10% over weeks.",
+  paste0("Systematic review, grade II (", compher, ")")
+) |>
+  advice_table(labels = c(topic = "", advice = "What to do", found = "What the studies found", evidence = "Evidence"))
+```
+
+## References
+
+Byrne NM, Hills AP, Hunter GR, Weinsier RL, Schutz Y. Metabolic equivalent: one size does not fit all. J Appl
+Physiol. 2005;99(3):1112-1119.
+[doi:10.1152/japplphysiol.00023.2004](https://doi.org/10.1152/japplphysiol.00023.2004)
+
+Compher C, Frankenfield D, Keim N, Roth-Yousey L. Best practice methods to apply to measurement of resting metabolic
+rate in adults: a systematic review. J Am Diet Assoc. 2006;106(6):881-903.
+[doi:10.1016/j.jada.2006.02.009](https://doi.org/10.1016/j.jada.2006.02.009)
+
+Frankenfield D, Roth-Yousey L, Compher C. Comparison of predictive equations for resting metabolic rate in healthy
+nonobese and obese adults: a systematic review. J Am Diet Assoc. 2005;105(5):775-789.
+[doi:10.1016/j.jada.2005.02.005](https://doi.org/10.1016/j.jada.2005.02.005)
+
+Fullmer S, Benson-Davies S, Earthman CP, Frankenfield DC, Gradwell E, Lee PSP, et al. Evidence analysis library review
+of best practices for performing indirect calorimetry in healthy and non-critically ill individuals. J Acad Nutr Diet.
+2015;115(9):1417-1446. [doi:10.1016/j.jand.2015.04.003](https://doi.org/10.1016/j.jand.2015.04.003)
+
+Jetté M, Sidney K, Blümchen G. Metabolic equivalents (METS) in exercise testing, exercise prescription, and
+evaluation of functional capacity. Clin Cardiol. 1990;13(8):555-565.
+[doi:10.1002/clc.4960130809](https://doi.org/10.1002/clc.4960130809)
+
+Keir DA, Iannetta D, Mattioni Maturana F, Kowalchuk JM, Murias JM. Identification of non-invasive exercise thresholds:
+methods, strategies, and an online app. Sports Med. 2022;52(2):237-255.
+[doi:10.1007/s40279-021-01581-z](https://doi.org/10.1007/s40279-021-01581-z)
+
+Mifflin MD, St Jeor ST, Hill LA, Scott BJ, Daugherty SA, Koh YO. A new predictive equation for resting energy
+expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241-247.
+[doi:10.1093/ajcn/51.2.241](https://doi.org/10.1093/ajcn/51.2.241)
+
+Weir JB de V. New methods for calculating metabolic rate with special reference to protein metabolism. J Physiol.
+1949;109(1-2):1-9. [doi:10.1113/jphysiol.1949.sp004363](https://doi.org/10.1113/jphysiol.1949.sp004363)

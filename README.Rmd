@@ -9,8 +9,18 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.path = "man/figures/README-",
+  fig.width = 7,
+  fig.height = 4.5,
+  dpi = 200,
+  dev = "ragg_png",
   out.width = "100%"
 )
+plex <- requireNamespace("systemfonts", quietly = TRUE) &&
+  isTRUE(tryCatch(
+    suppressMessages(systemfonts::require_font("IBM Plex Sans", fallback = "sans")),
+    error = function(e) FALSE
+  ))
+if (plex) options(whippr.font = "IBM Plex Sans")
 ```
 
 # whippr <img src='man/figures/logo.png' align="right" height="240" />
@@ -22,128 +32,150 @@ knitr::opts_chunk$set(
 [![R-CMD-check](https://github.com/fmmattioni/whippr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/fmmattioni/whippr/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-The goal of `whippr` is to provide a set of tools for manipulating gas exchange data from cardiopulmonary exercise testing.
+whippr analyses gas exchange data from cardiopulmonary exercise tests, from the file of the metabolic cart to the
+result and its plot. Its methods and defaults follow the papers that describe them, cited in the help page of each
+function and in the articles.
 
-## Why `whippr`?
+* **Read** the file of any metabolic cart, Excel or text, with the units, participant, room and events:
+  `read_data()`. [Reading files](https://fmmattioni.github.io/whippr/articles/reading-files.html)
+* **Clean** the breaths that lie outside the response, or remove them by hand in a window; interpolate and average:
+  `detect_outliers()`, `run_manual_cleaner()`, `interpolate()`, `perform_average()`.
+  [Cleaning](https://fmmattioni.github.io/whippr/articles/cleaning.html)
+* **V̇O<sub>2</sub> kinetics** of square-wave transitions in the moderate, heavy and severe domains, at the onset and
+  in recovery, from one file or from several (one per transition or per visit), with the mean response time,
+  O<sub>2</sub> deficit, gain and slow component: `vo2_kinetics()`.
+  [Moderate](https://fmmattioni.github.io/whippr/articles/kinetics-moderate.html), [heavy and severe](https://fmmattioni.github.io/whippr/articles/kinetics-heavy.html),
+  [derived values](https://fmmattioni.github.io/whippr/articles/kinetics-derived.html)
+* **Check the kinetics**: whether the fit can be trusted, which transition stands out, how many transitions you
+  need: `kinetics_checks()`, `kinetics_diagnostics()`, `kinetics_transitions()`, `transitions_needed()`.
+  [Checking](https://fmmattioni.github.io/whippr/articles/kinetics-checking.html)
+* **V̇O<sub>2max</sub>** from the highest 30 s of a ramp or step test, with the recovery found in the file and left
+  out, a plateau test, the secondary criteria (reported, not used to confirm the value), a verification bout and the
+  FRIEND percentile: `vo2_max()`, `vo2_verification()`, `vo2max_percentile()`. [V̇O<sub>2max</sub>](https://fmmattioni.github.io/whippr/articles/vo2max.html)
+* **Thresholds and training zones**: the threshold plot against V̇O<sub>2</sub>, how far V̇O<sub>2</sub> lags behind
+  a ramp, the constant work rate for a V̇O<sub>2</sub> such as a threshold (step-ramp-step included), and three or
+  five training zones: `plot_thresholds()`, `incremental_mrt()`, `incremental_work_rate()`, `incremental_zones()`.
+  [From thresholds to training zones](https://fmmattioni.github.io/whippr/articles/thresholds-zones.html), [ramp response time](https://fmmattioni.github.io/whippr/articles/ramp-mrt.html)
+* **Fat and carbohydrate** oxidation and energy expenditure, their totals over a bout, Fatmax and the crossover point
+  from a step test, and the resting metabolic rate: `substrate_oxidation()`, `substrate_totals()`, `fatmax()`,
+  `resting_metabolic_rate()`. [Fatmax](https://fmmattioni.github.io/whippr/articles/fatmax.html), [resting metabolic rate](https://fmmattioni.github.io/whippr/articles/resting-metabolism.html)
+* **Indices**: V̇<sub>E</sub>/V̇CO<sub>2</sub> slope, OUES, O<sub>2</sub> pulse, cycling efficiency and running
+  economy: `incremental_indices()`, `cycling_efficiency()`, `running_economy()`.
+  [Other indices](https://fmmattioni.github.io/whippr/articles/test-indices.html)
+* **Reports**: a two-page report of a ramp test in one call, or built section by section with your lab's name and
+  logo, and the comparison of two tests of the same athlete: `incremental_report()`, `cpet_start()` and the other
+  `cpet_*()` functions, `incremental_compare()`.
+  [Reports and reference values](https://fmmattioni.github.io/whippr/articles/test-indices.html)
+* **Teaching and lab tests**: a simulator of the V̇O<sub>2</sub> response to any load, with exhaustion above the
+  critical power, the maximal accumulated oxygen deficit, the oxygen uptake after exercise, V̇O<sub>2</sub> from heart
+  rate, and the ACSM equations: `simulate_vo2()`, `maod()`, `epoc()`, `vo2_from_heart_rate()`, `acsm_vo2()`.
+  [Simulator](https://fmmattioni.github.io/whippr/articles/simulator.html),
+  [lab tests](https://fmmattioni.github.io/whippr/articles/lab-tests.html)
+* **Plots** for every result, in the result itself or with `autoplot()`, in a light and a night style, with the
+  symbols written as in the papers, and the nine-panel plot of a whole test: `autoplot()`, `plot_wasserman()`,
+  `theme_whippr()`, `whippr_colours()`, `gas_label()`. `gt_whippr()` gives your tables the same look.
 
-The name of the package is in honor of [Prof. Brian J Whipp](https://erj.ersjournals.com/content/39/1/1) and his invaluable contribution to the field of exercise physiology.
+## Why whippr?
+
+The name of the package is in honor of [Prof. Brian J Whipp](https://erj.ersjournals.com/content/39/1/1) and his
+invaluable contribution to the field of exercise physiology.
 
 ## Installation
 
-You can install the development version of `whippr` from [Github](https://github.com/fmmattioni/whippr) with:
+Install whippr from CRAN:
 
 ``` r
-# install.packages("remotes")
-remotes::install_github("fmmattioni/whippr")
+install.packages("whippr")
 ```
 
-## Use
+Or the development version from [GitHub](https://github.com/fmmattioni/whippr):
 
-### Read data
+``` r
+# install.packages("pak")
+pak::pak("fmmattioni/whippr")
+```
+
+## Read a file
+
+`read_data()` finds the table in the file from its contents, so it does not need to know which metabolic cart wrote
+it. The time comes first, in seconds; the units, the participant and the events of the test are kept beside the data.
 
 ```{r}
 library(whippr)
 
-## example file that comes with the package for demonstration purposes
 path_example <- system.file("example_cosmed.xlsx", package = "whippr")
-
-df <- read_data(path = path_example)
-
+df <- read_data(path_example)
 df
 ```
 
-### Interpolate
+## V̇O<sub>2</sub> kinetics
 
-```{r}
-df %>% 
-  interpolate()
-```
+Three transitions from 20 W to a moderate work rate, 6 minutes each: whippr removes the breaths that lie outside the
+response, aligns and averages the transitions, and fits the model.
 
-### Perform averages
-
-#### Bin-average
-
-```{r}
-## example of performing 30-s bin-averages
-df %>% 
-  interpolate() %>% 
-  perform_average(type = "bin", bins = 30)
-```
-
-#### Rolling-average
-
-```{r}
-## example of performing 30-s rolling-averages
-df %>% 
-  interpolate() %>% 
-  perform_average(type = "rolling", rolling_window = 30)
-```
-
-
-### Perform VO<sub>2</sub> kinetics analysis
-
-```{r}
-results_kinetics <- vo2_kinetics(
-  .data = df,
+```{r kinetics}
+kinetics <- vo2_kinetics(
+  df,
   intensity_domain = "moderate",
-  vo2_column = "VO2",
   protocol_onsets = c(360, 1080, 1800),
   protocol_baseline_length = 360,
   protocol_transition_length = 360,
+  ## the baselines of transitions 2 and 3 are the recovery from the bout before
   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-  fit_level = 0.95,
-  fit_bin_average = 5,
-  fit_phase_1_length = 20,
-  fit_baseline_length = 120,
-  fit_transition_length = 240,
-  verbose = TRUE
+  verbose = FALSE
 )
+
+kinetics$model_summary[[1]]
+kinetics$plot_model[[1]]
 ```
 
-### Perform VO<sub>2max</sub> analysis
+`kinetics_checks()` then says whether the analysis can be trusted: whether the fit follows the data, how wide the
+confidence interval of the time constant is, and whether one transition changes the result.
 
 ```{r}
-df_incremental <- read_data(path = system.file("ramp_cosmed.xlsx", package = "whippr"))
+kinetics_checks(kinetics)
+```
 
-vo2_max(
-  .data = df_incremental, ## data from `read_data()`
-  vo2_column = "VO2",
+## V̇O<sub>2max</sub>
+
+A ramp test of 25 W/min after 4 minutes at 20 W. `vo2_max()` takes the highest 30-s rolling average and tests for a
+plateau.
+
+```{r vo2max}
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+
+max_test <- vo2_max(
+  ramp,
   vo2_relative_column = "VO2/Kg",
   heart_rate_column = "HR",
   rer_column = "R",
-  detect_outliers = TRUE,
-  average_method = "bin",
-  average_length = 30,
-  plot = TRUE,
-  verbose = TRUE,
-  ## arguments for `incremental_normalize()`
   incremental_type = "ramp",
-  has_baseline = TRUE,
-  baseline_length = 240, ## 4-min baseline
-  work_rate_magic = TRUE, ## produce a work rate column
-  baseline_intensity = 20, ## baseline was performed at 20 W
-  ramp_increase = 25, ## 25 W/min ramp
-  ## arguments for `detect_outliers()`
-  test_type = "incremental", 
+  baseline_length = 240,
+  work_rate_magic = TRUE,
+  baseline_intensity = 20,
+  ramp_increase = 25,
+  verbose = FALSE
 )
+
+max_test$plot[[1]]
 ```
 
-## Metabolic carts currently supported
+## Learn more
 
-* [COSMED](https://www.cosmed.com/en/)
-* [CORTEX](https://cortex-medical.com/EN)
-* [NSpire](https://www.pressebox.de/pressemitteilung/nspire-health-gmbh/ZAN-100-Diagnostische-Spirometrie/boxid/745555)
-* Parvo Medics
-* [Geratherm Respiratory](https://www.geratherm-respiratory.com/our-products/cpet)
-* [CardioCoach](https://korr.com/go/cardiocoach/)
+The [site](https://fmmattioni.github.io/whippr/) has an article for each item of the list above, with the evidence
+behind each default, and a checklist of best practices.
 
-## Online app
+## Metabolic carts
 
-Would you like to perform VO<sub>2</sub> kinetics analyses but don't know R? No problem! You can use our online app: [VO2 Kinetics App](https://exphyslab.com/kinetics/)
+`read_data()` has no reader per device. It was checked against exports from COSMED (Omnia and K5), CORTEX MetaSoft,
+Parvo Medics, Vyntus, Geratherm, nSpire, CardioCoach, PNOE, Medisoft and Minato, in Excel and text files. If a file of
+yours is not read well, please [open an issue](https://github.com/fmmattioni/whippr/issues) with an example file
+(without the participant's details).
 
-## Code of Conduct
+## Code of conduct
 
-Please note that this project is released with a [Contributor Code of Conduct](https://www.contributor-covenant.org/version/1/0/0/code-of-conduct.html).
-By participating in this project you agree to abide by its terms.
+Please note that this project is released with a [Contributor Code of
+Conduct](https://www.contributor-covenant.org/version/1/0/0/code-of-conduct.html). By participating in this project
+you agree to abide by its terms.
 
 <div>Icons made by <a href="https://www.flaticon.com/authors/monkik" title="monkik">monkik</a> from <a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a></div>
