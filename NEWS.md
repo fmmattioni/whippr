@@ -1,5 +1,8 @@
 # whippr (development version)
 
+* `simulate_vo2()` ends exercise above the critical power at exhaustion (`w_prime`).
+* `simulate_vo2()` has phase I (`phase1_fraction`, `phase1_tau`) and the slow drift of long exercise (`drift`, `drift_start`), which can end a bout below the critical power.
+* New `simulate_vo2()` simulates the breath-by-breath VO2 of any sequence of loads, for teaching.
 * Every plot has a new look, on white: the data and their fit in blue, the answer in green with its value written beside it. `options(whippr.style = "classic")` brings back the cream background. `theme_whippr()` has a `style` argument and a smaller default size.
 * `plot_incremental()` no longer needs the ggforce package. whippr needs ggplot2 4.0.0 or later.
 * New `incremental_indices()` gives the indices of an incremental test: OUES, VE/VCO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve.
