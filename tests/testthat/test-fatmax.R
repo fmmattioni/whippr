@@ -52,6 +52,44 @@ test_that("substrate oxidation handles units, high ratios and the data of a file
   expect_error(substrate_oxidation(df, vco2_column = "CO2"), "column CO2 does not exist")
 })
 
+test_that("the totals of a bout are the areas under the rates", {
+  # 10 minutes of the worked example of Jeukendrup and Wallis (2005): VO2 2.5 and VCO2 2.25 L/min
+  bout <- new_whippr_tibble(
+    tibble::tibble(t = seq(0, 600, by = 5), VO2 = 2.5, VCO2 = 2.25),
+    list(time_column = "t", units = c(t = "s", VO2 = "l/min", VCO2 = "l/min"))
+  )
+  rates <- substrate_oxidation(data.frame(VO2 = 2.5, VCO2 = 2.25))
+  totals <- substrate_totals(substrate_oxidation(bout))
+  expect_s3_class(totals, "tbl_df")
+  expect_named(totals, c("duration", "fat", "carbohydrate", "energy", "fat_energy", "rer"))
+  expect_equal(totals$duration, 10)
+  expect_equal(
+    c(totals$fat, totals$carbohydrate, totals$energy),
+    10 * c(rates$fat_oxidation, rates$carbohydrate_oxidation, rates$energy_expenditure)
+  )
+  expect_equal(c(totals$fat_energy, totals$rer), c(rates$fat_energy, 0.9))
+
+  # VO2 rising in a straight line at an RER of 0.85: the rates are straight lines too, so the trapezoids are exact.
+  # From 120 to 480 s, VO2 goes from 1.2 to 1.8 L/min, 1.5 on average, for 6 minutes
+  ramp <- bout
+  ramp$VO2 <- 1 + ramp$t / 600
+  ramp$VCO2 <- 0.85 * ramp$VO2
+  totals <- substrate_totals(substrate_oxidation(ramp), from = 120, to = 480)
+  expect_equal(totals$duration, 6)
+  expect_equal(totals$fat, 6 * 1.5 * (1.695 - 1.701 * 0.85))
+  expect_equal(totals$carbohydrate, 6 * 1.5 * (4.210 * 0.85 - 2.962))
+  expect_equal(totals$rer, 0.85)
+  # the breaths left out as outliers are bridged by a straight line: the same areas here
+  ramp$outlier <- ramp$t %in% c(200, 205, 300)
+  expect_equal(substrate_totals(substrate_oxidation(ramp), from = 120, to = 480), totals)
+  # the rows need not be in time order
+  shuffled <- substrate_oxidation(ramp)[rev(seq_len(nrow(ramp))), ]
+  expect_equal(substrate_totals(shuffled, from = 120, to = 480), totals)
+
+  expect_error(substrate_totals(rates), "must be the result of `substrate_oxidation\\(\\)`")
+  expect_error(substrate_totals(substrate_oxidation(bout), from = 700), "fewer than two rows")
+})
+
 test_that("the values of the completed steps are averaged", {
   breaths <- data.frame(time = seq(2, 400, by = 2), vo2 = seq(2, 400, by = 2))
   steps <- step_values(breaths, step_length = 120)
@@ -126,7 +164,7 @@ test_that("Fatmax takes the options and the result of vo2_max()", {
 
   expect_true(all(is.na(silent()$percent_vo2max)))
   expect_true(all(is.na(silent()$heart_rate)))
-  expect_equal(silent(vo2_max = data.frame(VO2max_absolute = 3.6))$percent_vo2max[1], 100 * 1.2 / 3.6, tolerance = 1e-3)
+  expect_equal(silent(vo2_max = data.frame(vo2max_absolute = 3.6))$percent_vo2max[1], 100 * 1.2 / 3.6, tolerance = 1e-3)
 
   # a wider zone
   wide <- silent(zone = 0.2)
@@ -136,6 +174,31 @@ test_that("Fatmax takes the options and the result of vo2_max()", {
   expect_false(isTRUE(all.equal(silent(equation = "frayn")$fat_oxidation[1], silent()$fat_oxidation[1])))
   # the window that is averaged does not matter in a test without noise
   expect_equal(silent(average_last = 120)$vo2, silent()$vo2)
+})
+
+test_that("the crossover can be set to another share of carbohydrate", {
+  test <- simulate_fatmax()
+  steps <- attr(fatmax(test, verbose = FALSE), "steps")
+  carbohydrate <- 100 - steps$fat_energy
+  # 70% of the energy from carbohydrate (Michallet et al., 2008), between the fifth and the sixth step
+  res <- fatmax(test, crossover = 70, verbose = FALSE)
+  by_hand <- 2.1 + (70 - carbohydrate[5]) / (carbohydrate[6] - carbohydrate[5]) * 0.3
+  expect_equal(res$vo2[res$marker == "Crossover"], by_hand)
+  expect_gt(by_hand, fatmax(test, verbose = FALSE)$vo2[6])
+  expect_equal(attr(res, "crossover"), 70)
+  expect_true(any(grepl("70% of the energy", plot_text(autoplot(res)))))
+
+  # never reached, or reached from the first step on
+  expect_message(
+    fatmax(simulate_fatmax(steps = 7), crossover = 95), "carbohydrate gave less than 95% of the energy at every step"
+  )
+  expect_true(is.na(fatmax(simulate_fatmax(steps = 7), crossover = 95, verbose = FALSE)$vo2[6]))
+  expect_false(any(grepl("Crossover", plot_text(autoplot(
+    fatmax(simulate_fatmax(steps = 7), crossover = 95, verbose = FALSE)
+  )))))
+  # a low share is reached before Fatmax: the label goes to the right of the line
+  expect_true(any(grepl("5% of the energy", plot_text(autoplot(fatmax(test, crossover = 5, verbose = FALSE))))))
+  expect_error(fatmax(test, crossover = 100), "between 0 and 100")
 })
 
 test_that("Fatmax says what it cannot do and what to keep in mind", {
@@ -171,10 +234,22 @@ test_that("the example step test gives the same numbers", {
   # not a Fatmax test: the ratio is close to 1 from the start
   expect_message(
     res <- fatmax(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", heart_rate_column = "HF"),
-    "no crossover in this test"
+    "no crossover in this test: carbohydrate gave at least 50% of the energy from the first step on"
   )
   expect_equal(res$vo2[1:5], c(1.506236, 1.408495, 1.598264, 1.396870, 1.955558), tolerance = 1e-5)
   expect_equal(res$fat_oxidation[c(1, 4)], c(0.1983328, 0.2617080), tolerance = 1e-5)
   expect_true(is.na(res$vo2[6]))
   expect_equal(nrow(attr(res, "steps")), 9)
+})
+
+test_that("the label of the Fatmax zone says the zone that was asked for", {
+  result <- fatmax(simulate_fatmax(), zone = 0.05, verbose = FALSE)
+  plot <- autoplot.whippr_fatmax(result)
+  labels <- unlist(lapply(plot$layers, function(layer) layer$aes_params$label))
+  expect_true("Fatmax zone\nwithin 5%" %in% labels)
+  # VO2 is written with its symbol on the axis, and by its value and unit in the labels
+  expect_equal(plot$labels$x, gas_label("VO2 (L/min)"))
+  expect_true(any(grepl("^Fatmax at 1.20 L/min", labels)))
+  expect_true(any(grepl("^Crossover at 1.73 L/min", labels)))
+  expect_false(any(grepl("VO2", labels)))
 })

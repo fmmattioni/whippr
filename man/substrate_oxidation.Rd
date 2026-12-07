@@ -47,22 +47,24 @@ With VO2 and VCO2 in L/min and \code{n} the urinary nitrogen excretion in g/min,
 }
 
 
-The equations differ in the carbohydrate they assume to be oxidised. Frayn (1983) and Peronnet and Massicotte
-(1991) assume glucose, as at rest. Jeukendrup and Wallis (2005) derived theirs for exercise: 20\% glucose and 80\%
-muscle glycogen at moderate to high intensity, and half of each at low intensity. The equations of Peronnet and
-Massicotte are taken from the table of Jeukendrup and Wallis (2005).
+The equations differ in the carbohydrate they assume to be oxidised. Frayn (1983) and Peronnet and Massicotte (1991)
+count all of it as glucose, as most equations made for rest do (Jeukendrup and Wallis, 2005). Jeukendrup and Wallis
+(2005) derived theirs for exercise: 20\% glucose and 80\% muscle glycogen at moderate to high intensity, and half of
+each at low intensity. The equations of Peronnet and Massicotte are taken from the table of Jeukendrup and Wallis
+(2005).
 
 The energy expenditure is the energy of the two: 9.75 kcal per gram of fat, and per gram of carbohydrate 4.07
-kcal (moderate), 3.95 kcal (low) or 3.74 kcal (glucose) (Jeukendrup and Wallis, 2005).
+kcal (moderate), 3.95 kcal (low) or 3.74 kcal (glucose, \code{"frayn"}) (Jeukendrup and Wallis, 2005). With
+\code{"peronnet"} a gram of glucose gives 3.868 kcal (Peronnet and Massicotte, 1991, Table 1), so that a litre of oxygen
+gives the energy of their table: from 4.851 kcal at an RER of 0.704 (fat alone) to 5.189 kcal at 0.996 (glucose
+alone).
 
 \strong{When the numbers stop being valid.} The calculation takes all the CO2 that is breathed out to come from
 oxidation. During hard exercise CO2 also comes from the buffering of acid by bicarbonate, which makes fat
 oxidation look lower and carbohydrate oxidation higher than they are: from about 75\% of VO2max the calculation
-may not be accurate (Jeukendrup and Wallis, 2005). When VCO2 is above VO2 (a respiratory exchange ratio above
-\enumerate{
-\item the fat equation gives a negative rate, which is set to zero, as is commonly done (Robles-Gonzalez et al.,
-2021). Look at the \code{rer} column.
-}
+may not be accurate (Jeukendrup and Wallis, 2005). From a respiratory exchange ratio of about 1 (0.9965 with
+\code{"jeukendrup"} and \code{"peronnet"}, 1 with \code{"frayn"}) the fat equation gives a negative rate, which is set to zero,
+as is commonly done (Robles-Gonzalez et al., 2021). Look at the \code{rer} column.
 }
 \examples{
 df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
@@ -81,9 +83,9 @@ Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation du
 exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
 
 Peronnet, F., & Massicotte, D. (1991). Table of nonprotein respiratory quotient: an update. Canadian Journal of
-Sport Sciences, 16, 23-29.
+Sport Sciences, 16(1), 23-29.
 
 Robles-Gonzalez, L., Gutierrez-Hellin, J., Aguilar-Navarro, M., Ruiz-Moreno, C., Munoz, A., Del-Coso, J., Ruiz, J.
 R., & Amaro-Gahete, F. J. (2021). Inter-day reliability of resting metabolic rate and maximal fat oxidation during
-exercise in healthy men using the Ergostik gas analyzer. Nutrients, 13, 4308. \doi{10.3390/nu13124308}
+exercise in healthy men using the Ergostik gas analyzer. Nutrients, 13(12), 4308. \doi{10.3390/nu13124308}
 }

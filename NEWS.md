@@ -11,7 +11,16 @@
 * `autoplot()` draws the results of `cycling_efficiency()`, `running_economy()` and `vo2max_percentile()`.
 * `simulate_vo2()` ends exercise above the critical power at exhaustion (`w_prime`).
 * `simulate_vo2()` has phase I (`phase1_fraction`, `phase1_tau`) and the slow drift of long exercise (`drift`, `drift_start`), which can end a bout below the critical power.
+* New `vo2_to_energy()` converts VO2 to kcal/min, kJ/min or watts from the RER, and `convert_vo2()` converts VO2 between L/min, mL/min, mL/kg/min and METs.
+* `epoc()` and `maod()` give the units of their results.
 * New `simulate_vo2()` simulates the breath-by-breath VO2 of any sequence of loads, for teaching.
+* New `substrate_totals()` gives the grams of fat and carbohydrate and the energy of a bout.
+* `fatmax()` has a `crossover` argument, and its plot shows the crossover point.
+* New `resting_metabolic_rate()` gives the resting metabolic rate from the steadiest minutes, with the predicted value.
+* New `maod()` gives the maximal accumulated oxygen deficit.
+* New `epoc()` gives the excess oxygen uptake after exercise.
+* New `vo2_from_heart_rate()` estimates VO2 from heart rate with an individual calibration.
+* New `acsm_vo2()` gives the VO2 of the ACSM metabolic equations.
 * `print()` shows the metadata of the file above the data.
 * `read_data()` also finds the time column from its values.
 * Every plot has a new look, on white: the data and their fit in blue, the answer in green with its value written beside it. `options(whippr.style = "classic")` brings back the cream background. `theme_whippr()` has a `style` argument and a smaller default size.

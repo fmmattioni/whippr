@@ -7,19 +7,21 @@
 #' @param vo2_column,vco2_column The names (quoted) of the columns containing the oxygen uptake and the carbon
 #' dioxide output. Default to `"VO2"` and `"VCO2"`.
 #' @param heart_rate_column The name (quoted) of the column containing the heart rate. Default to `NULL`.
-#' @param vo2_max The VO2max of the person, in the unit of the file, to express the intensities as a percentage of
+#' @param vo2_max The VO2max of the participant, in the unit of the file, to express the intensities as a percentage of
 #' it: a number, or the result of `vo2_max()`. Default to `NULL`.
 #' @param average_last How many seconds at the end of each step are averaged. Default to `60`.
 #' @param zone The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum.
 #' Default to `0.1`.
+#' @param crossover The percentage of the energy from carbohydrate that defines the crossover point. Default to
+#' `50`. See `Details`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #' @inheritParams substrate_oxidation
 #'
 #' @details
 #' VO2 and VCO2 are averaged over the last minute of each completed step (`average_last`), and the fat and
 #' carbohydrate oxidation of each step are calculated from them ([substrate_oxidation()]). Steps with a respiratory
-#' exchange ratio above 1 are left out, as in the tests this analysis comes from, which stop there (Achten et al.,
-#' 2002).
+#' exchange ratio above 1 are left out: there fat oxidation is taken as zero, and Achten et al. (2002) shortened the
+#' steps to 2 minutes once it reached 1.0, to reach exhaustion.
 #'
 #' **Maximal fat oxidation and Fatmax.** A third-order polynomial through zero is fitted to fat oxidation against
 #' VO2, and its highest point within the steps of the test gives both (Cheneviere et al., 2009; Croci et al.,
@@ -33,8 +35,15 @@
 #' **Fatmin**: the intensity at which fat oxidation reaches zero, where the respiratory exchange ratio reaches 1
 #' (Achten et al., 2002). It is read between the steps on either side.
 #'
-#' **Crossover**: the intensity from which more energy comes from carbohydrate than from fat (Brooks and Mercier,
-#' 1994), read between the steps on either side.
+#' **Crossover**: the intensity at which carbohydrate gives `crossover` percent of the energy. Brooks and Mercier
+#' (1994) defined it as the intensity from which the energy from carbohydrate "predominates" over the energy from fat:
+#' 50%, the default. The Montpellier group places it where carbohydrate gives 70% of the energy, at a respiratory
+#' exchange ratio of about 0.90 (Michallet et al., 2008; Brun et al., 2022): use `crossover = 70` to compare with
+#' their studies. It is read between the steps on either side with a straight line, whippr's choice: no source gives
+#' a method, and Michallet et al. (2008) smoothed the steps first. With the 70% definition, the crossover varied by
+#' 9% between two treadmill tests of 12 young men, four days apart (Marzouki et al., 2014), and by 14% between two
+#' cycling tests of 14 adults measured with Douglas bags, and by 21% with a breath-by-breath cart (Michallet et al.,
+#' 2008).
 #'
 #' Each intensity is given as VO2, and as the work rate and the heart rate that go with that VO2 in the test.
 #'
@@ -61,24 +70,36 @@
 #' Brooks, G. A., & Mercier, J. (1994). Balance of carbohydrate and lipid utilization during exercise: the "crossover"
 #' concept. Journal of Applied Physiology, 76(6), 2253-2261. \doi{10.1152/jappl.1994.76.6.2253}
 #'
+#' Brun, J.-F., Myzia, J., Varlet-Marie, E., Raynaud de Mauverger, E., & Mercier, J. (2022). Beyond the calorie
+#' paradigm: taking into account in practice the balance of fat and carbohydrate oxidation during exercise?
+#' Nutrients, 14(8), 1605. \doi{10.3390/nu14081605}
+#'
 #' Cheneviere, X., Malatesta, D., Peters, E. M., & Borrani, F. (2009). A mathematical model to describe fat oxidation
 #' kinetics during graded exercise. Medicine & Science in Sports & Exercise, 41(8), 1615-1625.
 #' \doi{10.1249/MSS.0b013e31819e2f91}
 #'
 #' Chrzanowski-Smith, O. J., Edinburgh, R. M., Thomas, M. P., Haralabidis, N., Williams, S., Betts, J. A., & Gonzalez,
 #' J. T. (2020). The day-to-day reliability of peak fat oxidation and FATMAX. European Journal of Applied Physiology,
-#' 120, 1745-1759. \doi{10.1007/s00421-020-04397-3}
+#' 120(8), 1745-1759. \doi{10.1007/s00421-020-04397-3}
 #'
 #' Croci, I., Borrani, F., Byrne, N., Wood, R., Hickman, I., Cheneviere, X., & Malatesta, D. (2014). Reproducibility
-#' of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9, e97930.
+#' of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9(6), e97930.
 #' \doi{10.1371/journal.pone.0097930}
 #'
 #' Hogan, C., Cross, T. J., Tiong, M., Pratheepan, P., Blaxland, A., Machan, E., & Rooney, K. (2026). The agreement
 #' between Fatmax and the gas-exchange and blood lactate thresholds: a systematic review and meta-analysis. Medicine &
-#' Science in Sports & Exercise, 58, 2145-2162. \doi{10.1249/mss.0000000000004027}
+#' Science in Sports & Exercise, 58(9), 2145-2162. \doi{10.1249/mss.0000000000004027}
 #'
 #' Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas
 #' exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
+#'
+#' Marzouki, H., Farhani, Z., Gmada, N., Tabka, Z., Shephard, R. J., & Bouhlel, E. (2014). Relative and absolute
+#' reliability of the crossover and maximum fat oxidation points during treadmill running. Science & Sports, 29(6),
+#' e107-e114. \doi{10.1016/j.scispo.2014.07.013}
+#'
+#' Michallet, A.-S., Tonini, J., Regnier, J., Guinot, M., Favre-Juvin, A., Bricout, V., Halimi, S., Wuyam, B., &
+#' Flore, P. (2008). Methodological aspects of crossover and maximum fat-oxidation rate point determination. Diabetes
+#' & Metabolism, 34(5), 514-523. \doi{10.1016/j.diabet.2008.04.004}
 #'
 #' @export
 #'
@@ -104,9 +125,13 @@ fatmax <- function(
   equation = c("jeukendrup", "frayn", "peronnet"),
   average_last = 60,
   zone = 0.1,
+  crossover = 50,
   verbose = TRUE
 ) {
   equation <- match.arg(equation)
+  if (!is.numeric(crossover) || length(crossover) != 1 || is.na(crossover) || crossover <= 0 || crossover >= 100) {
+    stop("`crossover` must be a percentage between 0 and 100.", call. = FALSE)
+  }
   if (is.null(attr(.data, "normalized")) || !identical(attr(.data, "incremental_type"), "step")) {
     stop(
       "Fatmax is found from a step test: use `incremental_normalize(incremental_type = \"step\")` first.", call. = FALSE
@@ -117,7 +142,7 @@ fatmax <- function(
   if (length(unknown) > 0) {
     stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
   }
-  if (is.data.frame(vo2_max)) vo2_max <- vo2_max$VO2max_absolute
+  if (is.data.frame(vo2_max)) vo2_max <- vo2_max$vo2max_absolute
   step_length <- attr(.data, "step_length")
 
   ## the values of each completed step, from the breaths of the test that were kept
@@ -161,7 +186,8 @@ fatmax <- function(
     vo2 = c(
       curve$vo2[top], in_zone, fitted$vo2[highest],
       first_crossing(steps$vo2, steps$rer, 1, rising = TRUE),
-      first_crossing(steps$vo2, steps$fat_energy, 50, rising = FALSE)
+      ## shortcut: a straight line between the two steps, whippr's choice; no source gives a method
+      first_crossing(steps$vo2, 100 - steps$fat_energy, crossover, rising = TRUE)
     )
   )
   ## the work rate and the heart rate that go with each VO2 in the test
@@ -193,10 +219,11 @@ fatmax <- function(
         " step that was analysed: the test may not have reached Fatmax on that side."
       )
     }
-    if (steps$fat_energy[1] <= 50) {
+    if (is.na(out$vo2[6])) {
+      from_start <- 100 - steps$fat_energy[1] >= crossover
       message(
-        "More energy came from carbohydrate than from fat from the first step on: ",
-        "there is no crossover in this test."
+        "There is no crossover in this test: carbohydrate gave ", if (from_start) "at least " else "less than ",
+        crossover, "% of the energy ", if (from_start) "from the first step on." else "at every step."
       )
     }
     if (step_length < 180) {
@@ -210,7 +237,11 @@ fatmax <- function(
     }
   }
 
-  structure(out, steps = tibble::as_tibble(steps), curve = curve, class = c("whippr_fatmax", class(out)))
+  structure(
+    out, steps = tibble::as_tibble(steps), curve = curve, crossover = crossover, zone = zone,
+    unit = unit_of(.data, vo2_column),
+    class = c("whippr_fatmax", class(out))
+  )
 }
 
 ## The x at which y first reaches `level`, read between the points on either side; missing when it never does,
@@ -232,39 +263,67 @@ autoplot.whippr_fatmax <- function(object, ...) {
   curve <- attr(object, "curve")
   marker <- function(name) as.data.frame(object)[object$marker == name, ]
   top <- marker("Fatmax")
+  cross <- marker("Crossover")
   zone <- c(marker("Fatmax zone, lower")$vo2, marker("Fatmax zone, upper")$vo2)
   width <- diff(range(steps$vo2))
   height <- max(steps$fat_oxidation, curve$fat_oxidation)
+  unit <- attr(object, "unit")
+  ## the labels have several lines, which cannot hold the symbols of gas_label(): they give the VO2 by its value
   where <- c(
     if (!is.na(top$work_rate)) sprintf("%.0f W", top$work_rate),
     if (!is.na(top$heart_rate)) sprintf("%.0f beats/min", top$heart_rate),
-    if (!is.na(top$percent_vo2max)) sprintf("%.0f%% of VO2max", top$percent_vo2max)
+    if (!is.na(top$percent_vo2max)) sprintf("%.0f%% of maximum", top$percent_vo2max)
   )
+  ## the crossover: a dashed line down to the axis, labelled under the curve, on the side of Fatmax where it is higher
+  crossing <- if (!is.na(cross$vo2)) {
+    left <- cross$vo2 > top$vo2
+    list(
+      ggplot2::annotate(
+        "segment", x = cross$vo2, xend = cross$vo2, y = 0, yend = cross$fat_oxidation, colour = colours[["second"]],
+        linewidth = 0.5, linetype = "22"
+      ),
+      ggplot2::annotate(
+        "point", x = cross$vo2, y = cross$fat_oxidation, shape = 21, size = 2.4, stroke = 0.8,
+        colour = colours[["paper"]], fill = colours[["second"]]
+      ),
+      ggplot2::annotate(
+        "text", x = cross$vo2 + (if (left) -0.02 else 0.02) * width, y = cross$fat_oxidation / 2,
+        hjust = as.numeric(left), size = 3, lineheight = 1, colour = colours[["second"]],
+        label = sprintf(
+          "Crossover at %s\n%g%% of the energy\nfrom carbohydrate", vo2_with_unit(cross$vo2, unit),
+          attr(object, "crossover")
+        )
+      )
+    )
+  }
 
   ggplot2::ggplot(steps, ggplot2::aes(vo2, fat_oxidation)) +
     ggplot2::annotate(
       "rect", xmin = zone[1], xmax = zone[2], ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.3
     ) +
     ggplot2::annotate(
-      "text", x = mean(zone), y = 0.04 * height, label = "Fatmax zone\nwithin 10%", size = 3, lineheight = 1,
-      colour = colours[["muted"]]
+      "text", x = mean(zone), y = 1.3 * height, label = sprintf("Fatmax zone\nwithin %g%%", 100 * attr(object, "zone")),
+      size = 3, lineheight = 1, vjust = 1, colour = colours[["muted"]]
     ) +
     ggplot2::geom_line(data = curve, colour = colours[["curve"]], linewidth = 0.9) +
     ggplot2::geom_point(shape = 21, size = 2.4, stroke = 0.8, colour = colours[["curve"]], fill = colours[["paper"]]) +
+    crossing +
     label_layers(
       top$vo2, top$fat_oxidation, label_x = top$vo2 + 0.2 * width, label_y = 1.16 * top$fat_oxidation,
       value = sprintf("%.2f g/min", top$fat_oxidation),
       detail = paste0(
-        sprintf("Fatmax at a VO2 of %.3g", top$vo2),
+        sprintf("Fatmax at %s", vo2_with_unit(top$vo2, unit)),
         if (length(where)) paste0("\n", paste(where, collapse = " \u00b7 "))
       ),
       colours = colours, bend = 0.25
     ) +
-    ggplot2::scale_y_continuous(limits = c(0, 1.32 * height), expand = ggplot2::expansion(mult = c(0, 0.02))) +
+    ## the curve can dip below zero outside the steps: it is cut at the axis, not dropped
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0, 0.02))) +
+    ggplot2::coord_cartesian(ylim = c(-0.04 * height, 1.32 * height)) +
     ggplot2::labs(
       title = "Maximal fat oxidation",
       subtitle = "Third-order polynomial through zero, fitted to the steps with an RER of 1 or less",
-      x = "VO2", y = "Fat oxidation (g/min)"
+      x = gas_label(axis_label("VO2", unit)), y = "Fat oxidation (g/min)"
     ) +
     theme_whippr()
 }

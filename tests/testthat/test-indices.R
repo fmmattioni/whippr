@@ -178,7 +178,7 @@ test_that("gross and delta efficiency are recovered", {
   # by hand: the energy of Jeukendrup and Wallis (2005) at an RER of 0.9, in watts
   energy <- substrate_oxidation(data.frame(
     VO2 = 0.3 + 0.0115 * res$work_rate, VCO2 = 0.9 * (0.3 + 0.0115 * res$work_rate)
-  ))$energy_expenditure * 4186.8 / 60
+  ))$energy_expenditure * 4184 / 60
   expect_equal(res$energy_expenditure[1:5], energy[1:5])
   expect_equal(res$gross_efficiency[1:5], 100 * res$work_rate[1:5] / energy[1:5])
   # at a constant RER the energy rises in proportion to VO2: delta efficiency from its slope

@@ -64,7 +64,8 @@ cycling_efficiency <- function(
 ) {
   equation <- match.arg(equation)
   steps <- step_energy(.data, vo2_column, vco2_column, equation, average_last)
-  steps$energy_expenditure <- steps$energy_expenditure * 4186.8 / 60
+  ## kcal/min to W
+  steps$energy_expenditure <- steps$energy_expenditure * kj_per_kcal * 1000 / 60
   steps$gross_efficiency <- 100 * steps$work_rate / steps$energy_expenditure
 
   valid <- steps[steps$valid, ]

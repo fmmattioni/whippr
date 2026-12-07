@@ -59,7 +59,9 @@ utils::globalVariables(
     "part",
     "t",
     "fat_oxidation",
-    "friend_reference"),
+    "friend_reference",
+    "start",
+    "text"),
   package = "whippr",
   add = FALSE
 )

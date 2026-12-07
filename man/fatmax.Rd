@@ -14,6 +14,7 @@ fatmax(
   equation = c("jeukendrup", "frayn", "peronnet"),
   average_last = 60,
   zone = 0.1,
+  crossover = 50,
   verbose = TRUE
 )
 
@@ -27,7 +28,7 @@ dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
 
 \item{heart_rate_column}{The name (quoted) of the column containing the heart rate. Default to \code{NULL}.}
 
-\item{vo2_max}{The VO2max of the person, in the unit of the file, to express the intensities as a percentage of
+\item{vo2_max}{The VO2max of the participant, in the unit of the file, to express the intensities as a percentage of
 it: a number, or the result of \code{vo2_max()}. Default to \code{NULL}.}
 
 \item{equation}{The equations: \code{"jeukendrup"} (the default), \code{"frayn"} or \code{"peronnet"}. See \code{Details}.}
@@ -36,6 +37,9 @@ it: a number, or the result of \code{vo2_max()}. Default to \code{NULL}.}
 
 \item{zone}{The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum.
 Default to \code{0.1}.}
+
+\item{crossover}{The percentage of the energy from carbohydrate that defines the crossover point. Default to
+\code{50}. See \code{Details}.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 
@@ -56,8 +60,8 @@ with the Fatmax zone, Fatmin and the crossover point.
 \details{
 VO2 and VCO2 are averaged over the last minute of each completed step (\code{average_last}), and the fat and
 carbohydrate oxidation of each step are calculated from them (\code{\link[=substrate_oxidation]{substrate_oxidation()}}). Steps with a respiratory
-exchange ratio above 1 are left out, as in the tests this analysis comes from, which stop there (Achten et al.,
-2002).
+exchange ratio above 1 are left out: there fat oxidation is taken as zero, and Achten et al. (2002) shortened the
+steps to 2 minutes once it reached 1.0, to reach exhaustion.
 
 \strong{Maximal fat oxidation and Fatmax.} A third-order polynomial through zero is fitted to fat oxidation against
 VO2, and its highest point within the steps of the test gives both (Cheneviere et al., 2009; Croci et al.,
@@ -71,8 +75,15 @@ Hogan et al. (2026).
 \strong{Fatmin}: the intensity at which fat oxidation reaches zero, where the respiratory exchange ratio reaches 1
 (Achten et al., 2002). It is read between the steps on either side.
 
-\strong{Crossover}: the intensity from which more energy comes from carbohydrate than from fat (Brooks and Mercier,
-1994), read between the steps on either side.
+\strong{Crossover}: the intensity at which carbohydrate gives \code{crossover} percent of the energy. Brooks and Mercier
+(1994) defined it as the intensity from which the energy from carbohydrate "predominates" over the energy from fat:
+50\%, the default. The Montpellier group places it where carbohydrate gives 70\% of the energy, at a respiratory
+exchange ratio of about 0.90 (Michallet et al., 2008; Brun et al., 2022): use \code{crossover = 70} to compare with
+their studies. It is read between the steps on either side with a straight line, whippr's choice: no source gives
+a method, and Michallet et al. (2008) smoothed the steps first. With the 70\% definition, the crossover varied by
+9\% between two treadmill tests of 12 young men, four days apart (Marzouki et al., 2014), and by 14\% between two
+cycling tests of 14 adults measured with Douglas bags, and by 21\% with a breath-by-breath cart (Michallet et al.,
+2008).
 
 Each intensity is given as VO2, and as the work rate and the heart rate that go with that VO2 in the test.
 
@@ -109,22 +120,34 @@ fat oxidation. Medicine & Science in Sports & Exercise, 34(1), 92-97. \doi{10.10
 Brooks, G. A., & Mercier, J. (1994). Balance of carbohydrate and lipid utilization during exercise: the "crossover"
 concept. Journal of Applied Physiology, 76(6), 2253-2261. \doi{10.1152/jappl.1994.76.6.2253}
 
+Brun, J.-F., Myzia, J., Varlet-Marie, E., Raynaud de Mauverger, E., & Mercier, J. (2022). Beyond the calorie
+paradigm: taking into account in practice the balance of fat and carbohydrate oxidation during exercise?
+Nutrients, 14(8), 1605. \doi{10.3390/nu14081605}
+
 Cheneviere, X., Malatesta, D., Peters, E. M., & Borrani, F. (2009). A mathematical model to describe fat oxidation
 kinetics during graded exercise. Medicine & Science in Sports & Exercise, 41(8), 1615-1625.
 \doi{10.1249/MSS.0b013e31819e2f91}
 
 Chrzanowski-Smith, O. J., Edinburgh, R. M., Thomas, M. P., Haralabidis, N., Williams, S., Betts, J. A., & Gonzalez,
 J. T. (2020). The day-to-day reliability of peak fat oxidation and FATMAX. European Journal of Applied Physiology,
-120, 1745-1759. \doi{10.1007/s00421-020-04397-3}
+120(8), 1745-1759. \doi{10.1007/s00421-020-04397-3}
 
 Croci, I., Borrani, F., Byrne, N., Wood, R., Hickman, I., Cheneviere, X., & Malatesta, D. (2014). Reproducibility
-of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9, e97930.
+of Fatmax and fat oxidation rates during exercise in recreationally trained males. PLoS ONE, 9(6), e97930.
 \doi{10.1371/journal.pone.0097930}
 
 Hogan, C., Cross, T. J., Tiong, M., Pratheepan, P., Blaxland, A., Machan, E., & Rooney, K. (2026). The agreement
 between Fatmax and the gas-exchange and blood lactate thresholds: a systematic review and meta-analysis. Medicine &
-Science in Sports & Exercise, 58, 2145-2162. \doi{10.1249/mss.0000000000004027}
+Science in Sports & Exercise, 58(9), 2145-2162. \doi{10.1249/mss.0000000000004027}
 
 Jeukendrup, A. E., & Wallis, G. A. (2005). Measurement of substrate oxidation during exercise by means of gas
 exchange measurements. International Journal of Sports Medicine, 26(Suppl 1), S28-S37. \doi{10.1055/s-2004-830512}
+
+Marzouki, H., Farhani, Z., Gmada, N., Tabka, Z., Shephard, R. J., & Bouhlel, E. (2014). Relative and absolute
+reliability of the crossover and maximum fat oxidation points during treadmill running. Science & Sports, 29(6),
+e107-e114. \doi{10.1016/j.scispo.2014.07.013}
+
+Michallet, A.-S., Tonini, J., Regnier, J., Guinot, M., Favre-Juvin, A., Bricout, V., Halimi, S., Wuyam, B., &
+Flore, P. (2008). Methodological aspects of crossover and maximum fat-oxidation rate point determination. Diabetes
+& Metabolism, 34(5), 514-523. \doi{10.1016/j.diabet.2008.04.004}
 }
