@@ -67,6 +67,8 @@
 #' onset of each transition (the baseline has negative times), and the breaths
 #' outside the transitions are left out.
 #'
+#' A breath without VO2 gets no band and is not an outlier.
+#'
 #' Plot the result with [autoplot()]: the band, the breaths, and the outliers
 #' in red.
 #'

@@ -2,7 +2,8 @@
 #'
 #' The baseline and the transition are fitted on their own, and each breath
 #' gets the value the model gives and the band around it. A breath outside the
-#' band is an outlier.
+#' band is an outlier. A breath without VO2 is left out of the fit and gets no
+#' band.
 #'
 #' @param time Time in seconds, with the onset of the transition at zero.
 #' @param vo2 The oxygen uptake of each breath.
@@ -14,6 +15,11 @@
 #' @return a data frame with the columns `fitted`, `pred_low` and `pred_high`
 #' @keywords internal
 model_bands <- function(time, vo2, sd, baseline_fit) {
+  bands <- data.frame(fitted = rep(NA_real_, length(vo2)), pred_low = NA_real_, pred_high = NA_real_)
+  has_vo2 <- !is.na(vo2)
+  time <- time[has_vo2]
+  vo2 <- vo2[has_vo2]
+
   is_baseline <- time <= 0
   baseline <- phase_bands(time[is_baseline], vo2[is_baseline], sd, baseline_fit)
 
@@ -21,8 +27,9 @@ model_bands <- function(time, vo2, sd, baseline_fit) {
   start_level <- mean(utils::tail(baseline$fitted, 10))
   transition <- phase_bands(time[!is_baseline], vo2[!is_baseline], sd, "exponential", start_level)
 
-  bands <- rbind(baseline, transition)
-  bands[order(c(which(is_baseline), which(!is_baseline))), ]
+  fitted <- rbind(baseline, transition)
+  bands[has_vo2, ] <- fitted[order(c(which(is_baseline), which(!is_baseline))), ]
+  bands
 }
 
 phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 3))) {

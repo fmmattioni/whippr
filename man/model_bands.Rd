@@ -23,6 +23,7 @@ a data frame with the columns \code{fitted}, \code{pred_low} and \code{pred_high
 \description{
 The baseline and the transition are fitted on their own, and each breath
 gets the value the model gives and the band around it. A breath outside the
-band is an outlier.
+band is an outlier. A breath without VO2 is left out of the fit and gets no
+band.
 }
 \keyword{internal}

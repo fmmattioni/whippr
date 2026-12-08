@@ -422,8 +422,10 @@ perform_kinetics <- function(
 
   time_column <- attr(.data, "time_column")
   vo2_column <- attr(.data, "vo2_column")
-  time <- .data_processed[[time_column]]
-  vo2 <- .data_processed[[vo2_column]]
+  ## a breath without VO2 is left out
+  known <- !is.na(.data[[vo2_column]])
+  time <- .data[[time_column]][known]
+  vo2 <- .data[[vo2_column]][known]
 
   if (min(time) >= 0) {
     stop(
@@ -735,10 +737,10 @@ hinge_line <- function(fit_window, colours) {
 
 #' Process data for VO2 kinetics fitting
 #'
-#' It removes the outliers detected through `detect_outliers()` and puts the transitions together. With
-#' `fit_data = "bins"` each transition is interpolated, the transitions are ensemble-averaged into one, and a
-#' bin-average is performed. With `fit_data = "breaths"` the breaths of all the transitions are kept as they are.
-#' Time zero is the onset of the transition: the baseline has negative times.
+#' It removes the outliers detected through `detect_outliers()`, and the breaths without VO2, and puts the
+#' transitions together. With `fit_data = "bins"` each transition is interpolated, the transitions are
+#' ensemble-averaged into one, and a bin-average is performed. With `fit_data = "breaths"` the breaths of all the
+#' transitions are kept as they are. Time zero is the onset of the transition: the baseline has negative times.
 #'
 #' @param .data The data retrieved from `detect_outliers()`.
 #' @param fit_bin_average The bin average to be performed for the final fit, in seconds. Default to `5`.

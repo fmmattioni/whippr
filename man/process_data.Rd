@@ -17,8 +17,8 @@ process_data(.data, fit_bin_average = 5, fit_data = c("bins", "breaths"))
 a \link[tibble:tibble-package]{tibble} with the data to be fitted.
 }
 \description{
-It removes the outliers detected through \code{detect_outliers()} and puts the transitions together. With
-\code{fit_data = "bins"} each transition is interpolated, the transitions are ensemble-averaged into one, and a
-bin-average is performed. With \code{fit_data = "breaths"} the breaths of all the transitions are kept as they are.
-Time zero is the onset of the transition: the baseline has negative times.
+It removes the outliers detected through \code{detect_outliers()}, and the breaths without VO2, and puts the
+transitions together. With \code{fit_data = "bins"} each transition is interpolated, the transitions are
+ensemble-averaged into one, and a bin-average is performed. With \code{fit_data = "breaths"} the breaths of all the
+transitions are kept as they are. Time zero is the onset of the transition: the baseline has negative times.
 }

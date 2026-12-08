@@ -406,13 +406,11 @@ whole_transition_fits <- function(x, info) {
   })
 }
 
-## The breaths that were kept, with their time from the onset, in the order of time
+## The breaths that were kept and have a VO2, with their time from the onset, in the order of time
 clean_breaths <- function(x) {
   data <- x$data_outliers[[1]]
-  breaths <- data.frame(
-    time = data[[attr(data, "time_column")]],
-    vo2 = data[[attr(data, "vo2_column")]]
-  )[!data$outlier, ]
+  breaths <- data.frame(time = data[[attr(data, "time_column")]], vo2 = data[[attr(data, "vo2_column")]])
+  breaths <- breaths[kept_rows(data) & !is.na(breaths$vo2), ]
   breaths[order(breaths$time), ]
 }
 
@@ -524,6 +522,7 @@ kinetics_transitions <- function(x) {
   vo2 <- data[[attr(data, "vo2_column")]]
   fit <- x$model_summary[[1]]
   amplitude <- abs(fit$estimate[fit$term == "Amp"])
+  kept <- kept_rows(data) & !is.na(vo2)
   names <- unique(data$transition)
   n <- length(names)
   ## the time constant and half the width of its interval, of the analysis of some of the transitions
@@ -536,7 +535,7 @@ kinetics_transitions <- function(x) {
 
   rows <- lapply(names, function(name) {
     this <- data$transition == name
-    rest <- this & !data$outlier & time >= -info$fit_baseline_length & time <= 0
+    rest <- this & kept & time >= -info$fit_baseline_length & time <= 0
     slope <- if (sum(rest) > 2) {
       summary(stats::lm(vo2[rest] ~ time[rest]))$coefficients[2, ]
     } else {
@@ -547,12 +546,12 @@ kinetics_transitions <- function(x) {
 
     data.frame(
       breaths = sum(this),
-      outliers = sum(this & data$outlier),
+      outliers = sum(this & !kept_rows(data)),
       baseline = mean(vo2[rest]),
       baseline_se = stats::sd(vo2[rest]) / sqrt(sum(rest)),
       baseline_slope = 60 * slope[["Estimate"]],
       slope_p = slope[["Pr(>|t|)"]],
-      noise_sd = stats::sd(data$residual[this & !data$outlier & time > 0]),
+      noise_sd = stats::sd(data$residual[this & kept & time > 0]),
       tau = alone[1],
       tau_interval = alone[2],
       tau_without = without[1],
