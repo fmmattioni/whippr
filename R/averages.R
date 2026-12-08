@@ -3,7 +3,8 @@
 #' This function performs either a bin- or a rolling-average on the interpolated data.
 #' You must specify the \code{type} of the average before continuing.
 #'
-#' @param .data The second-by-second data retrieved from \code{interpolate()}.
+#' @param .data The second-by-second data retrieved from \code{interpolate()}. The breaths flagged as outliers are
+#'   left out, and so is the band that `detect_outliers()` adds.
 #' @param type The type of the average to perform. Either \code{bin}, \code{rolling}, or \code{ensemble}.
 #' @param bins If bin-average is chosen, here you can specify the size of the bin-average, in seconds. Default to 30-s
 #' bin-average.
@@ -58,6 +59,18 @@ perform_average <- function(
   numeric <- numeric_columns(.data)
   time <- numeric[[1]]
 
+  if (type == "bin" && !(is.numeric(bins) && length(bins) == 1 && isTRUE(bins > 0))) {
+    stop("`bins` must be one positive number of seconds.", call. = FALSE)
+  }
+  window_fits <- is.numeric(rolling_window) && length(rolling_window) == 1 &&
+    isTRUE(rolling_window >= 1 && rolling_window %% 1 == 0 && rolling_window <= nrow(numeric))
+  if (type == "rolling" && !window_fits) {
+    stop(
+      "`rolling_window` must be a whole number of rows, from 1 to the ", nrow(numeric), " rows of the data.",
+      call. = FALSE
+    )
+  }
+
   if (type == "rolling") {
     if (any(abs(diff(time) - 1) > 1e-6, na.rm = TRUE)) {
       warning(
@@ -85,7 +98,10 @@ perform_average <- function(
     values <- as.matrix(numeric)
     is_value <- !is.na(values)
     values[!is_value] <- 0
-    out <- as.data.frame(rowsum(values, group) / rowsum(is_value * 1, group), check.names = FALSE)
+    means <- rowsum(values, group) / rowsum(is_value * 1, group)
+    ## a group without values is missing
+    means[is.nan(means)] <- NA
+    out <- as.data.frame(means, check.names = FALSE)
     status <- if (type == "ensemble") "ensemble-averaged data" else paste0("averaged data - ", bins, "-s bins")
   }
 

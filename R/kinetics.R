@@ -750,8 +750,8 @@ hinge_line <- function(fit_window, colours) {
 #' @export
 process_data <- function(.data, fit_bin_average = 5, fit_data = c("bins", "breaths")) {
   fit_data <- match.arg(fit_data)
-  not_data <- c("x", "y", "fitted", "residual", "pred_low", "pred_high", "outlier", "phase")
-  clean <- .data_outliers[!.data_outliers$outlier, setdiff(names(.data_outliers), not_data)]
+  ## numeric_columns(), also through interpolate(), leaves out the outliers and the band
+  clean <- .data[!is.na(.data[[attr(.data, "vo2_column")]]), setdiff(names(.data), "phase")]
 
   metadata <- attributes(.data)
   metadata$processed_data <- TRUE

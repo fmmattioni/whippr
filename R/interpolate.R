@@ -3,13 +3,14 @@
 #' This function interpolates the data based on the time column. It takes the breath-by-breath data
 #' and transforms it into second-by-second.
 #'
-#' @param .data Data retrieved from `read_data()`.
+#' @param .data Data retrieved from `read_data()`, or from `detect_outliers()`.
 #'
 #' @details
 #' The values at every whole second, from the first to the last breath, are
 #' taken on the straight line between the breaths before and after. Only the
 #' numeric columns are kept, and a column with fewer than two values is left
-#' out.
+#' out. The breaths flagged as outliers are left out, and so is the band that
+#' `detect_outliers()` adds.
 #'
 #' @return a [tibble][tibble::tibble-package]
 #' @export
@@ -43,17 +44,22 @@ interpolate <- function(.data) {
   new_whippr_tibble(tibble::as_tibble(out, .name_repair = "minimal"), metadata)
 }
 
-#' The numeric columns of the data, with the time column first
+#' The numeric columns of the kept breaths, with the time column first
+#'
+#' The breaths flagged as outliers are left out, and so are the band and the
+#' flag that `detect_outliers()` adds.
 #'
 #' @param .data A data frame, usually retrieved from `read_data()`.
 #'
 #' @return a data frame
 #' @keywords internal
 numeric_columns <- function(.data) {
-  numeric <- names(.data)[vapply(.data, is.numeric, logical(1))]
+  band <- c("x", "y", "fitted", "residual", "pred_low", "pred_high", "outlier")
+  data <- as.data.frame(.data)[kept_rows(.data), setdiff(names(.data), band), drop = FALSE]
+  numeric <- names(data)[vapply(data, is.numeric, logical(1))]
   ## data that were not read with `read_data()` have their time in the first column
   time_column <- attr(.data, "time_column")
   if (is.null(time_column) || !time_column %in% numeric) time_column <- numeric[1]
 
-  as.data.frame(.data)[c(time_column, setdiff(numeric, time_column))]
+  data[c(time_column, setdiff(numeric, time_column))]
 }

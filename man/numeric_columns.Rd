@@ -2,7 +2,7 @@
 % Please edit documentation in R/interpolate.R
 \name{numeric_columns}
 \alias{numeric_columns}
-\title{The numeric columns of the data, with the time column first}
+\title{The numeric columns of the kept breaths, with the time column first}
 \usage{
 numeric_columns(.data)
 }
@@ -13,6 +13,7 @@ numeric_columns(.data)
 a data frame
 }
 \description{
-The numeric columns of the data, with the time column first
+The breaths flagged as outliers are left out, and so are the band and the
+flag that \code{detect_outliers()} adds.
 }
 \keyword{internal}

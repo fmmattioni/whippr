@@ -340,7 +340,8 @@ with made-up values rather than deleting the rows, so that the layout of the fil
 
 Breaths come at uneven times: one after 2.5 s, the next after 3.8 s. Many analyses need the data on a regular time
 base instead, for example to average several repeats of the same test second by second. `interpolate()` gives a
-value at every whole second, on the straight line between the breath before and the breath after it:
+value at every whole second, on the straight line between the breath before and the breath after it. The breaths
+flagged as outliers by `detect_outliers()` or `set_outliers()` are left out first, here and in `perform_average()`:
 
 ```{r}
 seconds_data <- interpolate(df)

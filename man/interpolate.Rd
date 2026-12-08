@@ -7,7 +7,7 @@
 interpolate(.data)
 }
 \arguments{
-\item{.data}{Data retrieved from \code{read_data()}.}
+\item{.data}{Data retrieved from \code{read_data()}, or from \code{detect_outliers()}.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble}
@@ -20,7 +20,8 @@ and transforms it into second-by-second.
 The values at every whole second, from the first to the last breath, are
 taken on the straight line between the breaths before and after. Only the
 numeric columns are kept, and a column with fewer than two values is left
-out.
+out. The breaths flagged as outliers are left out, and so is the band that
+\code{detect_outliers()} adds.
 }
 \examples{
 ## get file path from example data

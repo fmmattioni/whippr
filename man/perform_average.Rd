@@ -13,7 +13,8 @@ perform_average(
 )
 }
 \arguments{
-\item{.data}{The second-by-second data retrieved from \code{interpolate()}.}
+\item{.data}{The second-by-second data retrieved from \code{interpolate()}. The breaths flagged as outliers are
+left out, and so is the band that \code{detect_outliers()} adds.}
 
 \item{type}{The type of the average to perform. Either \code{bin}, \code{rolling}, or \code{ensemble}.}
 

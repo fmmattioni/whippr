@@ -108,7 +108,7 @@ deparse_rows <- function(rows) {
 manual_cleaner_app <- function(data, y_column = NULL) {
   numeric <- names(numeric_columns(data))
   time_column <- numeric[1]
-  choices <- setdiff(numeric, c(time_column, "x", "y", "fitted", "residual", "pred_low", "pred_high"))
+  choices <- numeric[-1]
 
   if (is.null(y_column)) {
     y_column <- intersect(c(attr(data, "vo2_column"), "VO2", choices), choices)[1]
