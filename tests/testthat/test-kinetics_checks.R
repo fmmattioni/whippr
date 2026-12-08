@@ -249,20 +249,65 @@ test_that("the diagnostics summarise the fit and plot it", {
     print(diagnostics), "Each transition alone: 21.8, 18.9, 19.5 s. Without each in turn: 19.2, 20.6, 20.3 s."
   )
 
-  # five panels: the fit, the residuals, their normality, the two models, each transition
+  # six panels: the fit, the residuals, their normality, the two models, where the fit ends, each transition
   plot <- autoplot(diagnostics)
   expect_s3_class(plot, "patchwork")
-  expect_length(plot$patches$plots, 4)
+  expect_length(plot$patches$plots, 5)
+  # the time constant for each end of the window is computed when the analysis did not look for the end
+  expect_false(diagnostics$info$end_searched)
+  expect_gt(nrow(diagnostics$windows), 5)
+  expect_true(any(vapply(plot$patches$plots, \(p) identical(p$labels$title, "Where the fit ends"), TRUE)))
 
-  # a sixth when the end of phase II was looked for
+  # when the end of phase II was looked for, that panel shows the search
   with_window <- kinetics_diagnostics(analyse_simulated(heavy, c(300, 1500), "heavy"))
+  expect_true(with_window$info$end_searched)
   expect_length(autoplot(with_window)$patches$plots, 5)
   expect_output(print(with_window), "the AIC is lower for two")
 
-  # four with one transition
+  # five with one transition
   one <- kinetics_diagnostics(analyse(onsets = 360, baseline_fit = "linear"))
-  expect_length(autoplot(one)$patches$plots, 3)
+  expect_length(autoplot(one)$patches$plots, 4)
   expect_output(print(one), "\\(1 transition\\)")
+})
+
+test_that("the derived values are drawn on the data, one panel each", {
+  expect_identical(autoplot(moderate), moderate$plot_model[[1]])
+  values <- stats::setNames(moderate$model_derived[[1]]$estimate, moderate$model_derived[[1]]$value)
+
+  # moderate: the mean response time, the time to steady state and the O2 deficit
+  plot <- autoplot(moderate, type = "derived")
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot$patches$plots, 2)
+  expect_equal(plot$patches$plots[[1]]$labels$title, gas_label("Mean response time", bold = TRUE))
+  expect_true(sprintf("%.1f s", values[["mean_response_time"]]) %in% plot_text(plot$patches$plots[[1]]))
+  # the shaded area is the deficit: mL/min over seconds, in mL
+  ribbon <- Filter(\(layer) inherits(layer$geom, "GeomRibbon"), plot$layers)[[1]]$data
+  area <- sum(diff(ribbon$x) * utils::head(ribbon$need - ribbon$y, -1)) / 60
+  expect_equal(area, values[["o2_deficit"]], tolerance = 0.02)
+
+  # with the work rates, the gain
+  with_gain <- autoplot(analyse(protocol_work_rates = c(20, 150)), type = "derived")
+  expect_length(with_gain$patches$plots, 3)
+  expect_equal(with_gain$labels$title, "Gain")
+
+  # heavy: no deficit, and the slow component
+  heavy_plot <- autoplot(analyse_simulated(heavy, c(300, 1500), "heavy"), type = "derived")
+  expect_length(heavy_plot$patches$plots, 2)
+  expect_equal(heavy_plot$labels$title, gas_label("Slow component", bold = TRUE))
+  # two exponentials are fitted to the end: the level of phase II is drawn from the time to steady state
+  bi <- analyse_simulated(heavy, c(300, 1500), "heavy", fit_model = "bi")
+  level <- autoplot(bi, type = "derived")$layers[[4]]$data
+  expect_equal(level$x, bi$model_derived[[1]]$estimate[bi$model_derived[[1]]$value == "time_to_steady_state"])
+  expect_gt(level$xend, level$x)
+
+  # the recovery: the response time and the time to steady state of the fall
+  recovery <- vo2_kinetics(
+    kin, "moderate", protocol_onsets = c(720, 1440), protocol_baseline_length = 120, protocol_transition_length = 300,
+    protocol_transient = "off", verbose = FALSE
+  )
+  off <- autoplot(recovery, type = "derived")
+  expect_s3_class(off, "patchwork")
+  expect_match(off$labels$subtitle, "98% of its fall")
 })
 
 test_that("the checks work for the other models, the recovery and the breaths", {

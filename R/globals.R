@@ -64,7 +64,8 @@ utils::globalVariables(
     "middle",
     "start",
     "text",
-    "zone"),
+    "zone",
+    "need"),
   package = "whippr",
   add = FALSE
 )

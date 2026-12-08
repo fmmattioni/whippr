@@ -50,7 +50,7 @@
 * New `kinetics_transitions()` describes each transition, alone and left out, and flags the ones that stand out.
 * New `kinetics_fit_quality()` compares one exponential with two.
 * New `kinetics_diagnostics()` summarises the fit, and `autoplot()` draws it.
-* `vo2_kinetics()` returns a `whippr_kinetics` tibble that carries the settings of the analysis.
+* `vo2_kinetics()` returns a `whippr_kinetics` tibble that carries the settings of the analysis. `autoplot(type = "derived")` draws each derived value on the data.
 * `get_residuals()` and `model_diagnostics()` are gone, with the `model_residuals` and `plot_residuals` columns: use `kinetics_diagnostics()`.
 * New `fit_model = "tri"` also fits phase I, as a third exponential.
 * New `protocol_transient = "off"` analyses the recovery from exercise.

@@ -531,15 +531,7 @@ perform_kinetics <- function(
   ## the O2 deficit of Whipp et al. (1982) needs one exponential without time delay, fitted from the onset
   o2_deficit <- NULL
   if (intensity_domain == "moderate" && protocol_transient == "on") {
-    from_onset <- is_fitted(time, 0, fit_end)
-    no_delay <- if (fit_model == "mono" && !fit_time_delay) {
-      model
-    } else {
-      tryCatch(
-        fit_exponential(time[from_onset], vo2[from_onset], baseline, "mono", "on", time_delay = FALSE),
-        error = function(e) NULL
-      )
-    }
+    no_delay <- if (fit_model == "mono" && !fit_time_delay) model else deficit_model(time, vo2, baseline, fit_end)
     o2_deficit <- if (is.null(no_delay)) NA_real_ else prod(stats::coef(no_delay)[c("Amp", "tau")]) / 60
   }
   model_derived <- derived_values(

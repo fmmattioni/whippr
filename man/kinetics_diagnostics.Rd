@@ -20,8 +20,8 @@ kinetics_diagnostics(x)
 a \code{kinetics_diagnostics} object: a list with \code{fit} (the data points that were fitted and the curve:
 \code{time}, \code{vo2}, \code{fitted}), \code{residuals} (one row per bin: \code{time}, \code{residual}, \code{breaths}, \code{standardized}), \code{runs}
 (the runs test), \code{parameters}, \code{starts} (the time constant and the residual sum of squares that each start ended
-at), \code{models} (\code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}), \code{curves} (the two models over the whole transition) and \code{transitions}
-(\code{\link[=kinetics_transitions]{kinetics_transitions()}}).
+at), \code{models} (\code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}), \code{curves} (the two models over the whole transition), \code{transitions}
+(\code{\link[=kinetics_transitions]{kinetics_transitions()}}) and \code{windows} (the time constant for each end of the fitted window, when it applies).
 }
 \description{
 Puts together what is needed to judge the fit of \code{\link[=vo2_kinetics]{vo2_kinetics()}}: the residuals and their runs test, the
@@ -39,9 +39,11 @@ the shape of the data: a window that reaches into the slow component, or a phase
 \item \strong{Normality of the residuals}: the confidence intervals take the fluctuations to be Gaussian, which Lamarra
 et al. (1987) found breath-to-breath fluctuations to be.
 \item \strong{One exponential against two}: both fitted to the whole transition. See \code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}.
-\item \strong{The end of phase II} (when it was looked for): the time constant against the end of the fitted window,
-with the level line and the rising line that were fitted to it. It should be level up to the end that was
-chosen.
+\item \strong{Where the fit ends}: the time constant against the end of the fitted window, for a mono-exponential with a
+time delay at the onset of exercise. When the end of phase II was looked for, the level line and the rising line
+that were fitted to it are drawn, and the time constant should be level up to the end that was chosen. Otherwise
+it should stay level whatever the end: one that keeps rising suggests a slow component, from a work rate above
+the moderate domain (Murgatroyd et al., 2011).
 \item \strong{Each transition alone} (with more than one): the time constant and its interval of each transition, over
 the interval of the whole analysis. See \code{\link[=kinetics_transitions]{kinetics_transitions()}}.
 }

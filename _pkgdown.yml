@@ -107,10 +107,11 @@ reference:
 - title: VO2 kinetics
   desc: >
     `vo2_kinetics()` analyses square-wave transitions in the moderate, heavy and severe domains, at the onset of
-    exercise or in recovery. `process_data()` and `perform_kinetics()` are its steps; `transitions_needed()` plans
-    how many transitions a test needs.
+    exercise or in recovery, and `autoplot()` draws the fit or each derived value on the data. `process_data()` and
+    `perform_kinetics()` are its steps; `transitions_needed()` plans how many transitions a test needs.
   contents:
   - vo2_kinetics
+  - autoplot.whippr_kinetics
   - process_data
   - perform_kinetics
   - transitions_needed

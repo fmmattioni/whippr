@@ -16,9 +16,11 @@
 #' * **Normality of the residuals**: the confidence intervals take the fluctuations to be Gaussian, which Lamarra
 #'   et al. (1987) found breath-to-breath fluctuations to be.
 #' * **One exponential against two**: both fitted to the whole transition. See [kinetics_fit_quality()].
-#' * **The end of phase II** (when it was looked for): the time constant against the end of the fitted window,
-#'   with the level line and the rising line that were fitted to it. It should be level up to the end that was
-#'   chosen.
+#' * **Where the fit ends**: the time constant against the end of the fitted window, for a mono-exponential with a
+#'   time delay at the onset of exercise. When the end of phase II was looked for, the level line and the rising line
+#'   that were fitted to it are drawn, and the time constant should be level up to the end that was chosen. Otherwise
+#'   it should stay level whatever the end: one that keeps rising suggests a slow component, from a work rate above
+#'   the moderate domain (Murgatroyd et al., 2011).
 #' * **Each transition alone** (with more than one): the time constant and its interval of each transition, over
 #'   the interval of the whole analysis. See [kinetics_transitions()].
 #'
@@ -31,8 +33,8 @@
 #' @return a `kinetics_diagnostics` object: a list with `fit` (the data points that were fitted and the curve:
 #' `time`, `vo2`, `fitted`), `residuals` (one row per bin: `time`, `residual`, `breaths`, `standardized`), `runs`
 #' (the runs test), `parameters`, `starts` (the time constant and the residual sum of squares that each start ended
-#' at), `models` ([kinetics_fit_quality()]), `curves` (the two models over the whole transition) and `transitions`
-#' ([kinetics_transitions()]).
+#' at), `models` ([kinetics_fit_quality()]), `curves` (the two models over the whole transition), `transitions`
+#' ([kinetics_transitions()]) and `windows` (the time constant for each end of the fitted window, when it applies).
 #'
 #' @references
 #' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
@@ -92,6 +94,20 @@ kinetics_diagnostics <- function(x) {
     }
   }
 
+  ## the time constant for each end of the fitted window: taken from the analysis when it looked for the end of phase
+  ## II, computed here otherwise, so that every analysis shows whether its time constant depends on where the fit ends
+  windows <- x$fit_window[[1]]
+  searched <- !is.null(windows)
+  if (!searched && info$fit_model == "mono" && isTRUE(info$fit_time_delay) && info$protocol_transient == "on") {
+    vo2 <- processed[[attr(processed, "vo2_column")]]
+    baseline <- x$model_summary[[1]]$estimate[x$model_summary[[1]]$term == "baseline"]
+    windows <- tryCatch(
+      phase2_windows(time[time > 0], vo2[time > 0], baseline, info$fit_phase_1_length, info$fit_level),
+      error = function(e) NULL
+    )
+    if (!is.null(windows)) windows <- tibble::as_tibble(windows)
+  }
+
   structure(
     list(
       fit = tibble::tibble(time = points[[1]], vo2 = points[[2]], fitted = points$fitted),
@@ -102,8 +118,8 @@ kinetics_diagnostics <- function(x) {
       models = fit_quality(x, info, fits),
       curves = tibble::as_tibble(curves),
       transitions = kinetics_transitions(x),
-      windows = x$fit_window[[1]],
-      info = info
+      windows = windows,
+      info = c(info, list(end_searched = searched))
     ),
     class = "kinetics_diagnostics"
   )
@@ -216,9 +232,13 @@ autoplot.kinetics_diagnostics <- function(object, ...) {
       ) +
       ggplot2::geom_line(colour = colours[["curve"]], linewidth = 0.7) +
       ggplot2::geom_vline(xintercept = info$fit_end, colour = colours[["accent"]], linewidth = 0.6, linetype = "22") +
-      hinge_line(object$windows, colours) +
+      (if (isTRUE(info$end_searched)) hinge_line(object$windows, colours)) +
       ggplot2::labs(x = "End of the fitted window (s)", y = "Time constant (s)") +
-      panel("The end of phase II", "Green, the level line and the rising line fitted to it; dashed, the end used")
+      if (isTRUE(info$end_searched)) {
+        panel("The end of phase II", "Green, the level line and the rising line fitted to it; dashed, the end used")
+      } else {
+        panel("Where the fit ends", "Level whatever the end; a rise suggests a slow component")
+      }
   }
 
   transitions <- as.data.frame(object$transitions)
@@ -238,6 +258,5 @@ autoplot.kinetics_diagnostics <- function(object, ...) {
       panel("Each transition alone", "Bars that reach the band of the whole analysis")
   }
 
-  panels <- Filter(Negate(is.null), list(fit, over_time, normal, models, windows, alone))
-  wrap_on_paper(panels, ncol = 2)
+  wrap_in_pairs(Filter(Negate(is.null), list(fit, over_time, normal, models, windows, alone)))
 }
