@@ -71,6 +71,24 @@ test_that("about 3 good breaths in 1000 fall outside either band", {
   expect_lt(rate(1000 + noise, phase_bands(time, 1000 + noise, 3, "linear")), 0.004)
 })
 
+test_that("a response that starts at the first breath gets the band of its model", {
+  # its time delay is fitted at about zero, where a gradient from numericDeriv() is zeros or noise
+  time <- seq(0, 240, by = 4)
+  vo2 <- 500 + 800 * (1 - exp(-time / 30)) + rep(c(-20, 20), length.out = length(time))
+  band <- phase_bands(time, vo2, 3, "exponential", start_level = 500)
+
+  # the band from a gradient by finite differences, with steps that move no breath across the time delay
+  model <- function(p) 500 + (time > p[2]) * p[1] * (1 - exp(-(time - p[2]) / p[3]))
+  p <- minpack.lm::nls.lm(par = c(max(vo2) - 500, 10, 30), fn = function(p) vo2 - model(p))$par
+  steps <- c(1e-4, if (p[2] >= 0) 1e-4 else -1e-4, 1e-4)
+  gradient <- sapply(1:3, function(i) (model(p + steps * (1:3 == i)) - model(p)) / steps[i])
+  sigma2 <- sum((vo2 - model(p))^2) / (length(vo2) - 3)
+  fit_variance <- sigma2 * rowSums((gradient %*% solve(crossprod(gradient))) * gradient)
+  half_width <- stats::qt(stats::pnorm(3), length(vo2) - 3) * sqrt(fit_variance + sigma2)
+
+  expect_equal(band$pred_high - band$fitted, half_width, tolerance = 1e-4)
+})
+
 test_that("no breath is flagged right after the onset, where the model does not describe the response", {
   onsets <- c(400, 1500)
   data <- simulate_test(onsets)

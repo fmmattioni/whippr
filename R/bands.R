@@ -46,10 +46,22 @@ phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 
   rises <- start_level < mean(utils::tail(vo2, 10))
   start <- list(Amp = if (rises) max(vo2) - start_level else min(vo2) - start_level, TD = 10, tau = 30)
 
+  ## flat until the time delay: before it the exponential would dip below the start level. The gradient is written
+  ## out: numericDeriv() steps each parameter by a fraction of its value, which for a time delay fitted at about zero
+  ## does not change the model, and the fit would stop as singular
+  response <- function(t, amp, td, tau) {
+    after <- pmax(t - td, 0)
+    decay <- exp(-after / tau)
+    value <- start_level + amp * (1 - decay)
+    attr(value, "gradient") <- cbind(
+      Amp = 1 - decay, TD = -(after > 0) * amp * decay / tau, tau = -amp * decay * after / tau^2
+    )
+    value
+  }
+
   model <- tryCatch(
-    ## flat until the time delay: before it the exponential would dip below the start level
     minpack.lm::nlsLM(
-      vo2 ~ start_level + (t > TD) * Amp * (1 - exp(-(t - TD) / tau)), data = data, start = start,
+      vo2 ~ response(t, Amp, TD, tau), data = data, start = start,
       control = minpack.lm::nls.lm.control(maxiter = 200)
     ),
     error = function(e) {
