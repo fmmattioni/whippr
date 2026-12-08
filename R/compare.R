@@ -8,9 +8,10 @@ compare_cv <- c(vo2max_absolute = 2.5, vo2max_relative = 2.5, work_rate_peak = 1
 #' differ by when nothing changed.
 #'
 #' A value moves between two tests even when fitness did not change, by the day-to-day variation of the athlete and the
-#' error of the measurement. Each change is therefore given with an interval, change ± z × √2 × typical error, where the
-#' typical error is the coefficient of variation (`cv`) times the value before: when nothing changed, the difference
-#' between two tests of the same athlete scatters by √2 typical errors (Hopkins, 2000). The `verdict` is
+#' error of the measurement. Each change is therefore given with an interval, change ± z × \eqn{\sqrt{2}}{sqrt(2)} ×
+#' typical error, where the typical error is the coefficient of variation (`cv`) times the value before: when nothing
+#' changed, the difference between two tests of the same athlete scatters by \eqn{\sqrt{2}}{sqrt(2)} typical errors
+#' (Hopkins, 2000). The `verdict` is
 #' `"beyond the noise"` when the whole interval lies beyond the smallest worthwhile change (`swc`; beyond zero by
 #' default), and `"within the noise"` otherwise. At the default 90%, an unchanged value is called beyond the noise in
 #' 10% of comparisons. A change within the noise is not a sign that nothing changed: one pair of tests cannot tell.
