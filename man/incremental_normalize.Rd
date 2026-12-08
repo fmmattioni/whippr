@@ -9,13 +9,14 @@ incremental_normalize(
   incremental_type = c("ramp", "step"),
   has_baseline = TRUE,
   baseline_length = NULL,
+  test_end = NULL,
   work_rate_magic = FALSE,
   baseline_intensity = NULL,
   ramp_increase = NULL,
   step_start = NULL,
   step_increase = NULL,
   step_length = NULL,
-  ...
+  verbose = TRUE
 )
 }
 \arguments{
@@ -23,49 +24,80 @@ incremental_normalize(
 
 \item{incremental_type}{The type of the incremental test performed. Either "ramp" or "step".}
 
-\item{has_baseline}{A boolean to indicate whether the data contains a baseline phase. This is used for an incremental test only. Default to \code{TRUE}.}
+\item{has_baseline}{A boolean to indicate whether the data contains a baseline phase. This is used for an
+incremental test only. Default to \code{TRUE}.}
 
 \item{baseline_length}{The baseline length (in seconds) performed.}
+
+\item{test_end}{The time in the file, in seconds, at which the test ended. Breaths after it are the recovery:
+they are kept, and left out of the analysis. Default to \code{NULL}: the end of the test is looked for in the file (see
+\verb{The end of the test}), and when no recovery is found the test ends with the file.}
 
 \item{work_rate_magic}{A boolean indicating whether to perform the work rate calculations. When set to \code{TRUE},
 it will calculate the work rate throughout a ramp or step test. In the case of a step test, it will also
 perform a linear transformation of the work rate.
 If set to \code{TRUE}, the arguments below should be given. Default to \code{FALSE}.}
 
-\item{baseline_intensity}{A numeric atomic vector indicating the work rate of the baseline. If the baseline was performed at rest, indicate \code{0}.}
+\item{baseline_intensity}{A numeric atomic vector indicating the work rate of the baseline. If the baseline was
+performed at rest, indicate \code{0}.}
 
-\item{ramp_increase}{A numeric atomic vector indicating the ramp increase in watts per minute (W/min). For example, if the ramp
+\item{ramp_increase}{A numeric atomic vector indicating the ramp increase in watts per minute (W/min). For example,
+if the ramp
 was \verb{30 W/min}, then pass the number \code{30} to this argument.}
 
-\item{step_start}{In case your baseline was performed at rest, you can set in this parameter at which intensity
-the step test started.}
+\item{step_start}{The work rate of the first step. If \code{NULL} (default), the first step is one \code{step_increase}
+above \code{baseline_intensity}.}
 
-\item{step_increase}{A numeric atomic vector indicating the step increase, in watts. For example, if the step increase was
+\item{step_increase}{A numeric atomic vector indicating the step increase, in watts. For example, if the step
+increase was
 \verb{25 W} at each step, then pass the number \code{25} to this argument.}
 
-\item{step_length}{A numeric atomic vector indicating the length (in seconds) of each step in the step incremental test.}
+\item{step_length}{A numeric atomic vector indicating the length (in seconds) of each step in the step incremental
+test.}
 
-\item{...}{Additional arguments. Currently ignored.}
+\item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble}
+a \link[tibble:tibble-package]{tibble}. Plot the work rate that was derived with \code{\link[=autoplot]{autoplot()}}.
 }
 \description{
 Detect protocol phases (baseline, ramp, steps), normalize work rate, and
 time-align baseline phase (baseline time becomes negative).
 }
+\section{The end of the test}{
+A file often holds the recovery after the test. Its breaths must not count as the test: they would lengthen the
+test, raise the peak work rate and may hold the highest heart rate. When \code{test_end} is not given, the end of the
+test is looked for in the file, in this order, and a message says what was found:
+\enumerate{
+\item \strong{A marker.} An event of the file (see \code{events} in \code{\link[=read_data]{read_data()}}) or a text column, such as a phase column,
+that says recovery, cool-down, or the end or stop of the test or of the exercise, after the start of the test.
+The test ends at the event, or at the last breath before the column says so.
+\item \strong{The work rate of the file.} A column in watts, or named \code{work_rate}, that changes during the test. The test
+ends at the last breath before the work rate, after its highest value, falls below the middle of its range.
+\item \strong{VO2.} The 30-s rolling average of VO2 falls more than 20\% below its highest value and stays there to the
+end of the file. The test then ends at the middle of the last 30 s whose average is still within 5\% of the
+highest.
+}
+
+The labels looked for in 1, the middle of the range in 2 and the whole of 3 are rules of whippr, not of a paper.
+Rule 3 is the weakest: VO2 stays high for some seconds after the end of exercise, so the end it finds is an
+estimate. In 90 tests simulated with \code{\link[=simulate_vo2]{simulate_vo2()}} (three protocols, 30 seeds each), with phase I in the
+recovery, it was within 5 s of the simulated end; in a ramp of 25 W/min, 5 s are 2 W of peak work rate. It needs
+about 40 s of recovery in the file. Give \code{test_end} when you know it. When none of the three is found, the test
+ends with the file.
+}
+
 \examples{
 \dontrun{
 ## get file path from example data
 path_example <- system.file("ramp_cosmed.xlsx", package = "whippr")
 
 ## read data from ramp test
-df <- read_data(path = path_example, metabolic_cart = "cosmed")
+df <- read_data(path = path_example)
 
 ## normalize incremental test data
-ramp_normalized <- df \%>\%
- incremental_normalize(
-   .data = .,
+ramp_normalized <- incremental_normalize(
+   df,
    incremental_type = "ramp",
    has_baseline = TRUE,
    baseline_length = 240,
@@ -74,16 +106,18 @@ ramp_normalized <- df \%>\%
    ramp_increase = 25
  )
 
+## the work rate that was derived from the protocol
+autoplot(ramp_normalized)
+
 ## get file path from example data
 path_example_step <- system.file("step_cortex.xlsx", package = "whippr")
 
 ## read data from step test
-df_step <- read_data(path = path_example_step, metabolic_cart = "cortex")
+df_step <- read_data(path = path_example_step)
 
 ## normalize incremental test data
-step_normalized <- df_step \%>\%
- incremental_normalize(
-   .data = .,
+step_normalized <- incremental_normalize(
+   df_step,
    incremental_type = "step",
    has_baseline = TRUE,
    baseline_length = 120,

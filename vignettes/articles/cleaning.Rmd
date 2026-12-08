@@ -1,0 +1,714 @@
+---
+title: "Cleaning breath-by-breath data"
+---
+
+```{r, include = FALSE}
+source("setup.R")
+```
+
+A metabolic cart measures every breath. Most breaths tell you how much oxygen the body takes up. But a swallow, a cough
+or a sigh gives a breath that says nothing about it. Such a breath is an **outlier**: a value far from the others for a
+reason that has nothing to do with the body's use of oxygen. Outliers add noise, and they can pull a fitted curve away
+from the response under the noise.
+
+This article answers two questions: which breaths should be left out, and how to leave them out the same way every
+time.
+
+```{r, message = FALSE}
+library(whippr)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(gt)
+
+## the colours of the whippr plots, for the figures of this article
+colours <- whippr_colours()
+```
+
+## How much do breaths scatter?
+
+Even at a steady work rate, V̇O<sub>2</sub> changes from one breath to the next. Lamarra et al.
+([1987](https://doi.org/10.1152/jappl.1987.62.5.2003)) measured this scatter in five participants at 0 and 100 W. They
+found three things:
+
+* the scatter followed a **Gaussian** (normal) distribution: the bell curve, where most breaths lie close to the
+  response and few lie far from it;
+* one breath did not depend on the one before;
+* its size was about the same at both work rates.
+
+The size of the scatter is measured by its **standard deviation** (SD): roughly, how far a typical breath lies from
+the response. In a Gaussian distribution, a breath more than three standard deviations away is rare: about
+`r signif(100 * 2 * pnorm(-3), 2)`% of breaths, or `r round(1000 * 2 * pnorm(-3))` in 1000, lie that far by chance.
+
+`simulate_vo2()` makes breaths with exactly this kind of scatter: Gaussian, and independent from breath to breath. Its
+standard deviation is 70 mL/min by default, close to the 68 mL/min of the simulations of Benson et al.
+([2017](https://doi.org/10.1152/japplphysiol.00988.2016)). The simulation also gives the response without noise
+(`VO2_noise_free`), so we can see the scatter of each breath:
+
+```{r}
+steady <- simulate_vo2(duration = 1800, work_rate = 100, seed = 1) |>
+  mutate(scatter = VO2 - VO2_noise_free)
+
+steady |>
+  summarise(breaths = n(), sd = sd(scatter), beyond_3_sd = sum(abs(scatter) > 3 * sd(scatter)))
+```
+
+The `r nrow(steady)` breaths give a standard deviation of `r round(sd(steady$scatter))` mL/min, close to the 70 that
+was set: a sample of breaths never matches its setting exactly.
+
+```{r scatter, echo = FALSE, fig.height = 4}
+spread <- sd(steady$scatter)
+beyond <- sum(abs(steady$scatter) > 3 * spread)
+bell <- tibble(x = seq(-4.2, 4.2, length.out = 200) * spread) |>
+  mutate(y = dnorm(x, 0, spread) * nrow(steady) * 20)
+
+ggplot(steady, aes(scatter)) +
+  geom_histogram(binwidth = 20, boundary = 0, fill = colours[["curve"]], colour = colours[["paper"]], linewidth = 0.2) +
+  geom_line(data = bell, aes(x, y), colour = colours[["muted"]], linewidth = 0.5) +
+  geom_vline(xintercept = c(-3, 3) * spread, colour = colours[["outlier"]], linetype = "dashed", linewidth = 0.5) +
+  annotate(
+    "text", x = 3 * spread, y = max(bell$y) * 0.95, hjust = 1.05, size = 3.4, colour = colours[["outlier"]],
+    label = sprintf("3 SD = %.0f mL/min", 3 * spread)
+  ) +
+  annotate(
+    "text", x = 3 * spread, y = max(bell$y) * 0.8, hjust = 1.05, size = 3.4, colour = colours[["muted"]],
+    lineheight = 0.95,
+    label = sprintf("%d of %d breaths\n%s beyond the lines", beyond, nrow(steady), if (beyond == 1) "lies" else "lie")
+  ) +
+  annotate(
+    "text", x = -spread * 1.4, y = max(bell$y) * 0.75, hjust = 1, size = 3.4, colour = colours[["muted"]],
+    label = "the bell curve"
+  ) +
+  labs(
+    title = "Breaths scatter around the response in a bell curve",
+    subtitle = "30 simulated minutes at 100 W: each breath minus the noise-free response",
+    x = "Breath minus the noise-free response (mL/min)", y = "Breaths"
+  ) +
+  theme_whippr()
+```
+
+So a breath far beyond three standard deviations is most likely not part of the response. Lamarra et al. deleted the
+breaths more than three standard deviations from the mean. They also noted that small samples of real data hold such
+values more often than a Gaussian distribution predicts. Later studies drew the same three standard deviations as a band
+around the fitted response: the 99.7% prediction band of the fit in [Benson et al.
+(2017)](https://doi.org/10.1152/japplphysiol.00988.2016), and "three SD from the local mean" in Keir et al.
+([2014](https://doi.org/10.1113/expphysiol.2014.080812)). Benson et al. describe the usual practice as removing the
+breaths more than three or four standard deviations from the local mean.
+
+## The band
+
+`detect_outliers()` draws a **band** around the response and flags the breaths outside it. The band reaches
+`cleaning_sd` standard deviations above and below the response: 3 by default.
+
+To see it work, we take a simulated transition (6 minutes at 20 W, then 6 minutes at 120 W) and make five breaths
+wrong on purpose: each is moved 6 standard deviations (6 × 70 mL/min) up or down. We leave the first 20 s after the
+onset alone, for a reason we come to below.
+
+```{r}
+## move n_wrong breaths by `size` mL/min, up or down, within 240 s before and 360 s after each onset,
+## but not in the first 20 s after an onset; `seed` makes the same breaths wrong every time the code runs
+add_wrong_breaths <- function(data, onsets, seed, n_wrong = 5, size = 6 * 70) {
+  set.seed(seed)
+  allowed <- map_lgl(data$t, \(time) {
+    from_onset <- time - onsets
+    any(from_onset >= -240 & from_onset <= 360 & !(from_onset > 0 & from_onset <= 20))
+  })
+  data |>
+    mutate(
+      wrong = row_number() %in% sample(which(allowed), n_wrong),
+      VO2 = if_else(wrong, VO2 + sample(c(-1, 1), n(), replace = TRUE) * size, VO2)
+    )
+}
+
+transition <- simulate_vo2(duration = c(360, 360), work_rate = c(20, 120), seed = 2) |>
+  add_wrong_breaths(onsets = 360, seed = 5)
+
+transition_outliers <- detect_outliers(
+  transition,
+  test_type = "kinetics",
+  protocol_onsets = 360, # the work rate goes up at 360 s
+  protocol_baseline_length = 240, # look at 240 s before the onset
+  protocol_transition_length = 360 # and at 360 s after it
+)
+```
+
+```{r band, echo = FALSE, fig.height = 4.2}
+found <- transition_outliers |> filter(outlier)
+added <- transition_outliers |> filter(wrong)
+## the arrow sits in the baseline, where there is room above the band
+at <- transition_outliers |> slice(which.min(abs(x + 80)))
+
+ggplot(transition_outliers, aes(x, VO2)) +
+  geom_ribbon(aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.4) +
+  geom_line(aes(y = fitted), colour = colours[["curve"]], linewidth = 0.7) +
+  geom_point(
+    data = filter(transition_outliers, !outlier), shape = 21, size = 1.4,
+    colour = colours[["muted"]], fill = colours[["paper"]]
+  ) +
+  geom_point(data = found, shape = 21, size = 1.6, colour = colours[["outlier"]], fill = colours[["outlier"]]) +
+  geom_point(data = added, shape = 21, size = 4, colour = colours[["outlier"]], fill = NA, stroke = 0.6) +
+  annotate(
+    "segment", x = at$x, xend = at$x, y = at$fitted, yend = at$pred_high,
+    colour = colours[["accent"]], linewidth = 0.7, arrow = arrow(length = unit(1.5, "mm"), ends = "both")
+  ) +
+  annotate(
+    "text", x = at$x, y = at$pred_high, vjust = -0.6, size = 3.4, colour = colours[["accent"]],
+    label = sprintf("half-width: %.0f mL/min", at$pred_high - at$fitted)
+  ) +
+  annotate(
+    "text", x = -230, y = max(transition_outliers$pred_high), hjust = 0, vjust = 1, size = 3.4,
+    colour = colours[["outlier"]],
+    label = sprintf("circled: the %d breaths we made wrong\nred: the %d breaths left out", nrow(added), nrow(found))
+  ) +
+  annotate(
+    "text", x = 120, y = min(transition_outliers$pred_low[transition_outliers$x > 100]) - 350,
+    hjust = 0, size = 3.4, colour = colours[["curve"]],
+    label = "the fitted response, with its band in grey"
+  ) +
+  labs(
+    title = "The band of three standard deviations",
+    subtitle = "A simulated transition from 20 to 120 W, with five breaths made wrong",
+    x = "Time from the onset (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+```{r, include = FALSE}
+found_wrong <- sum(transition_outliers$outlier & transition_outliers$wrong)
+found_good <- sum(transition_outliers$outlier & !transition_outliers$wrong)
+```
+
+The band follows the response. `r if (found_wrong == 5) "All five breaths we made wrong lie" else paste(found_wrong, "of the five breaths we made wrong lie")`
+outside it and are left out, and `r if (found_good == 0) "no good breath is" else paste(found_good, "good breaths are")` left out with them.
+`r if (found_wrong < 5) "A wrong breath that started on the other side of the response can end up inside the band: no band finds every wrong breath." else ""`
+The green arrow shows the **half-width** of the band: the distance from the response to its edge. It is wider than
+three times the scatter of 70 mL/min, for reasons we come to in the simulation below.
+
+The time is now counted from the onset, so the baseline has negative times. The result of `detect_outliers()` is the
+data with four more columns for each breath: the value of the response (`fitted`), the lower and upper edges of the
+band (`pred_low`, `pred_high`), and whether the breath is an `outlier`. Here are the breaths left out, as they print
+in the console:
+
+```{r}
+transition_outliers |>
+  filter(outlier) |>
+  select(x, VO2, fitted, pred_low, pred_high, outlier, wrong)
+```
+
+## A band from a model, or from the breaths around
+
+The band can be drawn in two ways (`cleaning_method`):
+
+* **`"model"`** fits a curve to the response, and the band is the **prediction band** of that fit: the range where a new
+  breath should fall, given the scatter of the breaths around the curve and how sure we are of the curve itself. Each
+  transition is fitted on its own: the baseline as a flat line (or an exponential, see below) and the transition as one
+  exponential. This is what [Keir et al. (2014)](https://doi.org/10.1113/expphysiol.2014.080812) and [Benson et al.
+  (2017)](https://doi.org/10.1152/japplphysiol.00988.2016) did. It is the default of `detect_outliers()` for a kinetics
+  test, and of `vo2_kinetics()` in the moderate domain.
+* **`"local"`** needs no model of the response. For each breath, a straight line is fitted to the 30 breaths around
+  it, and the band is the prediction band of that line at the breath. It is the default for an incremental test, and
+  of `vo2_kinetics()` in the heavy and severe domains. The published "local mean" does not say how many breaths to
+  use: the 30 breaths are a choice of whippr. With fewer breaths the band is wider, because the line and the scatter
+  are less certain; with more, a straight line no longer follows a curved response. Both find fewer wrong breaths.
+
+Why the local band above the moderate domain? The **domains** of exercise are ranges of work rate in which
+V̇O<sub>2</sub> behaves alike.
+
+* In the **moderate** domain, V̇O<sub>2</sub> rises along one exponential and levels off. This domain ends at the
+  **gas exchange threshold**: the work rate above which lactate builds up in the blood and V̇CO<sub>2</sub> starts
+  to rise faster than V̇O<sub>2</sub>. The passage from one domain to the next is a narrow transition, not a single
+  watt, and a threshold is an estimate of where it lies.
+* In the **heavy** domain, a **slow component** adds a further, slower rise before V̇O<sub>2</sub> levels off.
+* In the **severe** domain, above the **critical power**, V̇O<sub>2</sub> keeps rising until it reaches its maximum,
+  and the exercise ends at exhaustion.
+
+One exponential does not describe the transitions above the moderate domain. The model band then misses the response
+and has to widen to hold the breaths. Here is a simulated transition to a severe work rate (250 W), with five wrong
+breaths:
+
+```{r}
+severe <- simulate_vo2(duration = c(360, 360), work_rate = c(20, 250), seed = 1) |>
+  add_wrong_breaths(onsets = 360, seed = 1)
+
+severe_bands <- bind_rows(
+  "Model band" = detect_outliers(
+    severe, "kinetics", cleaning_method = "model",
+    protocol_onsets = 360, protocol_baseline_length = 240, protocol_transition_length = 360, verbose = FALSE
+  ),
+  "Local band" = detect_outliers(
+    severe, "kinetics", cleaning_method = "local",
+    protocol_onsets = 360, protocol_baseline_length = 240, protocol_transition_length = 360, verbose = FALSE
+  ),
+  .id = "band"
+)
+```
+
+```{r severe, echo = FALSE, fig.width = 8, fig.height = 4.2}
+severe_bands <- severe_bands |> mutate(band = factor(band, c("Model band", "Local band")))
+severe_summary <- severe_bands |>
+  group_by(band) |>
+  summarise(
+    found = sum(outlier & wrong), wrong = sum(wrong),
+    width = median(pred_high[x > 120] - fitted[x > 120], na.rm = TRUE)
+  ) |>
+  mutate(label = sprintf("%d of %d wrong breaths found\nhalf-width after 2 min: %.0f mL/min", found, wrong, width))
+
+ggplot(severe_bands, aes(x, VO2)) +
+  geom_ribbon(aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.4) +
+  ## the breaths stay quiet, so that the two curves read on top of them
+  geom_point(
+    data = filter(severe_bands, !outlier), shape = 21, size = 1.2,
+    colour = alpha(colours[["muted"]], 0.5), fill = colours[["paper"]]
+  ) +
+  geom_point(
+    data = filter(severe_bands, outlier), shape = 21, size = 1.5,
+    colour = colours[["outlier"]], fill = colours[["outlier"]]
+  ) +
+  geom_point(
+    data = filter(severe_bands, wrong), shape = 21, size = 3.6,
+    colour = colours[["outlier"]], fill = NA, stroke = 0.6
+  ) +
+  ## the curves on top of the breaths
+  geom_line(aes(y = fitted), colour = colours[["curve"]], linewidth = 0.8) +
+  geom_line(aes(y = VO2_noise_free), colour = colours[["second"]], linewidth = 0.8, linetype = "dashed") +
+  geom_text(
+    data = severe_summary, aes(x = 360, y = 0, label = label),
+    hjust = 1, vjust = 0, size = 3.2, colour = colours[["muted"]], lineheight = 0.95
+  ) +
+  facet_wrap(~band) +
+  labs(
+    title = "One exponential does not describe severe exercise",
+    subtitle = paste(
+      "Blue: the curve of each band. Amber dashed: the noise-free response.",
+      "Circled: the breaths made wrong. Red: left out."
+    ),
+    x = "Time from the onset (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr() +
+  theme(strip.text = element_text(face = "bold", hjust = 0))
+```
+
+```{r, include = FALSE}
+## the simulated exercise must not end before the 6 minutes are over
+stopifnot(max(severe$t) > 715)
+## when the noise-free response reaches its maximum, in seconds from the onset
+reaches_max <- severe |>
+  filter(t >= 360, VO2_noise_free >= max(VO2_noise_free) - 1) |>
+  summarise(time = min(t) - 360) |>
+  pull(time)
+```
+
+The one exponential of the model band levels off too early. The noise-free response keeps rising, and reaches its
+maximum (the V̇O<sub>2max</sub> of the simulation) `r round(reaches_max)` s after the onset. To hold the breaths, the
+model band becomes wide, and a wrong breath can hide inside it. The local band follows the breaths. It has a weak spot
+too: right at the onset, where V̇O<sub>2</sub> rises steeply, a straight line through 30 breaths cannot follow the rise,
+and the band widens there. The simulation below measures how often each band gets it right.
+
+In the simulation, exercise above the critical power (220 W by default) ends at exhaustion, when a fixed amount of
+work above it is spent (W', `w_prime`, 20 kJ by default). At 250 W that takes
+`r round(20000 / (250 - 220))` s, so a bout of 6 minutes ends before exhaustion.
+
+## A baseline that holds a recovery
+
+The example file of the package has three transitions from 20 W to a moderate work rate, at 6, 18 and 30 minutes.
+Each transition lasts 6 minutes, and the next baseline starts right after it. So the baselines of the second and third
+transitions start with the fall of V̇O<sub>2</sub> after the bout before: the **recovery**. A flat line does not
+describe that fall. The breaths of the recovery lie far from the flat line, so they widen the band, and the first ones
+can fall outside it. `cleaning_baseline_fit = "exponential"` fits the baseline with an exponential instead, which
+follows the recovery. Give one value for all the transitions, or one per transition, in the order of
+`protocol_onsets`:
+
+```{r}
+df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+
+flat <- detect_outliers(
+  df, "kinetics",
+  protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360, protocol_transition_length = 360,
+  cleaning_baseline_fit = "linear",
+  verbose = FALSE
+)
+
+df_outliers <- detect_outliers(
+  df, "kinetics",
+  protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360, protocol_transition_length = 360,
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+```
+
+```{r recovery, echo = FALSE, fig.width = 8, fig.height = 4.2}
+second <- bind_rows("Flat baseline" = flat, "Exponential baseline" = df_outliers, .id = "fit") |>
+  filter(transition == "transition 2") |>
+  mutate(fit = factor(fit, c("Flat baseline", "Exponential baseline")))
+
+ggplot(second, aes(x, VO2)) +
+  geom_ribbon(aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.4) +
+  geom_line(aes(y = fitted), colour = colours[["curve"]], linewidth = 0.7) +
+  geom_point(
+    data = filter(second, !outlier), shape = 21, size = 1.2,
+    colour = colours[["muted"]], fill = colours[["paper"]]
+  ) +
+  geom_point(
+    data = filter(second, outlier), shape = 21, size = 1.6,
+    colour = colours[["outlier"]], fill = colours[["outlier"]]
+  ) +
+  facet_wrap(~fit) +
+  labs(
+    title = "The second transition of the example file",
+    subtitle = "Its baseline starts with the recovery from the bout before. Red: left out.",
+    x = "Time from the onset (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr() +
+  theme(strip.text = element_text(face = "bold", hjust = 0))
+```
+
+The half-width of the band in each baseline is:
+
+```{r}
+half_widths <- bind_rows(flat = flat, exponential = df_outliers, .id = "baseline_fit") |>
+  filter(x <= 0) |>
+  group_by(baseline_fit, transition) |>
+  summarise(half_width = round(median(pred_high - fitted)), .groups = "drop") |>
+  pivot_wider(names_from = transition, values_from = half_width)
+
+half_widths |>
+  gt() |>
+  cols_label(baseline_fit = "Baseline fit") |>
+  tab_spanner("Half-width of the band in the baseline (mL/min)", columns = starts_with("transition")) |>
+  gt_whippr()
+```
+
+```{r, include = FALSE}
+ratio <- half_widths |>
+  pivot_longer(-baseline_fit, names_to = "transition") |>
+  pivot_wider(names_from = baseline_fit) |>
+  filter(transition != "transition 1") |>
+  mutate(ratio = flat / exponential)
+## breaths left out in the first 30 s of the second and third baselines, where the recovery starts
+recovery_flagged <- function(data) sum(data$outlier & data$x <= -330 & data$transition != "transition 1")
+```
+
+With a flat baseline, the band of the second and third baselines is
+`r paste(unique(round(range(ratio$ratio), 1)), collapse = " to ")` times as wide, so a wrong breath in them would go
+unseen. And the first breaths of the recovery lie above the flat band: in the first 30 s of the second and third
+baselines, `r recovery_flagged(flat)` breaths are left out with a flat baseline, although they are real, and
+`r recovery_flagged(df_outliers)` with an exponential one. A shorter `protocol_baseline_length`, which leaves out the
+recovery, is the other way out.
+
+## Keep the first seconds of a transition
+
+The first seconds after an onset, about 20 in Whipp et al. ([1982](https://doi.org/10.1152/jappl.1982.52.6.1506)), are
+**phase I**. In phase I, V̇O<sub>2</sub> rises because more blood flows through the lungs, before the blood from the
+working muscles, with less oxygen in it, reaches them. One exponential does not describe phase I, so a breath there can
+be far from the fit and still be right. [Keir et al. (2014)](https://doi.org/10.1113/expphysiol.2014.080812) took care
+not to delete data in the early part of the transition. With the model band, `detect_outliers()` therefore flags no
+breath in the first `cleaning_keep_early` seconds after each onset. Keir et al. give no duration: the default of 20 s is
+the usual length of phase I, and a choice of whippr.
+
+To see what this rule protects, turn it off with `cleaning_keep_early = 0`:
+
+```{r}
+no_keep <- detect_outliers(
+  df, "kinetics",
+  protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360, protocol_transition_length = 360,
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"), cleaning_keep_early = 0, verbose = FALSE
+)
+
+no_keep |>
+  filter(outlier, x > 0, x <= 20) |>
+  select(transition, x, VO2, fitted)
+```
+
+```{r phase-one, echo = FALSE, fig.height = 4}
+early <- no_keep |>
+  filter(between(x, -40, 100)) |>
+  mutate(phase_one = outlier & x > 0 & x <= 20)
+
+ggplot(early, aes(x, VO2)) +
+  annotate("rect", xmin = 0, xmax = 20, ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.35) +
+  annotate(
+    "text", x = 10, y = max(early$pred_high, na.rm = TRUE), vjust = 0, size = 3.4, colour = colours[["muted"]],
+    label = "phase I"
+  ) +
+  geom_ribbon(aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.4) +
+  geom_line(aes(y = fitted), colour = colours[["curve"]], linewidth = 0.7) +
+  geom_point(
+    data = filter(early, !phase_one), shape = 21, size = 1.4,
+    colour = colours[["muted"]], fill = colours[["paper"]]
+  ) +
+  geom_point(
+    data = filter(early, phase_one), shape = 21, size = 1.8,
+    colour = colours[["accent"]], fill = colours[["accent"]]
+  ) +
+  facet_wrap(~transition) +
+  labs(
+    title = "Phase I lies off the exponential",
+    subtitle = "Shaded: the first 20 s. Green: breaths of phase I outside the band, which the default keeps",
+    x = "Time from the onset (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr() +
+  theme(strip.text = element_text(face = "bold", hjust = 0))
+```
+
+These breaths lie outside the band because the curve does not describe phase I, not because they are wrong.
+
+## The example file
+
+`autoplot()` draws the result of `detect_outliers()`: the band of each transition, the breaths left out in red, and
+the **residuals** below, which are the distance of each breath from the response.
+
+```{r outliers, fig.width = 8, fig.height = 6}
+autoplot(df_outliers)
+```
+
+## How well does the rule work?
+
+A simulation shows what each band does when the response without noise is known. Each simulated test has three
+transitions of 6 minutes from 20 W, with 6 minutes at 20 W between them, made by `simulate_vo2()` with its default
+scatter (a standard deviation of 70 mL/min). Five breaths of each test are made wrong, 6 standard deviations away from
+the response, as above. The transitions go to 120 W (moderate), 200 W (heavy) or 250 W (severe): with the defaults of
+`simulate_vo2()`, the gas exchange threshold is at 150 W and the critical power, where the severe domain starts, at 220
+W. The severe bouts end before exhaustion, and the 6 minutes at 20 W restore W' in full before the next one. For each
+band we count the share of good breaths it removes, and the share of wrong breaths it finds, over 200 tests.
+
+```{r simulation-setup}
+onsets <- c(360, 1080, 1800)
+n_tests <- 200 # tests for each work rate
+
+simulate_test <- function(work_rate, seed) {
+  simulate_vo2(duration = rep(360, 6), work_rate = rep(c(20, work_rate), 3), seed = seed) |>
+    add_wrong_breaths(onsets, seed = seed)
+}
+
+score_band <- function(test, cleaning_method, cleaning_sd) {
+  detect_outliers(
+    test, "kinetics",
+    cleaning_method = cleaning_method, cleaning_sd = cleaning_sd,
+    protocol_onsets = onsets, protocol_baseline_length = 240, protocol_transition_length = 360,
+    verbose = FALSE
+  ) |>
+    summarise(
+      good_removed = mean(outlier[!wrong]),
+      wrong_found = mean(outlier[wrong]),
+      half_width = median(pred_high - fitted, na.rm = TRUE)
+    )
+}
+
+settings <- bind_rows(
+  expand_grid(domain = "moderate", work_rate = 120, cleaning_method = c("model", "local"), cleaning_sd = c(2, 3)),
+  expand_grid(domain = c("heavy", "severe"), cleaning_method = c("model", "local"), cleaning_sd = 3) |>
+    mutate(work_rate = if_else(domain == "heavy", 200, 250))
+)
+
+```
+
+```{r, include = FALSE}
+## The site knits each article a second time to draw the figures of the dark mode (setup.R). That pass shows no
+## table and no text, so a few tests are enough for it.
+if (nzchar(Sys.getenv("WHIPPR_NIGHT_PASS"))) n_tests <- 2
+```
+
+```{r simulation}
+## each test is scored by every band of its domain
+tests <- expand_grid(work_rate = c(120, 200, 250), seed = seq_len(n_tests)) |>
+  mutate(test = map2(work_rate, seed, simulate_test))
+
+results <- settings |>
+  left_join(tests, by = "work_rate", relationship = "many-to-many") |>
+  mutate(score = pmap(list(test, cleaning_method, cleaning_sd), score_band)) |>
+  unnest(score) |>
+  group_by(domain, cleaning_method, cleaning_sd) |>
+  summarise(across(c(good_removed, wrong_found, half_width), mean), .groups = "drop") |>
+  arrange(factor(domain, c("moderate", "heavy", "severe")), desc(cleaning_method), cleaning_sd)
+```
+
+```{r, echo = FALSE}
+results |>
+  mutate(
+    good_removed = sprintf("%.2f%%", 100 * good_removed),
+    wrong_found = sprintf("%.0f%%", 100 * wrong_found),
+    half_width = round(half_width)
+  ) |>
+  select(domain, cleaning_method, cleaning_sd, good_removed, wrong_found, half_width) |>
+  gt() |>
+  cols_label(
+    domain = "Domain", cleaning_method = "Band", cleaning_sd = "Standard deviations",
+    good_removed = "Good breaths removed", wrong_found = "Wrong breaths found", half_width = "Half-width (mL/min)"
+  ) |>
+  cols_align("left", c(domain, cleaning_method, cleaning_sd)) |>
+  cols_align("right", c(good_removed, wrong_found, half_width)) |>
+  gt_whippr()
+```
+
+```{r, include = FALSE}
+pick <- function(domain, method, sd, column) {
+  results[[column]][results$domain == domain & results$cleaning_method == method & results$cleaning_sd == sd]
+}
+percent <- function(x, digits = 0) sprintf(paste0("%.", digits, "f%%"), 100 * x)
+## no simulated bout may end at exhaustion before its 6 minutes: every test lasts the full 36 minutes
+stopifnot(all(map_dbl(tests$test, \(test) max(test$t)) > 2150))
+heavy_rise <- simulate_vo2(duration = c(360, 360), work_rate = c(20, 200)) |>
+  summarise(rise = VO2_noise_free[which.min(abs(t - 720))] - VO2_noise_free[which.min(abs(t - 540))]) |>
+  pull(rise)
+```
+
+In the moderate domain, with three standard deviations, the model band removed
+`r percent(pick("moderate", "model", 3, "good_removed"), 2)` of the good breaths and found
+`r percent(pick("moderate", "model", 3, "wrong_found"))` of the wrong ones. That is fewer good breaths than the
+`r signif(100 * 2 * pnorm(-3), 2)`% that three standard deviations imply: the band is a little wider than
+3 × 70 = 210 mL/min (`r round(pick("moderate", "model", 3, "half_width"))` mL/min on average), because the wrong
+breaths are part of the fit and widen the scatter it measures, and because the uncertainty of the fitted curve is
+added to that scatter. Two standard deviations found a few more wrong breaths, at the cost of many more good ones. The
+local band removed more good breaths and found fewer wrong ones than the model band: it knows nothing of the shape of
+the response.
+
+In the heavy domain, the model band still did better: it found
+`r percent(pick("heavy", "model", 3, "wrong_found"))` of the wrong breaths, against
+`r percent(pick("heavy", "local", 3, "wrong_found"))` for the local band. The simulated slow component starts late
+and grows slowly (after 150 s, with a **time constant** of 170 s, the time it takes to cover 63% of its rise; these
+are close to the means, 154 and 170 s, in heavy exercise of Özyener et al.
+[2001](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)). So V̇O<sub>2</sub> rose by only
+`r round(heavy_rise)` mL/min from the third to the sixth minute of exercise, and over 6 minutes one exponential stayed
+close to the response. In the severe domain, the half-width of the model band was
+`r round(pick("severe", "model", 3, "half_width"))` mL/min, and it found only
+`r percent(pick("severe", "model", 3, "wrong_found"))` of the wrong breaths, against
+`r percent(pick("severe", "local", 3, "wrong_found"))` for the local band.
+
+The measured slow component varies a lot from one participant to the next, and it grows with the work rate: in six men,
+[Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found 224 ± 142 mL/min in heavy exercise
+and 413 ± 291 mL/min at a higher work rate. One exponential does not describe a transition with a slow component, so
+`vo2_kinetics()` uses the local band in both domains above the moderate one. If you know that your heavy transitions
+have a small slow component, `cleaning_method = "model"` is a reasonable choice there.
+
+## Incremental tests
+
+In an incremental test, the work rate keeps rising and the response is not an exponential, so the local band is used.
+The data must first go through `incremental_normalize()`, which describes the protocol (see
+[V̇O<sub>2max</sub>](vo2max.html)):
+
+```{r ramp, fig.height = 4}
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr")) |>
+  incremental_normalize(
+    incremental_type = "ramp",
+    baseline_length = 240,
+    work_rate_magic = TRUE,
+    baseline_intensity = 20,
+    ramp_increase = 25
+  )
+
+ramp_outliers <- detect_outliers(ramp, test_type = "incremental")
+autoplot(ramp_outliers)
+```
+
+`vo2_max()` runs this step for you (`detect_outliers = TRUE`).
+
+## Cleaning by hand
+
+Sometimes a breath that you know is wrong stays inside the band: you saw the participant swallow, or the mouthpiece
+leaked for a few breaths. `run_manual_cleaner()` opens a window with the data, one panel per transition, where you
+can:
+
+* choose the column on the vertical axis (V̇O<sub>2</sub> by default, or any other numeric column);
+* drag over breaths and press **Exclude** to leave them out, or **Include** to bring them back;
+* go back with **Undo**, or start again with **Reset**;
+* close with **Done**, or with **Cancel** to keep the data as they were.
+
+The window starts from the outliers of `detect_outliers()`, when the data have them, so run the rule first and the
+window after. When it closes with **Done**, it prints the call to `set_outliers()` that gives the same result without
+the window, for example:
+
+```{r, eval = FALSE}
+df_cleaned <- run_manual_cleaner(df_outliers)
+#> To repeat this cleaning without the window:
+#> df_outliers_cleaned <- set_outliers(df_outliers, rows = c(...))
+```
+
+Keep that line in your script. `set_outliers()` marks the breaths in the given rows as outliers and every other breath
+as kept, so the cleaning can be repeated, checked and reported. Here we keep the outliers of the rule and add row 100:
+
+```{r}
+rows_left_out <- c(which(df_outliers$outlier), 100)
+df_cleaned <- set_outliers(df_outliers, rows = rows_left_out)
+
+df_cleaned |>
+  summarise(left_out = sum(outlier))
+```
+
+## Why a rule beats the eye
+
+A rule treats every breath the same way, in every test and for every analyst. It can be written in the methods of a
+paper in one sentence, and anyone can repeat it. A breath removed by eye cannot be justified later. [Benson et al.
+(2017)](https://doi.org/10.1152/japplphysiol.00988.2016) set out to find a way of handling the data that is "free from
+human error". Clean by hand only when you know why a breath is wrong, and keep the `set_outliers()` call.
+
+## In short
+
+```{r, echo = FALSE}
+tribble(
+  ~topic, ~advice, ~evidence, ~strength,
+  "Width of the band",
+  "Three standard deviations (`cleaning_sd = 3`).",
+  "Breath-to-breath scatter is Gaussian and independent from breath to breath; breaths beyond 3 SD were deleted
+  ([Lamarra et al. 1987](https://doi.org/10.1152/jappl.1987.62.5.2003)). The 99.7% prediction band of the fit was
+  used by [Benson et al. 2017](https://doi.org/10.1152/japplphysiol.00988.2016), 3 SD from the local mean by [Keir
+  et al. 2014](https://doi.org/10.1113/expphysiol.2014.080812). In the simulation above, 3 SD removed almost no
+  good breath and found nearly all wrong ones.",
+  "Single study, n = 5; simulation study; single study, n = 18; simulation",
+  "Kind of band",
+  "The model band for moderate kinetics; the local band for ramps, heavy and severe exercise and other signals.",
+  "Prediction bands of a flat baseline and a mono-exponential transition ([Keir et al.
+  2014](https://doi.org/10.1113/expphysiol.2014.080812); [Benson et al.
+  2017](https://doi.org/10.1152/japplphysiol.00988.2016)). One exponential does not describe severe exercise, and
+  the model band then misses many wrong breaths; in the simulated 6-minute heavy transitions, where the slow
+  component was still growing, it did better (simulation above). The slow component grows with the work rate and
+  varies between participants ([Özyener et al. 2001](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)). The
+  size of the local window is not published: 30 breaths is whippr's choice.",
+  "Single study, n = 18; simulation study; simulation; single study, n = 6",
+  "First seconds of a transition",
+  "Do not flag breaths in phase I (`cleaning_keep_early = 20`).",
+  "[Keir et al. 2014](https://doi.org/10.1113/expphysiol.2014.080812) took care not to delete early data, without
+  giving a duration. Phase I lasts about 20 s ([Whipp et al. 1982](https://doi.org/10.1152/jappl.1982.52.6.1506)).",
+  "Single study, n = 18; single study, n = 6",
+  "Baseline after exercise",
+  "Fit it with an exponential (`cleaning_baseline_fit`) or shorten the baseline.",
+  "Not studied: it follows from the model band, which needs a model that describes the data.",
+  "None found",
+  "Cleaning by hand",
+  "Only for breaths you know are wrong; keep the `set_outliers()` call.",
+  "No study compared cleaning by hand with a rule. [Benson et al.
+  2017](https://doi.org/10.1152/japplphysiol.00988.2016) sought an analysis \"free from human error\".",
+  "None found"
+) |>
+  gt() |>
+  fmt_markdown(columns = everything()) |>
+  cols_label(topic = "", advice = "What to do", evidence = "What the studies found", strength = "Evidence") |>
+  cols_width(topic ~ pct(14), advice ~ pct(26), evidence ~ pct(44), strength ~ pct(16)) |>
+  tab_style(cell_text(weight = 600), cells_body(columns = topic)) |>
+  tab_style(cell_text(v_align = "top"), cells_body()) |>
+  ## quieter than the text, on a white page and on a dark one
+  tab_style("opacity: 0.75;", cells_body(columns = strength)) |>
+  gt_whippr()
+```
+
+## References
+
+Benson AP, Bowen TS, Ferguson C, Murgatroyd SR, Rossiter HB. Data collection, handling, and fitting strategies to
+optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. J Appl
+Physiol. 2017;123(1):227-242. [doi:10.1152/japplphysiol.00988.2016](https://doi.org/10.1152/japplphysiol.00988.2016)
+
+Keir DA, Murias JM, Paterson DH, Kowalchuk JM. Breath-by-breath pulmonary O<sub>2</sub> uptake kinetics: effect of
+data processing on confidence in estimating model parameters. Exp Physiol. 2014;99(11):1511-1522.
+[doi:10.1113/expphysiol.2014.080812](https://doi.org/10.1113/expphysiol.2014.080812)
+
+Lamarra N, Whipp BJ, Ward SA, Wasserman K. Effect of interbreath fluctuations on characterizing exercise gas exchange
+kinetics. J Appl Physiol. 1987;62(5):2003-2012.
+[doi:10.1152/jappl.1987.62.5.2003](https://doi.org/10.1152/jappl.1987.62.5.2003)
+
+Özyener F, Rossiter HB, Ward SA, Whipp BJ. Influence of exercise intensity on the on- and off-transient kinetics of
+pulmonary oxygen uptake in humans. J Physiol. 2001;533(3):891-902.
+[doi:10.1111/j.1469-7793.2001.t01-1-00891.x](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)
+
+Whipp BJ, Ward SA, Lamarra N, Davis JA, Wasserman K. Parameters of ventilatory and gas exchange dynamics during
+exercise. J Appl Physiol. 1982;52(6):1506-1513.
+[doi:10.1152/jappl.1982.52.6.1506](https://doi.org/10.1152/jappl.1982.52.6.1506)

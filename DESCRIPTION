@@ -1,6 +1,6 @@
 Package: whippr
 Title: Tools for Manipulating Gas Exchange Data
-Version: 0.1.4
+Version: 1.0.0
 Authors@R: 
     person(given = "Felipe",
            family = "Mattioni Maturana",
@@ -12,40 +12,26 @@ License: MIT + file LICENSE
 URL: https://fmmattioni.github.io/whippr/, https://github.com/fmmattioni/whippr
 BugReports: https://github.com/fmmattioni/whippr/issues
 Encoding: UTF-8
+LazyData: true
 Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
 Imports:
     readxl (>= 1.3.1),
-    dplyr (>= 1.0.1),
-    stringr (>= 1.4.0),
-    lubridate (>= 1.7.9),
-    magrittr,
     tibble,
-    zoo,
-    purrr,
-    tidyr (>= 1.1.1),
-    broom (>= 0.7.0),
-    cli,
-    ggplot2 (>= 3.4.0),
-    glue,
+    ggplot2 (>= 4.0.0),
     minpack.lm,
-    patchwork (>= 1.0.1),
-    rlang,
-    nlstools,
+    patchwork (>= 1.3.1),
     pillar
-RoxygenNote: 7.3.2
 Suggests:
-    knitr,
-    rmarkdown,
-    fansi,
-    collapsibleTree,
-    testthat,
-    shiny,
-    miniUI,
-    datapasta,
-    rstudioapi,
+    dplyr,
+    gt,
     htmltools,
-    readr,
-    anomalize,
-    ggforce,
-    ggtext,
-    forcats
+    knitr,
+    pagedown,
+    rmarkdown,
+    testthat,
+    shiny
+VignetteBuilder: knitr
+Config/Needs/website: ragg, tidyr, purrr, readr, systemfonts
+Config/roxygen2/version: 8.1.1

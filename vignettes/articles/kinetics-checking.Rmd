@@ -1,0 +1,618 @@
+---
+title: "Checking a kinetics analysis"
+---
+
+```{r, include = FALSE}
+source("setup.R")
+```
+
+```{r plot-helpers, include = FALSE}
+library(gt)
+
+## the advice table: the topic, what to do, what the studies found, and how strong that evidence is
+practice_table <- function(rows) {
+  rows |>
+    gt() |>
+    fmt_markdown(columns = everything()) |>
+    cols_label(topic = "", advice = "What to do", evidence = "What the studies found", strength = "Evidence") |>
+    cols_width(topic ~ pct(15), advice ~ pct(30), evidence ~ pct(39), strength ~ pct(16)) |>
+    tab_style(cell_text(weight = 600), cells_body(columns = topic)) |>
+    tab_style(cell_text(v_align = "top"), cells_body()) |>
+    gt_whippr()
+}
+```
+
+A fit always returns a time constant, even when the model misses the shape of the data, the bins are too short, or one
+transition is unlike the others. whippr's checks look for these problems, so that you do not have to spot them in a
+table of numbers. This article explains each check in plain words: what it looks at, why, and what to do when it warns.
+
+## A clean analysis
+
+The example file holds three moderate transitions from 20 W, at 6, 18 and 30 minutes, 6 minutes each:
+
+```{r fit}
+library(whippr)
+library(dplyr)
+library(ggplot2)
+
+## the colours of the whippr plots, which the figures of this article are drawn with
+colours <- whippr_colours()
+
+df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+
+kinetics <- vo2_kinetics(
+  df,
+  intensity_domain = "moderate",
+  protocol_onsets = c(360, 1080, 1800),
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360,
+  ## the baselines of transitions 2 and 3 are the recovery from the bout before
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+
+kinetics_checks(kinetics)
+```
+
+```{r said, include = FALSE}
+checks <- kinetics_checks(kinetics)
+said <- setNames(checks$details, checks$check)
+tau_row <- kinetics$model_summary[[1]][kinetics$model_summary[[1]]$term == "tau", ]
+margin <- sprintf("%.1f", (tau_row$conf_high - tau_row$conf_low) / 2)
+```
+
+Each line is one check and what it found. A tick means it passed; an "i" is a note, a limit to keep in mind; a warning
+sign means the result may be wrong. None of them changes the analysis: they tell you where to look.
+
+## What each check means
+
+### Transitions
+
+*"`r said[["Transitions"]]`"* In the moderate domain, the number of transitions that were averaged. Averaging repeated
+transitions cancels part of the breath-to-breath noise. Between days, the time constant of the same participant
+differed by about 8 s with one or two transitions, and by about 5 s with three or more ([Spencer et al.
+2011](https://doi.org/10.1007/s00421-010-1653-x)). Fewer than three gives a note.
+
+### Time constant
+
+*"`r said[["Time constant"]]`"* The time constant with half the width of its 95% confidence interval: the interval
+goes from `r margin` s below to `r margin` s above the estimate. A wider margin than 5 s gives a note, because about 5
+s is the smallest difference in the time constant that can be told apart from the error of the method ([Benson et al.
+2017](https://doi.org/10.1152/japplphysiol.00988.2016)). [Moderate
+exercise](kinetics-moderate.html#what-the-confidence-interval-means) shows what the interval means, and `transitions_needed()` how many transitions would narrow it.
+
+### Bins
+
+*"`r said[["Bins"]]`"* whippr
+interpolates each transition to every second and averages them in bins. A breath comes every 3 s or so, so with 1-s
+bins the same breath would fill several bins in a row. The fit would then count the same information several times,
+and its interval would be too narrow ([Francescato et al. 2015](https://doi.org/10.1113/EP085043); [Benson et al.
+2017](https://doi.org/10.1152/japplphysiol.00988.2016)). Bins longer than the time between breaths avoid this.
+
+### Residuals
+
+*"`r said[["Residuals"]]`"* A **residual** is a data point minus the curve: positive when the point is above the
+curve, negative when it is below. A **run** is a stretch of residuals in a row on the same side of the curve ([Motulsky and Ransnas
+1987](https://doi.org/10.1096/fasebj.1.5.3315805)). When the curve follows the data, the points scatter at random
+around it and cross it often: many short runs. When the curve misses the shape of the data, the points stay on one
+side for a while: few, long runs. The **runs test** counts the runs and compares them with what random noise would
+give. Fewer runs than chance explains (p < 0.05) gives a warning. The next section shows what that looks like.
+
+### Fit window
+
+*"`r said[["Fit window"]]`"* In the moderate domain and in recovery, the data that were
+fitted should reach the steady state, here taken as `time_to_steady_state`, when 98% of the rise is done: four time
+constants after the time delay for one exponential ([Bell et al. 2001](https://doi.org/10.1113/eph8602150)). If the fit stops earlier, the amplitude rests on where
+the curve is heading rather than on data, and the check gives a note.
+
+### Slow component
+
+*"`r said[["Slow component"]]`"* In the moderate domain whippr fits one and two exponentials to the whole transition and
+compares them with an **F test**. A model with more parameters always follows the data a little more closely; the F test
+asks whether it does so by more than its extra parameters alone would explain ([Motulsky and Ransnas
+1987](https://doi.org/10.1096/fasebj.1.5.3315805); [Bell et al. 2001](https://doi.org/10.1113/eph8602150)). If two
+exponentials are clearly better, there may be a slow component, and the work rate may be above the moderate domain: a
+warning. In the heavy and severe domains, the check says whether a slow component was found at all.
+
+### Starts
+
+*"`r said[["Starts"]]`"* An exponential cannot be fitted in one step, as a straight line can. The computer starts from a
+**first guess** of each parameter, changes them a little at a time to bring the curve closer to the data, and stops when
+no small change helps any more ([Motulsky and Ransnas 1987](https://doi.org/10.1096/fasebj.1.5.3315805)). It is like
+walking downhill in fog: you stop at the bottom of the valley you are in, which may not be the deepest one. Motulsky and
+Ransnas call this a local minimum, and advise repeating the fit from different starting values. whippr starts the fit of
+one exponential three times, with first guesses of the time constant of 30, 15 and 70 s, as [Bell et al.
+(2001)](https://doi.org/10.1113/eph8602150) did; models with two or three exponentials get more starts.
+
+```{r starts}
+kinetics_diagnostics(kinetics)$starts
+```
+
+Here the three starts ended at the same time constant and the same residual sum of squares (`deviance`, the sum of the
+squared residuals, which the fit makes as small as it can). When they do not, whippr reports the best curve it found
+and says how many starts reached it, as a note.
+
+### Single transitions
+
+*"`r said[["Single transitions"]]`"* Averaging transitions assumes they are repeats of the same response.
+`kinetics_transitions()` looks at each transition alone and flags one that starts from another V̇O<sub>2</sub>, whose
+V̇O<sub>2</sub> is still rising or falling before the onset, whose own time constant is out of line, or whose breaths
+are so much noisier that the average would be better without it. [One transition against the others](#one-transition-against-the-others) gives the
+details. A flag gives a note.
+
+### Prior exercise
+
+In the heavy and severe domains, the rest from the end of one transition to the start of the next. Heavy exercise
+changed the response to the next bout after 10 to 45 minutes of rest, and no longer after 60 ([Burnley et al.
+2006](https://doi.org/10.1152/japplphysiol.00475.2006)), so bouts less than 60 minutes apart are not repeats: a
+warning. When the bouts come from [several files](kinetics-moderate.html#transitions-in-several-files), whippr does
+not know the time between two files, so only the bouts of the same file are compared.
+
+### In one table
+
+```{r checks-table, echo = FALSE}
+tribble(
+  ~check, ~looks, ~flagged, ~why,
+  "Transitions", "How many transitions were averaged (moderate domain)", "Fewer than three",
+  "Between days, the time constant agreed to within about 8 s with one or two transitions, and about 5 s with three
+  or more ([Spencer et al. 2011](https://doi.org/10.1007/s00421-010-1653-x))",
+  "Time constant", "Half the width of its confidence interval", "More than 5 s",
+  "5 s is the smallest difference that matters ([Benson et al.
+  2017](https://doi.org/10.1152/japplphysiol.00988.2016))",
+  "Bins", "The length of the bins against the time between breaths", "Bins shorter than that",
+  "Short bins repeat information, which makes the interval too narrow ([Francescato et al.
+  2015](https://doi.org/10.1113/EP085043); [Benson et al. 2017](https://doi.org/10.1152/japplphysiol.00988.2016))",
+  "Residuals", "Whether the residuals cross the curve as often as random noise would: a runs test",
+  "Fewer runs than random noise gives (p < 0.05): a warning",
+  "Residuals that stay on one side of the curve mean the model misses the shape of the data ([Motulsky and Ransnas
+  1987](https://doi.org/10.1096/fasebj.1.5.3315805))",
+  "Fit window", "Where the fit ends, against the time to steady state, four time constants after the time delay for
+  one exponential (moderate domain and recovery)", "The fit ends before",
+  "The data fitted should reach the steady state ([Bell et al. 2001](https://doi.org/10.1113/eph8602150))",
+  "Slow component", "Moderate: whether two exponentials describe the transition better than one. Heavy and severe:
+  whether a slow component was found", "Moderate: F test p < 0.05, a warning. Heavy and severe: none found",
+  "The F test of [Bell et al. (2001)](https://doi.org/10.1113/eph8602150)",
+  "Starts", "The fit is started from three first guesses of the time constant: whether they all reach the same
+  curve", "They do not",
+  "A fit can stop at a poor local solution; [Bell et al. (2001)](https://doi.org/10.1113/eph8602150) restarted
+  theirs from 15 and 70 s",
+  "Single transitions", "The flags of `kinetics_transitions()`", "Any flag",
+  "See [one transition against the others](#one-transition-against-the-others)",
+  "Prior exercise", "The rest from the end of one transition to the start of the next (heavy and severe domains)",
+  "Less than 60 min: a warning",
+  "Prior heavy exercise changed the next response after 10 to 45 min of rest, and no longer after 60 min ([Burnley
+  et al. 2006](https://doi.org/10.1152/japplphysiol.00475.2006))"
+) |>
+  gt() |>
+  fmt_markdown(columns = everything()) |>
+  cols_label(check = "Check", looks = "What it looks at", flagged = "Flagged when", why = "Why") |>
+  cols_width(check ~ pct(14), looks ~ pct(27), flagged ~ pct(21), why ~ pct(38)) |>
+  tab_style(cell_text(weight = 600), cells_body(columns = check)) |>
+  tab_style(cell_text(v_align = "top"), cells_body()) |>
+  gt_whippr()
+```
+
+## What it looks like when the model misses the shape
+
+The clearest way to see a bad fit is to make one on purpose, on simulated data, where the response is known.
+`simulate_vo2()` simulates two 6-minute bouts at 200 W for a participant whose gas exchange threshold is at 150 W, so
+the response has a slow component (see [heavy and severe exercise](kinetics-heavy.html)). Fitted the right way, one
+exponential describes phase II alone; fitted the wrong way, one exponential is stretched over the whole 6 minutes, slow
+component included:
+
+```{r misfit}
+heavy <- simulate_vo2(
+  duration = c(300, 360, 3600, 360, 600),
+  work_rate = c(20, 200, 20, 200, 20),
+  seed = 2
+)
+
+fit_heavy <- function(...) {
+  vo2_kinetics(
+    heavy,
+    intensity_domain = "heavy",
+    protocol_onsets = c(300, 4260),
+    protocol_baseline_length = 300,
+    protocol_transition_length = 360,
+    verbose = FALSE,
+    ...
+  )
+}
+
+phase_2 <- fit_heavy()
+whole <- fit_heavy(fit_transition_length = 360)
+```
+
+```{r misfit-plot, echo = FALSE, fig.height = 4}
+whole$data_fitted[[1]] |>
+  filter(t >= -60) |>
+  ggplot(aes(t, VO2)) +
+  geom_vline(xintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+  geom_point(shape = 21, size = 1.6, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]]) +
+  geom_line(aes(y = fitted), data = \(d) filter(d, t >= 20), colour = colours[["curve"]], linewidth = 0.9) +
+  labs(
+    title = "One exponential over the whole 6 minutes",
+    subtitle = "The 5-s bins of the two bouts and the fitted curve, from 20 s",
+    x = "Time from the onset (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+At a glance the curve looks fine. The residuals tell another story. `kinetics_diagnostics()` gives the residuals that
+the runs test uses: the breaths minus the curve, averaged in bins. Each change of sign starts a new run:
+
+```{r runs}
+residuals <- bind_rows(
+  `Phase II alone` = kinetics_diagnostics(phase_2)$residuals,
+  `The whole 6 minutes` = kinetics_diagnostics(whole)$residuals,
+  .id = "fit"
+) |>
+  group_by(fit) |>
+  mutate(
+    side = if_else(residual > 0, "above", "below"),
+    run = cumsum(side != lag(side, default = first(side))) + 1
+  )
+
+residuals |>
+  summarise(bins = n(), runs = max(run))
+```
+
+```{r runs-plot, echo = FALSE, fig.height = 5}
+tests <- list(`Phase II alone` = phase_2, `The whole 6 minutes` = whole) |>
+  lapply(\(x) kinetics_diagnostics(x)$runs)
+labels <- tibble(
+  fit = names(tests),
+  label = vapply(tests, \(x) sprintf("%d runs; random noise gives about %.0f", x$runs, x$expected), character(1)),
+  detail = vapply(tests, \(x) if (x$p_value < 0.001) "p < 0.001" else sprintf("p = %.2f", x$p_value), character(1))
+)
+top <- max(abs(residuals$residual))
+sides <- tibble(
+  fit = "Phase II alone", x = 365, y = c(0.4, -0.4) * top, side = c("above", "below"),
+  label = c("above the curve", "below the curve")
+)
+
+residuals |>
+  ggplot(aes(time, residual)) +
+  geom_hline(yintercept = 0, colour = colours[["muted"]], linewidth = 0.4) +
+  geom_segment(aes(xend = time, yend = 0, colour = side), linewidth = 0.5, alpha = 0.6) +
+  geom_point(aes(fill = side), shape = 21, size = 2, stroke = 0.4, colour = colours[["paper"]]) +
+  geom_text(aes(x = 365, y = top * 1.6, label = label), data = labels, hjust = 1, vjust = 0, fontface = "bold",
+            size = 3.4, colour = colours[["ink"]], inherit.aes = FALSE) +
+  geom_text(aes(x = 365, y = top * 1.6, label = detail), data = labels, hjust = 1, vjust = 1.8, size = 3,
+            colour = colours[["muted"]], inherit.aes = FALSE) +
+  geom_text(aes(x, y, label = label, colour = side), data = sides, hjust = 1, size = 3, inherit.aes = FALSE) +
+  scale_colour_manual(values = c(above = colours[["curve"]], below = colours[["second"]])) +
+  scale_fill_manual(values = c(above = colours[["curve"]], below = colours[["second"]])) +
+  facet_wrap(vars(fit), ncol = 1) +
+  scale_x_continuous(limits = c(0, 365)) +
+  scale_y_continuous(limits = c(-top, top * 1.85)) +
+  labs(
+    title = "Runs of the residuals",
+    subtitle = "Each bar is a bin of breaths minus the fitted curve: blue above it, amber below",
+    x = "Time from the onset (s)", y = "Residual (mL/min)"
+  ) +
+  theme_whippr()
+```
+
+```{r runs-values, include = FALSE}
+tau_of <- function(x) x$model_summary[[1]] |> filter(term == "tau") |> pull(estimate)
+```
+
+Fitted to phase II alone, the residuals flip from blue to amber and back at random, as noise does. Stretched over the
+whole 6 minutes, they come in long blocks: above the curve early in phase II, below it in the middle, and above it
+again at the end, because one exponential cannot bend twice. This is the pattern [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) saw when they fitted one exponential to heavy exercise:
+"systematic positive and negative regions" of the residuals, which went away with two exponentials. The cost shows in
+the time constant: `r sprintf("%.1f", tau_of(phase_2))` s for phase II alone, `r sprintf("%.1f", tau_of(whole))` s
+over the whole 6 minutes, for a simulated `r attr(heavy, "simulation")$tau` s.
+
+## Why the tests use the breaths
+
+The runs test and the F test take the points they test as independent of each other. The breath-to-breath fluctuations
+are independent ([Lamarra et al. 1987](https://doi.org/10.1152/jappl.1987.62.5.2003)). The points of an interpolated
+response are not: interpolation ties each second to the next, and adds points without adding information. This is also
+why an interval from interpolated data is too narrow ([Francescato et al. 2015](https://doi.org/10.1113/EP085043);
+[Benson et al. 2017](https://doi.org/10.1152/japplphysiol.00988.2016)).
+
+So, whatever data were fitted, whippr runs both tests on the breaths: the residuals of the clean breaths around the
+curve, averaged in bins without interpolation, and two models fitted to the breaths themselves. In the simulations used
+to choose this (described in `?kinetics_diagnostics`), the runs test rejected 13 to 16% of fits that were right when it
+was run on the residuals of the interpolated fit, and 1 to 5% when it was run on the breaths.
+
+## The diagnostics
+
+`kinetics_diagnostics()` gathers what the checks are based on, and prints a summary:
+
+```{r diagnostics}
+diagnostics <- kinetics_diagnostics(kinetics)
+diagnostics
+```
+
+Its plot has one panel per question, each with a subtitle that says what to look for:
+
+```{r diagnostics-plot, fig.width = 9, fig.height = 10}
+autoplot(diagnostics)
+```
+
+* **The fit**: the dots should scatter evenly around the curve.
+* **Residuals over time**: no stretches on one side of zero. A window that reaches into the slow component shows up
+  here ([Rossiter et al. 2002](https://doi.org/10.1113/jphysiol.2001.012910)), and so does a model that does not bend at
+  the end of phase I (see [response time, O<sub>2</sub> deficit and recovery](kinetics-derived.html#mean-response-time)).
+* **Normality of the residuals**: the confidence intervals take the fluctuations to be Gaussian (bell-shaped), which
+  [Lamarra et al. (1987)](https://doi.org/10.1152/jappl.1987.62.5.2003) found them to be. Dots on the line agree.
+* **One exponential against two**: both fitted to the whole transition. Curves that part mean one exponential is not
+  enough. `kinetics_fit_quality()` gives the numbers:
+
+```{r quality}
+kinetics_fit_quality(kinetics)
+```
+
+* **Each transition alone**: the time constant of each transition with its interval, against the band of the whole
+  analysis.
+* **Where the fit ends**: the time constant fitted over windows that end later and later, with the end used dashed.
+  It should stay level: a time constant that keeps rising as the window grows means that the data hold more than one
+  exponential, such as a slow component ([Murgatroyd et al. 2011](https://doi.org/10.1152/japplphysiol.01092.2010)).
+  In heavy and severe exercise the panel also shows the two lines that placed the end of phase II, as in
+  [heavy and severe exercise](kinetics-heavy.html#where-phase-ii-ends).
+
+```{r quality-values, include = FALSE}
+info <- attr(kinetics, "kinetics")
+```
+
+The AIC in `kinetics_fit_quality()` (Akaike's information criterion) weighs how closely a model follows the data
+against how many parameters it needs: the lower, the better.
+
+The numbers of `kinetics_fit_quality()` differ from those of the summary and the checks above, and they should.
+`kinetics_fit_quality()` fits its two models to the single breaths of the whole transition, from
+`r info$fit_phase_1_length` s to the end: its `residual_sd` is the scatter of single breaths, and its runs test
+(`runs_p`) covers the whole transition. The summary and the checks look at the fit itself, over the 5-s bins of the
+fitted window (`r info$fit_start` to `r info$fit_end` s), where averaging has already removed part of the scatter.
+
+## One transition against the others
+
+`kinetics_transitions()` describes each transition: its breaths and outliers, its baseline and how much the baseline
+drifts, its breath-to-breath noise, its own time constant, and the time constant of the analysis without it.
+
+```{r transitions}
+kinetics_transitions(kinetics)
+```
+
+The `flags` column names what stands out:
+
+* **has another baseline**: its baseline is away from the median baseline of the transitions by more than its noise
+  explains and by more than 10% of the amplitude. Exercise that starts from a raised metabolic rate has a longer time
+  constant ([Brittain et al. 2001](https://doi.org/10.1007/s004210100514); [Bowen et al.
+  2011](https://doi.org/10.1113/expphysiol.2011.058321)), so such transitions are not repeats of the others.
+* **has a drifting baseline**: V̇O<sub>2</sub> rises or falls over the baseline (p < 0.01), by more than 10% of the
+  amplitude. V̇O<sub>2</sub> may not have recovered from the bout before.
+* **has another time constant**: its own time constant is away from the median by more than `sqrt(2)` times half its
+  interval. The difference between two estimates is `sqrt(2)` times as uncertain as one of them.
+* **adds noise**: its breaths fluctuate so much more than those of the others that the average is noisier with it than
+  without it. Averaging `n` transitions divides the variance of the noise by `n` when they are alike ([Lamarra et al.
+  1987](https://doi.org/10.1152/jappl.1987.62.5.2003)), but the noise can differ a lot from one trial to the next in the
+  same participant: [Keir et al. (2014)](https://doi.org/10.1113/expphysiol.2014.080812) measured 10 to 144 mL/min.
+
+The 10% is whippr's choice: we found no published cut-off. The flags also come up by chance: in simulated tests where
+all transitions were alike, "has another time constant" came up in 7 to 12% of tests (`?kinetics_transitions`). And we
+found no published rule for leaving a transition out, so whippr never does it for you. To leave one out, take its onset
+out of `protocol_onsets`, and say so when you report the result.
+
+## When a check warns
+
+Two simulated tests show what a warning looks like. Both use the default participant of `simulate_vo2()`: phase II with
+a time delay of `r formals(simulate_vo2)$time_delay` s and a time constant of `r formals(simulate_vo2)$tau` s, and a gas
+exchange threshold at `r formals(simulate_vo2)$work_rate_get` W.
+
+### A work rate above the threshold
+
+A test planned as moderate, at a work rate that turned out to be above the threshold: three transitions from 20 to
+200 W.
+
+```{r too-high}
+onsets <- c(360, 1080, 1800)
+too_high <- simulate_vo2(duration = rep(360, 6), work_rate = rep(c(20, 200), 3), seed = 1)
+
+too_high_fit <- vo2_kinetics(
+  too_high,
+  intensity_domain = "moderate",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360,
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+
+kinetics_checks(too_high_fit)
+kinetics_fit_quality(too_high_fit)
+autoplot(too_high_fit)
+```
+
+```{r too-high-values, include = FALSE}
+as_heavy <- vo2_kinetics(
+  too_high,
+  intensity_domain = "heavy",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360,
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+```
+
+The fit to the first 240 s may look fine on its own. Look past it, though: after 240 s the dots keep climbing above the
+dashed line, where a moderate response would stay level. Over the whole transition two exponentials describe the data
+better than one: the F test says so, and the AIC agrees. The residuals of one exponential also run in long stretches on
+one side of the curve (`runs_p`). The time constant, `r sprintf("%.1f", tau_of(too_high_fit))` s, is longer than the
+simulated 25 s, because the window reaches into the slow component. Analysed as heavy exercise, with phase II fitted on
+its own, it is `r sprintf("%.1f", tau_of(as_heavy))` s. When this check warns, find out where the work rate stands
+against the athlete's lactate threshold before you report the time constant.
+
+The diagnostics show the same from three sides: the residuals drift above zero towards the end, the two curves part,
+and the time constant grows the later the fitted window ends.
+
+```{r too-high-diagnostics, fig.width = 9, fig.height = 10}
+autoplot(kinetics_diagnostics(too_high_fit))
+```
+
+### A transition that started too soon
+
+A moderate test whose second bout started 150 s after the first one ended, so V̇O<sub>2</sub> was still falling during
+its baseline:
+
+```{r too-soon, fig.width = 9, fig.height = 8}
+soon_onsets <- c(360, 870, 1590)
+too_soon <- simulate_vo2(
+  duration = c(360, 360, 150, 360, 360, 360, 360),
+  work_rate = c(20, 100, 20, 100, 20, 100, 20),
+  seed = 2
+)
+
+too_soon_fit <- vo2_kinetics(
+  too_soon,
+  intensity_domain = "moderate",
+  protocol_onsets = soon_onsets,
+  protocol_baseline_length = 150,
+  protocol_transition_length = 360,
+  verbose = FALSE
+)
+
+kinetics_checks(too_soon_fit)
+kinetics_transitions(too_soon_fit) |>
+  select(transition, baseline, baseline_slope, tau, tau_interval, flags)
+autoplot(too_soon_fit, type = "outliers")
+```
+
+```{r too-soon-values, include = FALSE}
+without <- vo2_kinetics(
+  too_soon,
+  intensity_domain = "moderate",
+  protocol_onsets = soon_onsets[-2],
+  protocol_baseline_length = 150,
+  protocol_transition_length = 360,
+  verbose = FALSE
+)
+interval <- function(result) {
+  tau <- result$model_summary[[1]] |> filter(term == "tau")
+  sprintf("%.1f s (95%% interval %.1f to %.1f s)", tau$estimate, tau$conf_low, tau$conf_high)
+}
+```
+
+```{r too-soon-baseline, include = FALSE}
+second <- too_soon_fit$data_outliers[[1]] |>
+  filter(transition == "transition 2", x <= 0) |>
+  summarise(whole = mean(VO2), last = mean(VO2[x >= -120]))
+```
+
+Transition 2 is flagged: its baseline is higher than the others and falls, which the plot of the outliers shows. The
+plot and the table give it different baselines, and both are right. The blue line in the plot belongs to the band that
+looks for outliers: a flat line through all 150 s of the baseline, `r round(second$whole)` mL/min, which takes in the
+early, high part of the recovery. `kinetics_transitions()` gives the mean of the last 120 s before the onset
+(`fit_baseline_length`), `r round(second$last)` mL/min, the part that the fit uses. The grey band is very wide because a
+flat line does not fit a falling baseline. For a baseline that is the recovery of the bout before,
+`cleaning_baseline_fit = c("linear", "exponential", "linear")` makes the band follow the fall, so that outliers there
+can still be found.
+
+Whether to leave the transition out is a judgement: the flag says where to look, not what to do. In the simulator the
+response does not depend on where it starts, so the time constant is `r interval(too_soon_fit)` with transition 2, and
+`r interval(without)` without it, for a simulated 25 s: leaving it out costs precision and gains little. In real data a
+raised baseline can also slow the response ([Brittain et al. 2001](https://doi.org/10.1007/s004210100514); [Bowen et al.
+2011](https://doi.org/10.1113/expphysiol.2011.058321)), and that would show as "has another time constant" too.
+
+## In short
+
+```{r in-short, echo = FALSE}
+tribble(
+  ~topic, ~advice, ~evidence, ~strength,
+  "Transitions",
+  "Average at least three moderate transitions.",
+  "The day-to-day interval of the time constant was 8.3 s with one transition and 4.7 s with three ([Spencer et al.
+  2011](https://doi.org/10.1007/s00421-010-1653-x)).",
+  "Single study, n = 9",
+  "Interval",
+  "Report the time constant with its interval and the data it came from.",
+  "5 s is the smallest difference that matters ([Benson et al.
+  2017](https://doi.org/10.1152/japplphysiol.00988.2016)).",
+  "Simulation",
+  "Bins",
+  "Use bins no shorter than the time between breaths, or `fit_data = \"breaths\"`.",
+  "Interpolation narrows the interval without adding information ([Francescato et al.
+  2015](https://doi.org/10.1113/EP085043); [Benson et al. 2017](https://doi.org/10.1152/japplphysiol.00988.2016)).",
+  "Letter; single study with simulations",
+  "Residuals",
+  "Look at the residuals over time, not only at the interval.",
+  "A runs test finds a curve that misses the shape of the data ([Motulsky and Ransnas
+  1987](https://doi.org/10.1096/fasebj.1.5.3315805)); one exponential over a heavy transition left systematic
+  positive and negative regions ([Özyener et al. 2001](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)).",
+  "Review; single study, n = 6",
+  "Model",
+  "In a moderate test, read an F-test warning as a sign that the work rate may be above the threshold.",
+  "The F test compares nested models ([Motulsky and Ransnas 1987](https://doi.org/10.1096/fasebj.1.5.3315805);
+  [Bell et al. 2001](https://doi.org/10.1113/eph8602150)).",
+  "Review; single study, n = 12",
+  "Starts",
+  "Trust the fit when all first guesses reach the same curve.",
+  "Restarting from a short and a long time constant guards against a local minimum ([Motulsky and Ransnas
+  1987](https://doi.org/10.1096/fasebj.1.5.3315805); [Bell et al. 2001](https://doi.org/10.1113/eph8602150)).",
+  "Review; single study, n = 12",
+  "Single transitions",
+  "Look at flagged transitions; leave one out only for a reason you can state, and report it.",
+  "Raised baselines slow the response ([Brittain et al. 2001](https://doi.org/10.1007/s004210100514); [Bowen et al.
+  2011](https://doi.org/10.1113/expphysiol.2011.058321)); no published rule for exclusion.",
+  "Single studies, n = 7 and 15; none found for exclusion",
+  "Heavy repeats",
+  "Leave at least 60 min between heavy bouts.",
+  "[Burnley et al. (2006)](https://doi.org/10.1152/japplphysiol.00475.2006)",
+  "Single study, n = 9"
+) |>
+  practice_table()
+```
+
+## References
+
+Bell C, Paterson DH, Kowalchuk JM, Padilla J, Cunningham DA. A comparison of modelling techniques used to characterise
+oxygen uptake kinetics during the on-transient of exercise. Exp Physiol. 2001;86(5):667-676.
+[doi:10.1113/eph8602150](https://doi.org/10.1113/eph8602150)
+
+Benson AP, Bowen TS, Ferguson C, Murgatroyd SR, Rossiter HB. Data collection, handling, and fitting strategies to
+optimize accuracy and precision of oxygen uptake kinetics estimation from breath-by-breath measurements. J Appl Physiol.
+2017;123(1):227-242. [doi:10.1152/japplphysiol.00988.2016](https://doi.org/10.1152/japplphysiol.00988.2016)
+
+Bowen TS, Murgatroyd SR, Cannon DT, Cuff TJ, Lainey AF, Marjerrison AD, et al. A raised metabolic rate slows pulmonary
+O<sub>2</sub> uptake kinetics on transition to moderate-intensity exercise in humans independently of work rate. Exp
+Physiol. 2011;96(10):1049-1061. [doi:10.1113/expphysiol.2011.058321](https://doi.org/10.1113/expphysiol.2011.058321)
+
+Brittain CJ, Rossiter HB, Kowalchuk JM, Whipp BJ. Effect of prior metabolic rate on the kinetics of oxygen uptake
+during moderate-intensity exercise. Eur J Appl Physiol. 2001;86(2):125-134.
+[doi:10.1007/s004210100514](https://doi.org/10.1007/s004210100514)
+
+Burnley M, Doust JH, Jones AM. Time required for the restoration of normal heavy exercise V̇O<sub>2</sub> kinetics
+following prior heavy exercise. J Appl Physiol. 2006;101(5):1320-1327.
+[doi:10.1152/japplphysiol.00475.2006](https://doi.org/10.1152/japplphysiol.00475.2006)
+
+Francescato MP, Cettolo V, Bellio R. Interpreting the confidence intervals of model parameters of breath-by-breath
+pulmonary O<sub>2</sub> uptake. Exp Physiol. 2015;100(4):475.
+[doi:10.1113/EP085043](https://doi.org/10.1113/EP085043)
+
+Keir DA, Murias JM, Paterson DH, Kowalchuk JM. Breath-by-breath pulmonary O<sub>2</sub> uptake kinetics: effect of data
+processing on confidence in estimating model parameters. Exp Physiol. 2014;99(11):1511-1522.
+[doi:10.1113/expphysiol.2014.080812](https://doi.org/10.1113/expphysiol.2014.080812)
+
+Lamarra N, Whipp BJ, Ward SA, Wasserman K. Effect of interbreath fluctuations on characterizing exercise gas exchange
+kinetics. J Appl Physiol. 1987;62(5):2003-2012.
+[doi:10.1152/jappl.1987.62.5.2003](https://doi.org/10.1152/jappl.1987.62.5.2003)
+
+Motulsky HJ, Ransnas LA. Fitting curves to data using nonlinear regression: a practical and nonmathematical review.
+FASEB J. 1987;1(5):365-374. [doi:10.1096/fasebj.1.5.3315805](https://doi.org/10.1096/fasebj.1.5.3315805)
+
+Özyener F, Rossiter HB, Ward SA, Whipp BJ. Influence of exercise intensity on the on- and off-transient kinetics of
+pulmonary oxygen uptake in humans. J Physiol. 2001;533(3):891-902.
+[doi:10.1111/j.1469-7793.2001.t01-1-00891.x](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)
+
+Rossiter HB, Ward SA, Kowalchuk JM, Howe FA, Griffiths JR, Whipp BJ. Dynamic asymmetry of phosphocreatine
+concentration and O<sub>2</sub> uptake between the on- and off-transients of moderate- and high-intensity exercise in
+humans. J Physiol. 2002;541(3):991-1002.
+[doi:10.1113/jphysiol.2001.012910](https://doi.org/10.1113/jphysiol.2001.012910)
+
+Spencer MD, Murias JM, Lamb HP, Kowalchuk JM, Paterson DH. Are the parameters of V̇O<sub>2</sub>, heart rate and muscle
+deoxygenation kinetics affected by serial moderate-intensity exercise transitions in a single day? Eur J Appl Physiol.
+2011;111(4):591-600. [doi:10.1007/s00421-010-1653-x](https://doi.org/10.1007/s00421-010-1653-x)

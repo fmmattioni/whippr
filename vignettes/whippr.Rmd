@@ -1,0 +1,269 @@
+---
+title: "Get started with whippr"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with whippr}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5, dpi = 110, out.width = "100%")
+library(whippr)
+## on the website this vignette shares the setup of the articles: the font of the site and a night version of each
+## figure. Built elsewhere (such as on CRAN) it keeps the default font and needs no download
+if (identical(Sys.getenv("IN_PKGDOWN"), "true") && file.exists("articles/setup.R")) source("articles/setup.R")
+```
+
+During an exercise test, a metabolic cart measures the air you breathe in and out, breath by breath. From it, the
+cart computes the oxygen uptake (V̇O<sub>2</sub>): how much oxygen the body takes up each minute. whippr takes the
+file that the cart exports and analyses it in three steps:
+
+1. **Read** the file.
+2. **Clean** the breaths: leave out the few breaths that are wrong.
+3. **Analyse** the test: how fast V̇O<sub>2</sub> rises when the work rate goes up (its kinetics), or the highest
+   V̇O<sub>2</sub> the participant can reach (V̇O<sub>2max</sub>).
+
+This page goes through each step once, with the example files of the package, in five sections. Sections 1 and 2
+read and clean a file. The analysis fills the other three: the kinetics (3), the checks of that analysis (4) and
+V̇O<sub>2max</sub> (5). Each step has its own article, listed at the end, that explains it in more depth and gives
+the evidence behind each default.
+
+```{r setup, message = FALSE}
+library(whippr)
+library(dplyr)
+library(ggplot2)
+
+## the colours of the whippr plots, for the plot we draw ourselves below
+colours <- whippr_colours()
+```
+
+## 1. Read the file
+
+`read_data()` reads the export of any metabolic cart, in Excel or in text. It finds the table of data from the
+contents of the file, so you do not have to say which device wrote it.
+
+```{r}
+path_example <- system.file("example_cosmed.xlsx", package = "whippr")
+df <- read_data(path_example)
+df
+```
+
+The result is a table with one row per breath. The lines at the top describe it:
+
+* `Data status`: the data are raw, as they came out of the file.
+* `Time column`: the time is in the column `t`, in seconds. The time always comes first.
+* `Metadata`: what the file says about the participant, the room and the test. This file gives the room temperature
+  and the barometric pressure. Other files also give the age, the height or the body mass.
+
+The other columns keep the names they have in the file. The units are kept too:
+
+```{r}
+df |>
+  select(t, VO2, VCO2, HR)
+
+attr(df, "units")[c("VO2", "VCO2", "HR")]
+```
+
+This test has three **transitions**: sudden changes of work rate, here from 20 W to a moderate work rate, at 6, 18
+and 30 minutes. Each lasts 6 minutes. A plot of the breaths shows them:
+
+```{r raw-breaths, fig.height = 4}
+bouts <- tibble(start = c(360, 1080, 1800), end = start + 360, label = paste("Transition", 1:3))
+
+ggplot(df, aes(t, VO2)) +
+  geom_rect(
+    data = bouts, aes(xmin = start, xmax = end, ymin = -Inf, ymax = Inf),
+    inherit.aes = FALSE, fill = colours[["faint"]], alpha = 0.35
+  ) +
+  geom_point(colour = colours[["curve"]], size = 0.9) +
+  geom_text(
+    data = bouts, aes(x = (start + end) / 2, y = Inf, label = label),
+    inherit.aes = FALSE, vjust = 1.5, size = 3.4, colour = colours[["muted"]]
+  ) +
+  scale_y_continuous(expand = expansion(mult = c(0.04, 0.14))) + # room for the labels
+  labs(
+    title = "The example file, breath by breath",
+    subtitle = "Three bouts at a moderate work rate (shaded), with 20 W between them",
+    x = "Time (s)", y = gas_label("VO2 (mL/min)") # gas_label() writes VO2 with its symbol
+  ) +
+  theme_whippr()
+```
+
+Each dot is one breath. Even at a steady work rate, the dots scatter up and down from one breath to the next: that is
+normal. A few dots lie far from the others: those are the breaths to clean.
+
+## 2. Clean the breaths
+
+A swallow, a cough or a sigh gives a breath that says nothing about how the body uses oxygen. Such a breath is an
+**outlier**. `detect_outliers()` draws a band around the response and flags the breaths outside it. By default the
+band reaches three standard deviations above and below the response: a normal breath lies that far away only about
+3 times in 1000.
+
+```{r}
+df_outliers <- detect_outliers(
+  df,
+  test_type = "kinetics",
+  protocol_onsets = c(360, 1080, 1800), # when each transition starts, in s
+  protocol_baseline_length = 360, # how much time before each onset to look at, in s
+  protocol_transition_length = 360, # how much time after each onset to look at, in s
+  ## each bout ends right before the next baseline, so the 2nd and 3rd baselines start with a recovery:
+  ## an exponential follows that fall better than a flat line
+  cleaning_baseline_fit = c("linear", "exponential", "exponential")
+)
+```
+
+`autoplot()` draws the result:
+
+```{r outliers, fig.width = 8, fig.height = 6}
+autoplot(df_outliers)
+```
+
+```{r, include = FALSE}
+## the breaths of the first 20 s after an onset that lie outside the band and stay, and the farthest of them
+early <- df_outliers |>
+  filter(x > 0, x <= 20, y < pred_low | y > pred_high)
+farthest <- early |>
+  slice_max(abs(residual), n = 1)
+stopifnot(nrow(early) > 0, !early$outlier)
+```
+
+The time now counts from the start of each transition, so the baseline has negative times. The red breaths lie
+outside the grey band and are left out of the analysis. Breaths in the first 20 s after an onset are never left out
+(`cleaning_keep_early`), because V̇O<sub>2</sub> changes there in a way the band does not describe (phase I): that
+is why a breath right after the onset of `r farthest$transition` lies outside the band and stays (see [cleaning
+breath-by-breath data](https://fmmattioni.github.io/whippr/articles/cleaning.html#keep-the-first-seconds-of-a-transition)).
+
+## 3. Analyse the kinetics
+
+When the work rate jumps up, V̇O<sub>2</sub> does not jump with it. After a short delay, it rises along a curve and
+then levels off. The **time constant** (τ, "tau") describes how fast: once the curve starts to rise, at the end of
+the delay, τ is the time it takes to cover 63% of the rise. A small τ means a fast response.
+
+`vo2_kinetics()` does the whole analysis. It cleans the breaths as above, puts the three transitions on the same
+time line, averages them into one, takes the mean of every 5 s of that average (the 5-s bins), and fits a curve (one
+exponential) to the bins. The curve is fitted from 20 to 240 s after the jump. The first 20 s are left out because
+there V̇O<sub>2</sub> rises for another reason (more blood flows through the lungs, before the blood from the
+working muscles reaches them), which one exponential does not describe. By 240 s, V̇O<sub>2</sub> has levelled off.
+
+```{r kinetics, fig.height = 5}
+kinetics <- vo2_kinetics(
+  df,
+  intensity_domain = "moderate",
+  protocol_onsets = c(360, 1080, 1800),
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360,
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+
+kinetics$model_summary[[1]] |>
+  select(term, estimate, conf_low, conf_high)
+
+autoplot(kinetics)
+```
+
+```{r, include = FALSE}
+fit <- kinetics$model_summary[[1]]
+tau <- fit[fit$term == "tau", ]
+amp <- fit[fit$term == "Amp", ]
+td <- fit[fit$term == "TD", ]
+```
+
+Each line of the table is one number of the curve:
+
+* `baseline`: V̇O<sub>2</sub> before the jump, at 20 W.
+* `Amp`: the amplitude, how much V̇O<sub>2</sub> rises, here `r round(amp$estimate)` mL/min.
+* `TD`: the time delay, where the curve starts, here `r round(td$estimate, 1)` s after the jump.
+* `tau`: the time constant, here `r round(tau$estimate, 1)` s.
+
+`conf_low` and `conf_high` are the limits of the 95% **confidence interval**: a range drawn so that, in 95 of 100
+tests like this one, it holds the value being estimated. The narrower it is, the more sure you can be. Here τ lies between
+`r sprintf("%.1f", tau$conf_low)` and `r sprintf("%.1f", tau$conf_high)` s.
+
+## 4. Check the analysis
+
+A curve can always be fitted, even to data that do not suit it. Before you report τ, check the analysis:
+
+```{r}
+kinetics_checks(kinetics)
+```
+
+Each line is a reason to trust τ, or not. `kinetics_diagnostics()` shows the same checks as plots, and
+`kinetics_transitions()` says which transition, if any, makes the result worse.
+
+## 5. Find V̇O<sub>2max</sub>
+
+V̇O<sub>2max</sub> is the highest V̇O<sub>2</sub> the body can reach. It is measured with an incremental test, in
+which the work rate keeps rising until the participant cannot go on. The second example file is a ramp test:
+4 minutes at 20 W, then a ramp that adds 25 W every minute.
+
+`vo2_max()` cleans the breaths and takes the highest 30-s average of V̇O<sub>2</sub>. It also tests whether
+V̇O<sub>2</sub> reached a plateau: a rise at the end of the test that is less than half the rise before it, the
+classic sign that the maximum was reached. Both rises are measured per watt: over the final 50 W, and before them.
+When a file also holds the recovery after the test, `vo2_max()` finds where the test ended and leaves the recovery
+out.
+
+```{r vo2max, fig.height = 5}
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+
+max_test <- vo2_max(
+  ramp,
+  vo2_relative_column = "VO2/Kg", # VO2 per kg of body mass
+  incremental_type = "ramp",
+  baseline_length = 240, # 4 minutes before the ramp, in s
+  baseline_intensity = 20, # the work rate of those 4 minutes, in W
+  ramp_increase = 25, # how fast the ramp rises, in W/min
+  work_rate_magic = TRUE, # work out the work rate of each breath from the protocol
+  verbose = FALSE
+)
+
+max_test |>
+  select(vo2max_absolute, vo2max_relative, work_rate_peak, heart_rate_max, rer_max, plateau)
+
+autoplot(max_test)
+```
+
+The highest 30-s average was `r round(max_test$vo2max_absolute)` mL/min, or
+`r round(max_test$vo2max_relative, 1)` mL/kg/min, and the peak power output (`work_rate_peak`) was
+`r round(max_test$work_rate_peak)` W. Over the final 50 W, V̇O<sub>2</sub> rose by
+`r sprintf("%.1f", max_test$final_increase)` mL/min per watt, against
+`r sprintf("%.1f", max_test$expected_increase)` before:
+`r if (max_test$final_increase < max_test$expected_increase / 2) "less" else "more"` than half. `r if (isTRUE(max_test$plateau)) "V̇O<sub>2</sub> reached a plateau, so this value is a V̇O<sub>2max</sub>." else "V̇O<sub>2</sub> did not reach a plateau, so whippr calls this value a V̇O<sub>2peak</sub>: the highest V̇O<sub>2</sub> of this test, which may or may not be the maximum."`
+Without a plateau, a verification bout can settle it: see `vo2_verification()`.
+
+From the same test, `vo2max_percentile()` compares the result with reference values, `incremental_indices()` gives
+the ventilatory efficiency and other indices, and `incremental_mrt()` estimates how far V̇O<sub>2</sub> lags behind
+the ramp.
+
+## Your own plots
+
+Every plot of whippr is a ggplot2 object, so you can change it as any other. Three helpers give your own plots the
+same look, as in the plot of the breaths above: `theme_whippr()` is the theme, `whippr_colours()` gives the colours,
+and `gas_label()` writes V̇O<sub>2</sub> and the other symbols in a label. Two options change every plot:
+
+```{r, eval = FALSE}
+options(whippr.style = "night") # a dark background; "classic" is the cream of the first versions of whippr
+options(whippr.font = "IBM Plex Sans") # any installed font
+```
+
+The colours of `whippr_colours()` follow the style, so a plot that takes its colours from it changes with the option.
+
+## Learn more
+
+* [Reading any metabolic cart file](https://fmmattioni.github.io/whippr/articles/reading-files.html)
+* [Cleaning breath-by-breath data](https://fmmattioni.github.io/whippr/articles/cleaning.html)
+* [V̇O<sub>2</sub> kinetics in moderate exercise](https://fmmattioni.github.io/whippr/articles/kinetics-moderate.html),
+  [in heavy and severe exercise](https://fmmattioni.github.io/whippr/articles/kinetics-heavy.html), and
+  [how to check the analysis](https://fmmattioni.github.io/whippr/articles/kinetics-checking.html)
+* [Response time, O<sub>2</sub> deficit and recovery](https://fmmattioni.github.io/whippr/articles/kinetics-derived.html)
+* [V̇O<sub>2max</sub>, averaging, plateau and verification](https://fmmattioni.github.io/whippr/articles/vo2max.html)
+* [From thresholds to training zones](https://fmmattioni.github.io/whippr/articles/thresholds-zones.html)
+* [Ramp response time and constant work rates](https://fmmattioni.github.io/whippr/articles/ramp-mrt.html)
+* [Other indices, reports and reference values](https://fmmattioni.github.io/whippr/articles/test-indices.html)
+* [Fat and carbohydrate use, and Fatmax](https://fmmattioni.github.io/whippr/articles/fatmax.html)
+* [Resting metabolic rate](https://fmmattioni.github.io/whippr/articles/resting-metabolism.html)
+* [A V̇O<sub>2</sub> simulator for teaching](https://fmmattioni.github.io/whippr/articles/simulator.html)
+* [Lab tests: MAOD, V̇O<sub>2</sub> from heart rate and the ACSM equations](https://fmmattioni.github.io/whippr/articles/lab-tests.html)
+* [Best practices, with the evidence](https://fmmattioni.github.io/whippr/articles/best-practices.html)
+* [What's new in whippr 1.0](https://fmmattioni.github.io/whippr/articles/whats-new.html)

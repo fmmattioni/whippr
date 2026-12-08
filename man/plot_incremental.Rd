@@ -13,5 +13,7 @@ plot_incremental(.data)
 a ggplot object
 }
 \description{
-Visualize what was done during the process of deriving the work rate from the incremental test protocol
+Visualize what was done during the process of deriving the work rate from the incremental test protocol. It is
+what \code{\link[=autoplot]{autoplot()}} draws for the data of \code{incremental_normalize()}.
 }
+\keyword{internal}

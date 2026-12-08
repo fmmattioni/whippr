@@ -1,0 +1,223 @@
+---
+title: "What's new in whippr 1.0"
+---
+
+```{r, include = FALSE}
+source("setup.R")
+```
+
+whippr 1.0 reads the file of any metabolic cart, analyses V̇O<sub>2</sub> kinetics in every intensity domain, tells
+you how sure you can be of the result, and does much more with an incremental test. Its methods and defaults follow
+the papers that describe them, cited in the help page of each function. Old scripts need some changes, listed at the
+end. Some numbers change a little, for the reasons given below.
+
+## What is new
+
+* **Any metabolic cart.** `read_data()` finds the table from the contents of the file, in Excel or text, so the
+  `metabolic_cart` argument is gone. The units, the participant and room details, the events of the test and a
+  report of how the file was read are kept beside the data. See [reading any metabolic cart
+  file](reading-files.html).
+* **Cleaning you can repeat.** `detect_outliers()` flags breaths more than three standard deviations from the
+  response, from a model of the response or from a local band that needs no model, and `autoplot()` draws the band
+  and the breaths left out. `run_manual_cleaner()` starts from those outliers and prints the `set_outliers()` call
+  that repeats a cleaning made by hand. See [cleaning breath-by-breath data](cleaning.html).
+* **Kinetics in every domain.** `vo2_kinetics()` fits heavy and severe transitions with phase II on its own, finds
+  where phase II ends, and describes the slow component. It also fits two or three exponentials, the recovery
+  (`protocol_transient = "off"`), and breaths instead of bins. The transitions can come from one file or from
+  several, one per transition or per visit. `model_derived` gives the mean response time, the time to steady state,
+  the O<sub>2</sub> deficit and the gain. `transitions_needed()` tells you how many transitions to perform before
+  the test. See [moderate exercise](kinetics-moderate.html), [heavy and severe exercise](kinetics-heavy.html) and
+  [response time, O<sub>2</sub> deficit and recovery](kinetics-derived.html).
+* **How sure, and what to double-check.** `kinetics_checks()`, `kinetics_transitions()` (the transition that makes
+  the result worse), `kinetics_fit_quality()` (one exponential or two) and `kinetics_diagnostics()` with its plot.
+  See [checking a kinetics analysis](kinetics-checking.html).
+* **V̇O<sub>2max</sub>.** The highest 30 s by default, and a plateau test for ramp and step tests. When the file
+  holds the recovery, the end of the test is found and the recovery is left out. The secondary criteria (the highest
+  RER and heart rate, blood lactate, perceived exertion) are reported, and not used to confirm the value.
+  `vo2_verification()` compares a verification bout with the test. See [V̇O<sub>2max</sub>, averaging, plateau and
+  verification](vo2max.html).
+* **From thresholds to training.** `plot_thresholds()` draws the responses against V̇O<sub>2</sub> to find the
+  thresholds by eye. `incremental_mrt()` estimates how far V̇O<sub>2</sub> lags behind the ramp, in four ways.
+  `incremental_work_rate()` turns a V̇O<sub>2</sub> of the ramp into the constant work rate that elicits it
+  (step-ramp-step included), and `incremental_zones()` builds three or five training zones. See [from thresholds to
+  training zones](thresholds-zones.html) and [ramp response time and constant work rates](ramp-mrt.html).
+* **Metabolism.** `substrate_oxidation()`, `substrate_totals()` and `fatmax()`, with the Fatmax zone, Fatmin and the
+  crossover point, and `resting_metabolic_rate()`. `vo2_to_energy()` turns a V̇O<sub>2</sub> into kcal/min, kJ/min or
+  watts, and `convert_vo2()` changes its unit, METs included. See [fat and carbohydrate use, and Fatmax](fatmax.html)
+  and [resting metabolic rate](resting-metabolism.html).
+* **The rest of the test.** `incremental_indices()` (OUES, V̇<sub>E</sub>/V̇CO<sub>2</sub> slope, O<sub>2</sub> pulse,
+  heart rate and breathing reserve and more), `cycling_efficiency()`, `running_economy()`, `vo2max_percentile()`
+  with the FRIEND reference values, and `plot_wasserman()`, the nine-panel plot of a whole test. See [other indices,
+  reports and reference values](test-indices.html).
+* **Reports.** `incremental_report()` writes a report of a ramp test in one call. `cpet_start()` and the
+  other `cpet_*()` functions build a report section by section, with your lab's name and logo. `incremental_compare()`
+  compares two tests of the same athlete with the difference expected between two tests when nothing changed.
+* **Teaching and lab tests.** `simulate_vo2()` simulates the V̇O<sub>2</sub> response to any load, with the true
+  response beside the breaths, and ends exercise at exhaustion: above the critical power, and in long bouts below it.
+  `maod()`, `epoc()`, `vo2_from_heart_rate()` and `acsm_vo2()` cover the classic lab tests. See [a V̇O<sub>2</sub>
+  simulator for teaching](simulator.html) and [lab tests](lab-tests.html).
+* **A new look.** Every plot is redrawn on white, with the answer written on the plot and the symbols written as in
+  the papers. `autoplot()` draws the data after each step (the outliers, the incremental test) and results such as
+  the training zones, Fatmax and the kinetics diagnostics.
+  `options(whippr.style = "night")` draws every plot on a dark background, and `"classic"` brings back the cream one.
+  `theme_whippr()`, `whippr_colours()` and `gas_label()` give your own plots the same look, and `gt_whippr()` does
+  it for your tables.
+
+## Faster and lighter
+
+whippr now needs 6 packages instead of 18: dplyr, tidyr, stringr, glue, cli, magrittr, purrr, zoo, broom, nlstools,
+lubridate and rlang are gone. On the example files, reading the ramp test takes about 0.15 s instead of 0.5 s, the
+kinetics analysis of the three transitions 0.26 s instead of 0.6 s, and `vo2_max()` 0.02 s instead
+of 0.15 s without its plot (medians of five runs of each version on the same laptop; your numbers will differ, the ratio less so).
+
+## Why some numbers change, and an example
+
+Two changes move the results of a test that 0.1.4 already analysed.
+
+* **The breaths removed.** 0.1.4 removed the breaths outside the 95% prediction band of the response. 1.0 removes
+  those more than three standard deviations away. Fewer breaths are removed, so the confidence interval can widen.
+* **V̇O<sub>2max</sub>.** The default is now the highest 30 consecutive seconds (a rolling average), not the highest
+  30-s bin.
+
+### One kinetics test, with the breaths of each version removed
+
+Here are the three moderate transitions of `example_cosmed.xlsx`, fitted from 20 to 240 s in 5-s bins, by the 1.0
+code with the breaths that 0.1.4 removed and with those that 1.0 removes. This is one test, not a rule.
+
+```{r, message = FALSE}
+library(whippr)
+library(dplyr)
+library(gt)
+
+example <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+kinetics <- vo2_kinetics(
+  example,
+  intensity_domain = "moderate",
+  protocol_onsets = c(360, 1080, 1800),
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360,
+  ## the baselines of transitions 2 and 3 are the recovery from the bout before
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+new <- kinetics$model_summary[[1]]
+## not called `tau`: inside `tibble()` a name refers to the column just made
+fitted_tau <- new |> filter(term == "tau")
+
+## the first row is typed by hand: 1.0 run with the breaths that 0.1.4 removed (cleaning_level = 0.95; 41 of its
+## 42 rows: 0.1.4 read the file into 757 rows, 1.0 into 754)
+tibble(
+  version = c("1.0, breaths removed by 0.1.4", "1.0"),
+  breaths_removed = c(41, sum(kinetics$data_outliers[[1]]$outlier)),
+  TD = c(12.7, new |> filter(term == "TD") |> pull(estimate)),
+  tau = c(20.6, fitted_tau$estimate),
+  tau_95_ci = c("18.0 to 23.3", sprintf("%.1f to %.1f", fitted_tau$conf_low, fitted_tau$conf_high))
+) |>
+  gt() |>
+  fmt_number(c(TD, tau), decimals = 1) |>
+  cols_label(
+    version = "Version", breaths_removed = "Breaths removed", TD = "Time delay (s)", tau = "Time constant (s)",
+    tau_95_ci = "95% interval of the time constant (s)"
+  ) |>
+  gt_whippr()
+```
+
+The two rows share the code, so they differ only by the breaths removed.
+
+### One ramp test, in bins and over the highest 30 s
+
+And the ramp test of `ramp_cosmed.xlsx`, with the two averages of 1.0:
+
+```{r}
+ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
+max_test <- function(average_method) {
+  vo2_max(
+    ramp, vo2_relative_column = "VO2/Kg",
+    average_method = average_method, incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE,
+    baseline_intensity = 20, ramp_increase = 25, verbose = FALSE
+  )
+}
+bin <- max_test("bin")
+rolling <- max_test("rolling")
+
+tibble(
+  average = c("30-s bins", "highest 30 s (default)"),
+  VO2max = c(bin$vo2max_absolute, rolling$vo2max_absolute),
+  work_rate_peak = c(bin$work_rate_peak, rolling$work_rate_peak),
+  rer_max = c(bin$rer_max, rolling$rer_max)
+) |>
+  gt() |>
+  fmt_number(c(VO2max, work_rate_peak), decimals = 1, use_seps = FALSE) |>
+  fmt_number(rer_max, decimals = 3) |>
+  cols_label(
+    average = "Average", VO2max = md("Highest V̇O<sub>2</sub> (mL/min)"), work_rate_peak = "Peak work rate (W)",
+    rer_max = "Highest RER"
+  ) |>
+  gt_whippr()
+```
+
+## Upgrading your code
+
+1.0 is a clean break: old names are gone, not deprecated. Most scripts need the changes below.
+
+```{r, echo = FALSE}
+tribble(
+  ~old, ~new,
+  "`read_data(path, metabolic_cart = \"cosmed\")`", "`read_data(path)`",
+  "`%>%`, exported by whippr", "the native pipe `|>`, or load magrittr yourself",
+  "`protocol_n_transitions = 3`", "`protocol_onsets = c(360, 1080, 1800)`, the time of each onset",
+  "`cleaning_level = 0.95`", "`cleaning_sd = 3`",
+  "`detect_outliers(method_incremental = ...)`", "`cleaning_method = \"model\"` or `\"local\"`",
+  "`outlier` column with `\"yes\"` and `\"no\"`", "`TRUE` and `FALSE`",
+  "`plot_outliers(data)`, `plot_incremental(data)`",
+  "`autoplot(data)`",
+  "The columns `plot_model` and `plot_outliers` of `vo2_kinetics()`",
+  "`autoplot(result)` and `autoplot(result, type = \"outliers\")`",
+  "`vo2_max(plot = TRUE)` and its column `plot`", "`autoplot()` of the result",
+  "`vo2_max(heart_rate_column = NULL, rer_column = NULL)`",
+  "`\"HR\"` and `\"R\"` by default, left out when the file has no such column",
+  "In the result of `detect_outliers()`: `.fitted`, `.resid`, `lwr_pred`, `upr_pred`",
+  "`fitted`, `residual`, `pred_low`, `pred_high`. The confidence band (`lwr_conf`, `upr_conf`) is gone",
+  "In `model_summary`: `std.error`, `p.value`, `conf.low`, `conf.high`",
+  "`std_error`, `p_value`, `conf_low`, `conf_high`",
+  "`fit_bin_average`, `fit_phase_1_length`, `fit_baseline_length`, `fit_transition_length` required",
+  "they have defaults; set them only to change them",
+  "`get_residuals()`, `model_diagnostics()`, and the columns `model_residuals` and `plot_residuals`",
+  "`kinetics_diagnostics()`, and `autoplot()` of its result",
+  "`normalize_first_breath()`, `normalize_time()`, `normalize_transitions()`, `predict_bands()` and the other
+  `predict_bands_*()`", "gone; `detect_outliers()` and `process_data()` do this inside",
+  "`vo2_max(mrt = ...)`", "gone; see `incremental_mrt()`",
+  "`vo2_max(average_method = \"bin\")` was the default",
+  "`\"rolling\"` is the default; ask for `\"bin\"` to keep the old way"
+) |>
+  gt() |>
+  fmt_markdown(columns = everything()) |>
+  cols_label(old = "In 0.1.4", new = "In 1.0") |>
+  cols_width(old ~ pct(50), new ~ pct(50)) |>
+  tab_style(cell_text(v_align = "top"), cells_body()) |>
+  gt_whippr()
+```
+
+For example, the kinetics analysis of the example file:
+
+```{r, eval = FALSE}
+## 0.1.4
+df <- read_data(path, metabolic_cart = "cosmed")
+vo2_kinetics(
+  .data = df, intensity_domain = "moderate", vo2_column = "VO2",
+  protocol_n_transitions = 3, protocol_baseline_length = 360, protocol_transition_length = 360,
+  cleaning_level = 0.95, cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  fit_level = 0.95, fit_bin_average = 5, fit_phase_1_length = 20, fit_baseline_length = 120,
+  fit_transition_length = 240, verbose = TRUE
+)
+
+## 1.0
+df <- read_data(path)
+vo2_kinetics(
+  df, intensity_domain = "moderate",
+  protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360, protocol_transition_length = 360,
+  cleaning_baseline_fit = c("linear", "exponential", "exponential")
+)
+```
+
+The full list of changes is in the [changelog](../news/index.html).

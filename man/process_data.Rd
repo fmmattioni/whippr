@@ -4,23 +4,21 @@
 \alias{process_data}
 \title{Process data for VO2 kinetics fitting}
 \usage{
-process_data(.data_outliers, protocol_baseline_length, fit_bin_average)
+process_data(.data, fit_bin_average = 5, fit_data = c("bins", "breaths"))
 }
 \arguments{
-\item{.data_outliers}{The data retrived from \code{detect_outliers()}.}
+\item{.data}{The data retrieved from \code{detect_outliers()}.}
 
-\item{protocol_baseline_length}{The length of the baseline (in seconds).}
+\item{fit_bin_average}{The bin average to be performed for the final fit, in seconds. Default to \code{5}.}
 
-\item{fit_bin_average}{The bin average to be performed for the final fit.}
+\item{fit_data}{\code{"bins"} (the default) or \code{"breaths"}. See \code{?vo2_kinetics}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with the time-aligned, ensembled-averaged, and bin-averaged data.
+a \link[tibble:tibble-package]{tibble} with the data to be fitted.
 }
 \description{
-It removes the outliers detected through \code{detect_outliers()}, interpolates each transition,
-ensemble-averages all the transitions into one, performs a bin-average, and normalizes the time column
-(time zero will indicate the end of baseline and the start of the transition phase).
-}
-\details{
-TODO
+It removes the outliers detected through \code{detect_outliers()}, and the breaths without VO2, and puts the
+transitions together. With \code{fit_data = "bins"} each transition is interpolated, the transitions are
+ensemble-averaged into one, and a bin-average is performed. With \code{fit_data = "breaths"} the breaths of all the
+transitions are kept as they are. Time zero is the onset of the transition: the baseline has negative times.
 }

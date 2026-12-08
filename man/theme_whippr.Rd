@@ -4,16 +4,40 @@
 \alias{theme_whippr}
 \title{Whippr ggplot2 theme}
 \usage{
-theme_whippr(base_size = 14, base_family = "sans")
+theme_whippr(
+  base_size = 11,
+  base_family = getOption("whippr.font", ""),
+  style = getOption("whippr.style", "light")
+)
 }
 \arguments{
-\item{base_size}{base font size, given in pts. Default is \code{14}.}
+\item{base_size}{Base font size, in points. Default to \code{11}.}
 
-\item{base_family}{base font family. Default is \code{sans}.}
+\item{base_family}{Base font family.}
+
+\item{style}{\code{"light"}, \code{"classic"} or \code{"night"}.}
 }
 \value{
-a ggplot2 object
+a ggplot2 theme.
 }
 \description{
-This theme was inspired by the plots from the Acta Physiologica Journal
+The theme used by every whippr plot: axis lines, no grid, and quiet text, so that the data carry the color.
+Use it to make your own plots match.
+}
+\details{
+Two options change every whippr plot:
+\itemize{
+\item \code{options(whippr.style = "night")} switches to a dark version, and \code{"classic"} to the cream background of the
+first versions of whippr. \code{"light"}, on white, is the default.
+\item \code{options(whippr.font = "IBM Plex Sans")} sets the font of the text and the annotations. The font must be
+installed.
+}
+
+Plots are \code{ggplot2} objects, so anything else can be changed by adding layers, scales or a \code{theme()}.
+}
+\examples{
+library(ggplot2)
+ggplot(mtcars, aes(wt, mpg)) +
+  geom_point() +
+  theme_whippr()
 }

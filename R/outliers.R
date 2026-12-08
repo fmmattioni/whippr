@@ -1,361 +1,323 @@
 #' Detect outliers
 #'
-#' It detects outliers based on prediction bands for the given level of confidence provided.
+#' It finds the breaths that do not belong to the response, such as those from
+#' a swallow, a cough or a sigh. A band is drawn around the response, and the
+#' breaths outside the band are flagged as outliers.
 #'
 #' @param .data Data retrieved from `read_data()` for a **kinetics** test, or
-#' the data retrieved from `incremental_normalize()` for a **incremental** test.
+#'   the data retrieved from `incremental_normalize()` for an **incremental** test.
+#'   For a kinetics test in several files, a list with the data of each file. See
+#'   `Several files` in `?vo2_kinetics`.
 #' @param test_type The test to be analyzed. Either 'incremental' or 'kinetics'.
 #' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to `VO2`.
-#' @param cleaning_level A numeric scalar between 0 and 1 giving the confidence level for the intervals to be calculated. Default to `0.95`.
-#' @param cleaning_baseline_fit For **kinetics** test only. A vector of the same length as the number in `protocol_n_transitions`, indicating what kind of fit to perform for each baseline. Vector accepts characters either 'linear' or 'exponential'.
-#' @param protocol_n_transitions For **kinetics** test only. Number of transitions performed.
-#' @param protocol_baseline_length For **kinetics** test only. The length of the baseline (in seconds).
-#' @param protocol_transition_length For **kinetics** test only. The length of the transition (in seconds).
-#' @param method_incremental The method to be used in detecting outliers from the
-#' incremental test. Either 'linear' or 'anomaly'. See `Details`.
+#' @param cleaning_method How the band is drawn. `"model"` fits the response
+#'   (kinetics tests only) and `"local"` uses the breaths around each breath.
+#'   Default (`NULL`) is `"model"` for a kinetics test and `"local"` for an
+#'   incremental test. See `Details`.
+#' @param cleaning_sd Half the width of the band, in standard deviations.
+#'   Default to `3`.
+#' @param cleaning_baseline_fit For **kinetics** tests with
+#'   `cleaning_method = "model"` only. How each baseline is fitted: `"linear"`
+#'   (a flat line) or `"exponential"` (for a baseline that is the recovery of
+#'   the transition before it). Either one value for all the transitions, or
+#'   one value per transition, in the order of `protocol_onsets`.
+#' @param cleaning_keep_early For **kinetics** tests with
+#'   `cleaning_method = "model"` only. For how many seconds after each onset no
+#'   breath is flagged. Default to `20`. See `Details`.
+#' @param protocol_onsets For **kinetics** test only. The time, in seconds, at
+#'   which each transition started. For example, `c(360, 1080, 1800)` for
+#'   three transitions that started 6, 18 and 30 minutes into the file. With
+#'   several files, a list with the onsets of each file, or one onset per file.
+#' @param protocol_baseline_length For **kinetics** test only. How many seconds
+#'   before each onset are used as baseline.
+#' @param protocol_transition_length For **kinetics** test only. How many
+#'   seconds after each onset are used as transition.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
-#' @param ... Additional arguments. Currently ignored.
 #'
 #' @details
-#' TODO
+#' Breath-by-breath data scatter around the underlying response, and that
+#' scatter is close to a Gaussian distribution (Lamarra et al., 1987). A breath
+#' more than three standard deviations away is therefore not expected by
+#' chance: about 3 breaths in 1000 are. Lamarra et al. (1987) deleted the
+#' breaths more than three standard deviations from the mean, and Benson et
+#' al. (2017) those outside the 99.7% band of the fitted response, which is
+#' the same three standard deviations.
 #'
-#' @return a [tibble][tibble::tibble-package]
+#' Two ways of drawing the band are available:
+#'
+#' * `"model"`: each transition is fitted (a flat or exponential baseline, and
+#'   a mono-exponential transition) and the band is the prediction band of the
+#'   fit, as in Keir et al. (2014) and Benson et al. (2017). This is the
+#'   default for kinetics tests. A mono-exponential does not describe the first
+#'   seconds of a transition (phase I), so a breath there can be far from the
+#'   fit without being wrong: Keir et al. (2014) took care not to delete data
+#'   early in the transition. No breath is therefore flagged in the first
+#'   `cleaning_keep_early` seconds after each onset. Keir et al. (2014) give no
+#'   duration: the 20 seconds are the usual length of phase I, and a choice of
+#'   this package.
+#' * `"local"`: for each breath, a line is fitted to the 30 breaths around it,
+#'   and the band is the prediction band of that line at the breath, as for
+#'   `"model"`. It needs no model of the response, so
+#'   it suits incremental tests and transitions that a mono-exponential does
+#'   not describe. The published descriptions of this approach ("the local
+#'   mean") do not say how many breaths to use: the 30 breaths are a choice of
+#'   this package. With fewer breaths the band is wider, and with more a line
+#'   no longer follows a curved response: both find fewer wrong breaths.
+#'
+#' For a kinetics test, the time column of the result is counted from the
+#' onset of each transition (the baseline has negative times), and the breaths
+#' outside the transitions are left out.
+#'
+#' A breath without VO2 gets no band and is not an outlier.
+#'
+#' Plot the result with [autoplot()]: the band, the breaths, and the outliers
+#' in red.
+#'
+#' @references
+#' Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+#' and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+#' breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+#' \doi{10.1152/japplphysiol.00988.2016}
+#'
+#' Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+#' kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+#' 1511-1522. \doi{10.1113/expphysiol.2014.080812}
+#'
+#' Lamarra, N., Whipp, B. J., Ward, S. A., & Wasserman, K. (1987). Effect of interbreath fluctuations on
+#' characterizing exercise gas exchange kinetics. Journal of Applied Physiology, 62(5), 2003-2012.
+#' \doi{10.1152/jappl.1987.62.5.2003}
+#'
+#' @return a [tibble][tibble::tibble-package] with the data and, for each
+#'   breath, the time (`x`) and VO2 (`y`) used, the value of the response
+#'   (`fitted`), the residual (`residual`), the band (`pred_low`, `pred_high`)
+#'   and whether the breath is an `outlier`.
 #' @export
 #'
 #' @examples
-#' \dontrun{
 #' ## get file path from example data
 #' path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 #'
 #' ## read data
-#' df <- read_data(path = path_example, metabolic_cart = "cosmed")
+#' df <- read_data(path = path_example)
 #'
 #' ## detect outliers
 #' data_outliers <- detect_outliers(
 #'   .data = df,
 #'   test_type = "kinetics",
 #'   vo2_column = "VO2",
-#'   cleaning_level = 0.95,
 #'   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-#'   protocol_n_transitions = 3,
+#'   protocol_onsets = c(360, 1080, 1800),
 #'   protocol_baseline_length = 360,
 #'   protocol_transition_length = 360,
-#'   verbose = TRUE
+#'   verbose = FALSE
 #'  )
+#'
+#' ## plot the outliers
+#' autoplot(data_outliers)
 #'
 #' ## get file path from example data
 #' path_example_ramp <- system.file("ramp_cosmed.xlsx", package = "whippr")
 #'
 #' ## read data from ramp test
-#' df_ramp <- read_data(path = path_example_ramp, metabolic_cart = "cosmed")
+#' df_ramp <- read_data(path = path_example_ramp)
 #'
 #' ## normalize incremental test data
-#' ramp_normalized <- df_ramp %>%
-#'  incremental_normalize(
-#'    .data = .,
-#'    incremental_type = "ramp",
-#'    has_baseline = TRUE,
-#'    baseline_length = 240,
-#'    work_rate_magic = TRUE,
-#'    baseline_intensity = 20,
-#'    ramp_increase = 25
-#'  )
+#' ramp_normalized <- incremental_normalize(
+#'   .data = df_ramp,
+#'   incremental_type = "ramp",
+#'   has_baseline = TRUE,
+#'   baseline_length = 240,
+#'   work_rate_magic = TRUE,
+#'   baseline_intensity = 20,
+#'   ramp_increase = 25
+#' )
 #'
 #' ## detect ramp outliers
 #' data_ramp_outliers <- detect_outliers(
 #'   .data = ramp_normalized,
 #'   test_type = "incremental",
 #'   vo2_column = "VO2",
-#'   cleaning_level = 0.95,
-#'   method_incremental = "linear",
-#'   verbose = TRUE
+#'   verbose = FALSE
 #'  )
-#' }
 detect_outliers <- function(
   .data,
   test_type = c("incremental", "kinetics"),
   vo2_column = "VO2",
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
-  protocol_n_transitions,
+  cleaning_method = NULL,
+  cleaning_sd = 3,
+  cleaning_baseline_fit = "linear",
+  cleaning_keep_early = 20,
+  protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
-  method_incremental = c("linear", "anomaly"),
-  verbose = TRUE,
-  ...
+  verbose = TRUE
 ) {
-
-  if(missing(.data))
+  if (missing(.data)) {
     stop("No data, no fun. Please, pass the data retrieved from 'read_data()' to the function.", call. = FALSE)
-
-  if(is.null(attributes(.data)$read_data))
-    stop("It looks like you did not read your data with the `read_data()` function. Make sure you use it before continuing.", call. = FALSE)
-
-  if(missing(test_type))
-    stop("You must specify the type of test these data are related to. See ?detect_outliers for more information.", call. = FALSE)
-
-  if(!vo2_column %in% colnames(.data))
-    stop("It looks like the name of the VO2 column you chose does not exist.", call. = FALSE)
-
-  class(.data) <- test_type
-
-  UseMethod("detect_outliers", .data)
-}
-
-#' @export
-detect_outliers.kinetics <- function(
-  .data,
-  test_type = c("incremental", "kinetics"),
-  vo2_column = "VO2",
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
-  protocol_n_transitions,
-  protocol_baseline_length,
-  protocol_transition_length,
-  method_incremental = c("linear", "anomaly"),
-  verbose = TRUE,
-  ...
-) {
-
-  if(missing(protocol_n_transitions))
-    stop("You must specify the number of transitions perfomed. See ?detect_outliers for more information.", call. = FALSE)
-
-  if(missing(protocol_baseline_length))
-    stop("You must specify the length of the baseline phase. See ?detect_outliers for more information.", call. = FALSE)
-
-  if(missing(protocol_transition_length))
-    stop("You must specify the length of the transition phase. See ?detect_outliers for more information.", call. = FALSE)
-
-  if(missing(cleaning_baseline_fit))
-    stop("You must specify the type of fit to be performed in each baseline phase. See ?detect_outliers for more information.", call. = FALSE)
-
-  if(length(cleaning_baseline_fit) != protocol_n_transitions)
+  }
+  ## a kinetics test can be in several files: the checks look at each of them
+  files <- if (is.data.frame(.data)) list(.data) else .data
+  if (!is.list(files) || length(files) == 0) files <- list(NULL)
+  for (file in files) check_read_data(file)
+  if (missing(test_type)) {
     stop(
-      glue::glue(
-        "You must indicate the baseline fit for each baseline.
-         You indicated {protocol_n_transitions} were performed. You need to pass to the 'cleaning_baseline_fit' argument a vector of length {protocol_n_transitions}.
-         For example, if 3 transitions were performed, you would write cleaning_baseline_fit = c('linear', 'exponential', 'exponential')."
-      ),
+      "You must specify the type of test these data are related to. See ?detect_outliers for more information.",
       call. = FALSE
     )
-
-  if(verbose)
-    cli::cli_alert_success("Detecting outliers")
-
-  ## check if data passed to the function contains more data points than it should
-  max_length <- protocol_n_transitions * (protocol_baseline_length + protocol_transition_length)
-
-  if(max(.data[[1]]) > max_length)
+  }
+  test_type <- match.arg(test_type)
+  for (file in files) check_columns(file, vo2_column)
+  if (any(vapply(files, function(file) "outlier" %in% colnames(file), logical(1)))) {
     stop(
-      "It looks like you have more data points than indicated.
-       That means that perhaps you need to use 'dplyr::filter()' to make sure the data passed to the function only contains what you want to analyse.",
-      call. = FALSE
+      "These data already have their outliers. `detect_outliers()` starts from data without outliers.", call. = FALSE
     )
+  }
+  if (!is.numeric(cleaning_sd) || length(cleaning_sd) != 1 || cleaning_sd <= 0) {
+    stop("`cleaning_sd` must be one positive number.", call. = FALSE)
+  }
+  if (is.null(cleaning_method)) {
+    cleaning_method <- if (test_type == "kinetics") "model" else "local"
+  }
+  cleaning_method <- match.arg(cleaning_method, c("model", "local"))
 
-  ## get time column from attributes
-  time_column <- attributes(.data)$time_column
+  time_column <- attr(files[[1]], "time_column")
 
-  out <- .data %>%
-    normalize_transitions(
-      .data = .,
-      protocol_n_transitions = protocol_n_transitions,
-      protocol_baseline_length = protocol_baseline_length,
-      protocol_transition_length = protocol_transition_length
-    ) %>%
-    tidyr::nest(data = -transition) %>%
-    dplyr::mutate(
-      cleaning_baseline_fit = cleaning_baseline_fit,
-      bands_data = purrr::map2(
-        .x = data,
-        .y = cleaning_baseline_fit,
-        .f = ~ predict_bands(
-          .data = .x,
-          cleaning_baseline_fit = .y,
-          cleaning_level = cleaning_level,
-          time_column = time_column,
-          vo2_column = vo2_column)
+  if (test_type == "kinetics") {
+    if (missing(protocol_onsets) || missing(protocol_baseline_length) || missing(protocol_transition_length)) {
+      stop(
+        "A kinetics test needs `protocol_onsets`, `protocol_baseline_length` and `protocol_transition_length`. ",
+        "See ?detect_outliers for more information.",
+        call. = FALSE
       )
-    ) %>%
-    tidyr::unnest(cols = c(data, bands_data)) %>%
-    dplyr::select(2:ncol(.), transition)
-
-  if(verbose) {
-    verbose_vector <- out %>%
-      dplyr::count(transition, outlier) %>%
-      dplyr::filter(outlier == "yes")
-
-    if(nrow(verbose_vector) == 0) {
-      cli::cli_alert_success("No outliers found.")
-    } else {
-       list <- dplyr::pull(verbose_vector, n, name = transition)
-       purrr::iwalk(list, function(n, transition) {
-         # display n outliers found in transition x
-         # Using cli pluralization (means the s won't show if n_outliers = 1)
-         cli::cli_ul("{n} outlier{?s} found in {transition}")
-       })
     }
+    data <- split_transitions(.data, protocol_onsets, protocol_baseline_length, protocol_transition_length)
+    series <- unique(data$transition)
+
+    known <- all(cleaning_baseline_fit %in% c("linear", "exponential"))
+    if (!length(cleaning_baseline_fit) %in% c(1, length(series)) || !known) {
+      stop(
+        "`cleaning_baseline_fit` must be \"linear\" or \"exponential\", ",
+        "once for all the transitions or once per transition (", length(series), ").",
+        call. = FALSE
+      )
+    }
+    ## the fits follow the onsets as they were given; the transitions are numbered in the order of time
+    given <- onsets_by_file(protocol_onsets, .data, sorted = FALSE)
+    in_time <- order(rep(seq_along(given), lengths(given)), unlist(given))
+    baseline_fit <- rep_len(cleaning_baseline_fit, length(series))[in_time]
+    series_of_row <- data$transition
+  } else {
+    check_normalized(.data)
+    if (cleaning_method == "model") {
+      stop("`cleaning_method = \"model\"` is for kinetics tests. Use \"local\" for an incremental test.", call. = FALSE)
+    }
+    data <- .data
+    series <- "the test"
+    series_of_row <- rep(series, nrow(data))
   }
 
-  metadata <- attributes(.data)
-  metadata$vo2_column <- vo2_column
-  metadata$data_status <- "raw data - outliers detected"
-  metadata$test_type <- "kinetics"
+  time <- data[[time_column]]
+  vo2 <- data[[vo2_column]]
 
-  out <- new_whippr_tibble(out, metadata)
+  bands <- lapply(seq_along(series), function(i) {
+    rows <- series_of_row == series[i]
+    if (cleaning_method == "model") {
+      model_bands(time[rows], vo2[rows], cleaning_sd, baseline_fit[i])
+    } else {
+      local_bands(time[rows], vo2[rows], cleaning_sd)
+    }
+  })
+  ## the rows of each transition follow each other, so the bands line up with the data
+  bands <- do.call(rbind, bands)
 
-  out
-
-}
-
-#' @export
-detect_outliers.incremental <- function(
-  .data,
-  test_type = c("incremental", "kinetics"),
-  vo2_column = "VO2",
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
-  protocol_n_transitions,
-  protocol_baseline_length,
-  protocol_transition_length,
-  method_incremental = c("linear", "anomaly"),
-  verbose = TRUE,
-  ...
-) {
-
-  if(is.null(attributes(.data)$normalized))
-    stop("It looks like the data passed to this function did not come from the `incremental_normalize()` function.
-         Please, make sure you use this function before.", call. = FALSE)
-
-  if(missing(method_incremental))
-    stop("You must specify the 'method_incremental' argument. See ?detect_outliers for more details.", call. = FALSE)
-
-  method_incremental <- match.arg(method_incremental)
-  time_column <- attributes(.data)$time_column
-
-  if(verbose)
-    cli::cli_alert_success("Detecting outliers")
-
-  out <- switch (method_incremental,
-                 "linear" = outliers_linear(
-                   .data = .data,
-                   time_column = time_column,
-                   vo2_column = vo2_column,
-                   cleaning_level = cleaning_level
-                 ),
-                 "anomaly" = outliers_anomaly(
-                   .data = .data,
-                   time_column = time_column,
-                   vo2_column = vo2_column,
-                   cleaning_level = cleaning_level
-                 )
+  results <- data.frame(
+    x = time,
+    y = vo2,
+    fitted = bands$fitted,
+    residual = vo2 - bands$fitted,
+    pred_low = bands$pred_low,
+    pred_high = bands$pred_high
   )
-
-  if(verbose) {
-    verbose_vector <- out %>%
-      dplyr::group_by(protocol_phase) %>%
-      dplyr::count(outlier) %>%
-      dplyr::ungroup() %>%
-      dplyr::filter(outlier == "yes")
-
-    if(nrow(verbose_vector) == 0) {
-      cli::cli_alert_success("No outliers found.")
-    } else {
-      verbose_vector <- verbose_vector %>%
-        dplyr::mutate(verbose = purrr::map2_chr(.x = n, .y = protocol_phase, .f = ~ glue::glue("{.x} outlier(s) found in {.y}"))) %>%
-        dplyr::pull(verbose)
-
-      purrr::walk(.x = verbose_vector, .f = cli::cli_ul)
-    }
+  ## a breath without a band (too few breaths around it) is kept
+  results$outlier <- !is.na(results$pred_low) & !is.na(vo2) & (vo2 < results$pred_low | vo2 > results$pred_high)
+  ## the model does not describe the first seconds of a transition
+  if (test_type == "kinetics" && cleaning_method == "model") {
+    results$outlier[time > 0 & time <= cleaning_keep_early] <- FALSE
   }
 
-  metadata <- attributes(.data)
+  ## the results come before the columns that say where each breath belongs
+  where <- intersect(c("transition", "phase"), names(data))
+  out <- cbind(data[setdiff(names(data), where)], results, data[where])
+
+  if (verbose) {
+    n_outliers <- tapply(results$outlier, factor(series_of_row, levels = series), sum)
+    message("Outliers found (", cleaning_method, " band of ", cleaning_sd, " standard deviations):")
+    message(paste0("  ", n_outliers, " in ", names(n_outliers), collapse = "\n"))
+  }
+
+  metadata <- attributes(files[[1]])
   metadata$vo2_column <- vo2_column
   metadata$data_status <- "raw data - outliers detected"
-  metadata$test_type <- "incremental"
+  metadata$test_type <- test_type
   metadata$outliers_detected <- TRUE
+  metadata$cleaning <- list(method = cleaning_method, sd = cleaning_sd)
 
-  out <- new_whippr_tibble(out, metadata)
-
-  out
+  new_whippr_tibble(out, metadata)
 }
 
 #' Plot outliers
 #'
+#' What `autoplot()` draws for the data retrieved from `detect_outliers()`: the
+#' band, the breaths, and the outliers in red. For internal use only.
+#'
 #' @param .data The data retrieved from `detect_outliers()`.
 #'
-#' @return a patchwork object
-#' @export
+#' @return a patchwork object for a kinetics test, a ggplot object for an incremental test
+#' @keywords internal
 plot_outliers <- function(.data) {
+  colours <- whippr_colours()
+  vo2_column <- if (is.null(attr(.data, "vo2_column"))) "VO2" else attr(.data, "vo2_column")
+  vo2_label <- gas_label(axis_label(vo2_column, unit_of(.data, vo2_column)))
 
-  if(missing(.data))
-    stop("No data, no fun. Please, pass the data retrieved from 'detect_outliers()' to the function.", call. = FALSE)
-
-  if(!"outlier" %in% colnames(.data))
-    stop("Are you sure you passed the data retrieved from 'detect_outliers()'?", call. = FALSE)
-
-  test_type <- attributes(.data)$test_type
-
-  class(.data) <- test_type
-
-  UseMethod("plot_outliers", .data)
-}
-
-#' @export
-plot_outliers.kinetics <- function(.data) {
-
-  n_transitions <- .data %>%
-    dplyr::pull(transition) %>%
-    unique() %>%
-    length()
-
-  plots_ready <- .data %>%
-    dplyr::pull(transition) %>%
-    unique() %>%
-    purrr::map(~{
-
-      p1 <- .data %>%
-        dplyr::filter(transition == .x) %>%
-        ggplot2::ggplot() +
-        ggplot2::geom_point(ggplot2::aes(x, y, fill = outlier), shape = 21, size = 4, color = "black") +
-        ggplot2::geom_line(ggplot2::aes(x, .fitted), color = "red") +
-        ggplot2::geom_ribbon(ggplot2::aes(x = x, ymin = lwr_pred, ymax = upr_pred), fill = "red", alpha = 0.1) +
-        ggplot2::scale_fill_manual(values = c("white", "red")) +
-        theme_whippr() +
-        ggplot2::facet_wrap(~ transition)
-
-      p2 <- .data %>%
-        dplyr::filter(transition == .x) %>%
-        ggplot2::ggplot(ggplot2::aes(x, .resid)) +
-        ggplot2::geom_line(alpha = 0.4) +
-        theme_whippr()
-
-      patchwork::wrap_plots(p1, p2, ncol = 1, heights = c(8, 1))
-    })
-
-  if(n_transitions %in% c(1, 2)) {
-    out <- patchwork::wrap_plots(plots_ready, nrow = 1, guides = "collect")
-  } else {
-    out <- patchwork::wrap_plots(plots_ready, nrow = 2, guides = "collect")
+  band_plot <- function(data, title) {
+    kept <- data[kept_rows(data), ]
+    out <- data[!kept_rows(data), ]
+    ggplot2::ggplot(data, ggplot2::aes(x, y)) +
+      ggplot2::geom_ribbon(ggplot2::aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.35) +
+      ggplot2::geom_line(ggplot2::aes(y = fitted), colour = colours[["curve"]], linewidth = 0.6) +
+      ggplot2::geom_point(
+        data = kept, shape = 21, size = 1.4, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]]
+      ) +
+      ## the same dot, filled in red
+      ggplot2::geom_point(
+        data = out, shape = 21, size = 1.4, stroke = 0.5, colour = colours[["outlier"]], fill = colours[["outlier"]]
+      ) +
+      ggplot2::labs(
+        title = title,
+        subtitle = sprintf("%d of %d breaths left out (red), outside the grey band", nrow(out), nrow(data)),
+        x = axis_label("Time", "s"), y = vo2_label
+      ) +
+      theme_whippr()
   }
 
-  out
+  if (identical(attr(.data, "test_type"), "incremental")) {
+    return(band_plot(.data, "Outliers of the incremental test"))
+  }
 
-}
+  plots <- lapply(unique(.data$transition), function(transition) {
+    data <- .data[.data$transition == transition, ]
+    residuals <- ggplot2::ggplot(data, ggplot2::aes(x, residual)) +
+      ggplot2::geom_hline(yintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+      ggplot2::geom_line(colour = colours[["muted"]], linewidth = 0.4) +
+      residual_scale(data$residual, zero = FALSE) +
+      ggplot2::labs(x = axis_label("Time from the onset", "s"), y = "Residual") +
+      theme_whippr(base_size = 9)
 
-#' @export
-plot_outliers.incremental <- function(.data) {
-  out <- .data %>%
-    ggplot2::ggplot(ggplot2::aes(x, y)) +
-    ggplot2::geom_point(ggplot2::aes(fill = outlier), shape = 21, size = 4, color = "black") +
-    ggplot2::geom_ribbon(ggplot2::aes(x = x, ymin = lwr_pred, ymax = upr_pred), fill = "red", alpha = 0.1) +
-    ggplot2::scale_fill_manual(values = c("white", "red")) +
-    ggplot2::labs(
-      x = "time (s)",
-      y = "VO2",
-      title = "Detected outliers",
-      subtitle = "In the incremental test"
-    ) +
-    theme_whippr()
+    patchwork::wrap_plots(
+      band_plot(data, sub("^t", "T", transition)) + ggplot2::labs(x = NULL) + theme_whippr(base_size = 9),
+      residuals, ncol = 1, heights = c(3, 1)
+    )
+  })
 
-  out
+  wrap_on_paper(plots, nrow = if (length(plots) <= 2) 1 else 2)
 }

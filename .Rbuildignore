@@ -6,7 +6,15 @@
 ^docs$
 ^pkgdown$
 ^\.github$
-^vignettes$
+^vignettes/articles$
 ^codecov\.yml$
 ^CRAN-SUBMISSION$
 ^cran-comments\.md$
+^dev$
+^\.claude$
+^\.lintr$
+^data-raw$
+^Rplots\.pdf$
+^tests/testthat/testthat-problems\.rds$
+^tests/testthat/_problems$
+^man/figures/readme$

@@ -1,0 +1,909 @@
+---
+title: "Heavy and severe exercise"
+---
+
+```{r, include = FALSE}
+source("setup.R")
+```
+
+```{r plot-helpers, include = FALSE}
+library(gt)
+
+## the advice table: the topic, what to do, what the studies found, and how strong that evidence is
+practice_table <- function(rows) {
+  rows |>
+    gt() |>
+    fmt_markdown(columns = everything()) |>
+    cols_label(topic = "", advice = "What to do", evidence = "What the studies found", strength = "Evidence") |>
+    cols_width(topic ~ pct(15), advice ~ pct(30), evidence ~ pct(39), strength ~ pct(16)) |>
+    tab_style(cell_text(weight = 600), cells_body(columns = topic)) |>
+    tab_style(cell_text(v_align = "top"), cells_body()) |>
+    gt_whippr()
+}
+```
+
+In the moderate domain, V̇O<sub>2</sub> rises for a minute or two and then stays level (see [moderate
+exercise](kinetics-moderate.html)). Above the lactate threshold it does not settle after its first rise: it keeps
+climbing for minutes. This extra rise is the **slow component**. One exponential fitted to the whole response then gives
+a time constant that describes neither part. This article shows how whippr fits heavy and severe transitions, what it
+reports about the slow component, and how to read those numbers.
+
+## The intensity domains
+
+Exercise physiologists group constant work rates into **domains**: ranges of work rate in which V̇O<sub>2</sub> and
+blood lactate follow the same pattern over time ([Burnley and Jones 2007](https://doi.org/10.1080/17461390701456148);
+[Rossiter 2011](https://doi.org/10.1002/cphy.c090010)). Two boundaries split them. The **lactate threshold** is the work
+rate above which lactate starts to build up in the blood; the gas exchange threshold of a ramp test is its estimate from
+breathing. **Critical power** is the highest work rate at which V̇O<sub>2</sub> and lactate can still level off. Each
+boundary is a narrow transition, not a single watt: a threshold is an estimate of where that transition lies.
+
+```{r domains-table, echo = FALSE}
+tibble::tribble(
+  ~domain, ~boundaries, ~response,
+  "Moderate", "Below the lactate threshold", "Phase I, phase II, then a steady state within about 3 minutes",
+  "Heavy", "Between the lactate threshold and critical power",
+  "A slow component after phase II; a steady state, delayed by 10 to 20 minutes, at a higher V̇O<sub>2</sub>",
+  "Severe", "Above critical power",
+  "A slow component that does not stop: V̇O<sub>2</sub> rises to V̇O<sub>2max</sub> if exercise goes on"
+) |>
+  gt() |>
+  fmt_markdown(columns = everything()) |>
+  cols_label(domain = "Domain", boundaries = "Boundaries", response = gt::html("V̇O<sub>2</sub> response")) |>
+  cols_width(domain ~ pct(14), boundaries ~ pct(31), response ~ pct(55)) |>
+  tab_style(cell_text(weight = 600), cells_body(columns = domain)) |>
+  tab_style(cell_text(v_align = "top"), cells_body()) |>
+  gt_whippr()
+```
+
+The boundaries and responses are those of Table I in [Burnley and Jones
+(2007)](https://doi.org/10.1080/17461390701456148). The names differ between papers. [Rossiter
+(2011)](https://doi.org/10.1002/cphy.c090010) calls the work rates above critical power "very heavy", and keeps "severe"
+for work rates so high that V̇O<sub>2max</sub> is reached before a slow component can develop; [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) use the same four names. whippr uses the names of the
+table up to severe: `intensity_domain = "severe"` means above critical power.
+
+The simulator shows the three responses side by side. Its default participant has a gas exchange threshold at 150 W,
+a critical power at 220 W and a V̇O<sub>2max</sub> of 3500 mL/min (see
+[`simulate_vo2()`](../reference/simulate_vo2.html)). After 3 minutes at 20 W come 15 minutes of cycling at 100 W
+(moderate), 190 W (heavy) or 260 W (severe):
+
+```{r domains}
+library(whippr)
+library(dplyr)
+library(purrr)
+library(tidyr)
+library(ggplot2)
+
+## the colours of the whippr plots, which the figures of this article are drawn with
+colours <- whippr_colours()
+
+domains <- tibble(
+  domain = c("Moderate", "Heavy", "Severe"),
+  load = c(100, 190, 260)
+) |>
+  mutate(breaths = map(load, \(load) {
+    simulate_vo2(duration = c(180, 900), work_rate = c(20, load), seed = 1)
+  })) |>
+  unnest(breaths) |>
+  mutate(minute = (t - 180) / 60)
+
+## how long each bout lasted, in minutes
+domains |>
+  group_by(domain) |>
+  summarise(minutes = max(minute))
+```
+
+```{r domains-values, include = FALSE}
+participant <- attr(simulate_vo2(duration = c(180, 900), work_rate = c(20, 190), seed = 1), "simulation")
+## what the moderate gain predicts at each load, and how long each bout lasted
+expected <- domains |>
+  group_by(domain, load) |>
+  summarise(minutes = max(minute), .groups = "drop") |>
+  mutate(vo2 = participant$unloaded + participant$gain * load)
+settled <- domains |>
+  group_by(domain) |>
+  slice_tail(n = 1) |>
+  ungroup()
+heavy_excess <- settled$VO2_noise_free[settled$domain == "Heavy"] - expected$vo2[expected$domain == "Heavy"]
+reach_max <- domains |>
+  filter(domain == "Severe", VO2_noise_free >= participant$vo2max - 1) |>
+  slice_head(n = 1) |>
+  pull(minute)
+exhausted <- expected$minutes[expected$domain == "Severe"]
+moderate_settles <- (participant$time_delay + 4 * participant$tau) / 60
+heavy_settles <- (participant$slow_delay + 4 * participant$slow_tau) / 60
+```
+
+```{r domains-plot, echo = FALSE, fig.height = 4.6}
+panels <- c("Moderate", "Heavy", "Severe")
+labels <- tibble(
+  domain = factor(panels, panels),
+  x = 15,
+  y = c(settled$VO2_noise_free[match(panels, settled$domain)][1:2] + 600, 1700),
+  value = c(
+    sprintf("level after %.0f min", moderate_settles),
+    sprintf("level after %.0f min", heavy_settles),
+    sprintf("VO2max at %.1f min", reach_max)
+  ),
+  detail = c(
+    "where the moderate\ngain predicts",
+    sprintf("%.0f mL/min above what\nthe moderate gain predicts", heavy_excess),
+    sprintf("exhaustion ends the\nbout at %.1f min", exhausted)
+  )
+) |>
+  mutate(value = map_chr(value, \(x) gas_code(x, bold = TRUE)))
+
+domains |>
+  mutate(domain = factor(domain, panels)) |>
+  ggplot(aes(minute, VO2)) +
+  geom_hline(yintercept = participant$vo2max, colour = colours[["muted"]], linewidth = 0.3, linetype = "22") +
+  geom_segment(
+    aes(x = 0, xend = minutes, y = vo2, yend = vo2), data = mutate(expected, domain = factor(domain, panels)),
+    colour = colours[["second"]], linewidth = 0.5, linetype = "22", inherit.aes = FALSE
+  ) +
+  geom_point(shape = 21, size = 0.9, stroke = 0.3, colour = colours[["muted"]], fill = colours[["paper"]],
+             alpha = 0.5) +
+  geom_line(aes(y = VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_text(
+    aes(x, y, label = value), data = labels, parse = TRUE, hjust = 1, vjust = -0.3, size = 3.3,
+    colour = colours[["ink"]], inherit.aes = FALSE
+  ) +
+  geom_text(
+    aes(x, y, label = detail), data = labels, hjust = 1, vjust = 1.2, size = 2.8, colour = colours[["muted"]],
+    lineheight = 1, inherit.aes = FALSE
+  ) +
+  annotate("text", x = -3, y = participant$vo2max, label = gas_code("VO2max"), parse = TRUE, hjust = 0, vjust = -0.5,
+           size = 2.8, colour = colours[["muted"]]) +
+  facet_wrap(vars(domain), nrow = 1) +
+  scale_x_continuous(breaks = seq(0, 15, by = 5)) +
+  labs(
+    title = "Three work rates, three responses",
+    subtitle = "Blue, the noise-free response; dashed amber, what the moderate gain predicts for the work rate",
+    x = "Time from the onset of exercise (min)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr() +
+  theme(panel.spacing = unit(14, "pt"))
+```
+
+Look at where each curve ends. The dashed amber line is what the **gain** of the moderate domain predicts: the rise of
+V̇O<sub>2</sub> per watt, `r participant$gain` mL/min per W in the simulator. In the moderate domain V̇O<sub>2</sub>
+settles on that line within about `r round(moderate_settles)` minutes. In the heavy domain it settles too, but only
+after about `r round(heavy_settles)` minutes and `r round(heavy_excess)` mL/min above the line: the slow component. In
+the severe domain it does not settle: it climbs until it reaches V̇O<sub>2max</sub>, after
+`r sprintf("%.1f", reach_max)` minutes here, and exhaustion follows soon after ([Burnley and Jones
+2007](https://doi.org/10.1080/17461390701456148)). The severe bout was given 15 minutes like the others, and the
+simulation ended it after `r sprintf("%.1f", exhausted)` minutes: above critical power only a fixed amount of work can
+be done, and the bout ends when it is spent (see [`simulate_vo2()`](../reference/simulate_vo2.html#exhaustion)).
+
+The simulator is a simple model of these patterns. Measured slow components vary a lot between participants, and they
+grow with the work rate: at the end of bouts of up to 15 minutes, [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found 224 ± 142 mL/min in heavy exercise and 413 ± 291
+mL/min in very heavy exercise (mean ± standard deviation, six men).
+
+### Which domain is a work rate in?
+
+Not from a percentage of V̇O<sub>2max</sub>. The lactate threshold, critical power and V̇O<sub>2max</sub> relate to each
+other differently from one athlete to the next, so the same percentage of V̇O<sub>2max</sub> falls in different domains.
+Rossiter ([2011](https://doi.org/10.1002/cphy.c090010), Fig. 3) shows two participants cycling at 215 W, 85% of
+V̇O<sub>2max</sub> for both: one stopped after about 10 minutes, the other finished 30 minutes in a steady state.
+[Burnley and Jones (2007)](https://doi.org/10.1080/17461390701456148) make the same point for 70% of V̇O<sub>2max</sub>.
+
+Place the work rate against the athlete's own boundaries instead: the lactate threshold (or the gas exchange
+threshold of a ramp test) for moderate against heavy, critical power for heavy against severe. If you take the
+threshold from a ramp test, remember that V̇O<sub>2</sub> lags behind the ramp ([Whipp et al.
+1981](https://doi.org/10.1152/jappl.1981.50.1.217)), so the work rate at the threshold during the ramp is higher than
+the constant work rate that gives the same V̇O<sub>2</sub>: see
+[ramp response time and constant work rates](ramp-mrt.html). whippr does not find the domain for you: you give it with
+`intensity_domain`.
+
+## A heavy test
+
+There is no heavy test among the example files, so this article simulates one: two 6-minute bouts at 200 W from 20 W,
+for the same default participant. `drift = 0` leaves out the slow drift of long exercise, which would otherwise lift
+the second bout, an hour later, a little above the first (see
+[the simulator](simulator.html#how-long-each-domain-lasts)).
+
+```{r heavy-data}
+heavy <- simulate_vo2(
+  duration = c(300, 360, 3600, 360, 600),
+  work_rate = c(20, 200, 20, 200, 20),
+  drift = 0,
+  seed = 2
+)
+onsets <- c(300, 4260)
+```
+
+```{r sim, include = FALSE}
+sim <- attr(heavy, "simulation")
+step <- 200 - 20
+base <- sim$unloaded + sim$gain * 20
+## the level phase II heads to, and the slow component it heads to after it
+primary_rise <- sim$gain * step
+slow_target <- (sim$heavy_gain - sim$gain) * (200 - sim$work_rate_get)
+## the simulated slow component averaged over the last 30 s of each bout, as whippr measures it
+sim_slow <- heavy |>
+  filter((t >= onsets[1] + 330 & t <= onsets[1] + 360) | (t >= onsets[2] + 330 & t <= onsets[2] + 360)) |>
+  summarise(slow = mean(VO2_noise_free) - base - primary_rise) |>
+  pull(slow)
+```
+
+```{r heavy-test, echo = FALSE, fig.height = 4.6}
+## both bouts from their onset, the noise-free response, and what phases I and II alone would do
+phase_2_alone <- function(time) {
+  share_1 <- sim$phase1_fraction
+  base + if_else(time > 0, share_1 * primary_rise * (1 - exp(-time / sim$phase1_tau)), 0) +
+    if_else(time > sim$time_delay, (1 - share_1) * primary_rise * (1 - exp(-(time - sim$time_delay) / sim$tau)),
+            0)
+}
+bouts <- map(onsets, \(onset) {
+  heavy |>
+    filter(t >= onset - 60, t <= onset + 360) |>
+    mutate(time = t - onset, bout = onset)
+}) |>
+  list_rbind()
+clean_curve <- bouts |>
+  filter(bout == onsets[1]) |>
+  mutate(alone = phase_2_alone(time))
+end_level <- tail(clean_curve$VO2_noise_free, 1)
+end_slow <- end_level - (base + primary_rise)
+
+ggplot(bouts, aes(time, VO2)) +
+  geom_vline(xintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+  geom_ribbon(
+    aes(x = time, ymin = alone, ymax = VO2_noise_free), data = filter(clean_curve, time >= sim$slow_delay),
+    inherit.aes = FALSE, fill = colours[["second"]], alpha = 0.3
+  ) +
+  geom_point(shape = 21, size = 1.2, stroke = 0.4, colour = colours[["muted"]], fill = colours[["paper"]],
+             alpha = 0.5) +
+  geom_line(aes(y = alone), data = clean_curve, colour = colours[["second"]], linewidth = 0.7, linetype = "22") +
+  geom_line(aes(y = VO2_noise_free), data = clean_curve, colour = colours[["curve"]], linewidth = 0.9) +
+  annotate("text", x = 366, y = end_level, label = "noise-free response", hjust = 0, vjust = 0.2, size = 3.1,
+           colour = colours[["curve"]]) +
+  annotate("text", x = 366, y = base + primary_rise, label = "phases I and II", hjust = 0, vjust = 0.8, size = 3.1,
+           colour = colours[["second"]]) +
+  annotate("curve", x = 304, y = base + primary_rise - 620, xend = 330, yend = base + primary_rise + 0.4 * end_slow,
+           curvature = 0.25, colour = colours[["muted"]], linewidth = 0.4) +
+  annotate("text", x = 356, y = base + primary_rise - 800, hjust = 1, vjust = -0.3, fontface = "bold", size = 4.3,
+           colour = colours[["ink"]], label = sprintf("slow component, %.0f mL/min", sim_slow)) +
+  annotate("text", x = 356, y = base + primary_rise - 800, hjust = 1, vjust = 1.3, size = 3.1,
+           colour = colours[["muted"]], lineheight = 1,
+           label = sprintf("in the last 30 s of the bout; it starts\nat %g s and is still growing", sim$slow_delay)) +
+  coord_cartesian(xlim = c(-60, 360), clip = "off") +
+  scale_x_continuous(breaks = seq(-60, 360, by = 60)) +
+  labs(
+    title = "The simulated heavy test",
+    subtitle = "Grey, the breaths of the two bouts; shaded, the slow component",
+    x = "Time from the onset of each bout (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr() +
+  theme(plot.margin = margin(12, 78, 12, 12))
+```
+
+The blue line is the simulated response without noise, which the breaths of both bouts scatter around. The dashed amber
+line is what phases I and II alone would do: rise and then stay level. The two lines part after `r sim$slow_delay` s. The
+shaded gap between them is the slow component, and it is still growing when the bout ends.
+
+The numbers behind the figure: `r round(100 * sim$phase1_fraction)`% of the rise comes in phase I, with a time
+constant of `r sim$phase1_tau` s, and the rest in phase II, with a time delay of `r sim$time_delay` s and a time
+constant of `r sim$tau` s. The gain is `r sim$gain` mL/min per W, so the two phases head to a rise of `r sim$gain`
+&times; `r step` = `r primary_rise` mL/min. Above the threshold of `r sim$work_rate_get` W, V̇O<sub>2</sub> rises by
+`r sim$heavy_gain` mL/min per W in the simulator once the slow component is complete (its `heavy_gain`), instead of
+`r sim$gain`. The slow component makes up the difference. It starts `r sim$slow_delay` s after the onset and grows,
+with a time constant of `r sim$slow_tau` s, towards (`r sim$heavy_gain` &minus; `r sim$gain`) &times; (200 &minus;
+`r sim$work_rate_get`) = `r slow_target` mL/min: `r sim$heavy_gain - sim$gain` mL/min more for each of the
+`r 200 - sim$work_rate_get` W above the threshold. That delay and time constant are close to the means that [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found for heavy exercise (154 and 170 s). The
+breath-to-breath noise is Gaussian and independent from breath to breath, as [Lamarra et al.
+(1987)](https://doi.org/10.1152/jappl.1987.62.5.2003) found it to be, with a standard deviation of `r sim$noise`
+mL/min.
+
+A heavy bout changes the response to the next one. In 9 men, after 10 minutes of rest, the amplitude of phase II rose
+from 2.42 to 2.53 L/min and the slow component fell from 0.44 to 0.21 L/min, while the time constant did not change.
+The slow component was back to normal after 45 minutes, and the amplitude of phase II after 60 ([Burnley et al.
+2006](https://doi.org/10.1152/japplphysiol.00475.2006), Table 1). So in the lab, leave at least 60 minutes between heavy
+bouts, as this protocol does. The simulator itself does not model this priming effect: a second bout after 10 minutes
+would look the same as the first (see [what the model leaves
+out](../reference/simulate_vo2.html#what-the-model-leaves-out)).
+
+## Phase II on its own
+
+With `intensity_domain = "heavy"`, whippr fits one exponential to phase II alone, and takes the slow component as what
+V̇O<sub>2</sub> adds above the level phase II is heading to ([Rossiter et al.
+2002](https://doi.org/10.1113/jphysiol.2001.012910); [Murgatroyd et al.
+2011](https://doi.org/10.1152/japplphysiol.01092.2010)). `protocol_work_rates` adds the gain, and `vo2max` the values
+relative to V̇O<sub>2max</sub>:
+
+```{r heavy-fit, message = TRUE}
+fit <- vo2_kinetics(
+  heavy,
+  intensity_domain = "heavy",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  protocol_work_rates = c(20, 200),
+  vo2max = 3500
+)
+
+fit$model_summary[[1]]
+autoplot(fit)
+```
+
+```{r heavy-values, include = FALSE}
+value <- function(table, name) table$estimate[table$term == name]
+summary_heavy <- fit$model_summary[[1]]
+derived_heavy <- fit$model_derived[[1]]
+tau_heavy <- filter(summary_heavy, term == "tau")
+fit_end <- attr(fit, "kinetics")$fit_end
+whole <- vo2_kinetics(
+  heavy,
+  intensity_domain = "heavy",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  fit_transition_length = 360,
+  verbose = FALSE
+)
+```
+
+The solid curve is the fit, drawn over the data that were fitted, up to `r round(fit_end)` s; the dashed line
+carries on at the level phase II is heading to. The dots that climb above it at the end are the slow component, which
+the plot marks in amber.
+
+The time constant is
+`r with(tau_heavy, sprintf("%.1f s, known to within %.1f s either way", estimate, (conf_high - conf_low) / 2))`
+(95% interval `r sprintf("%.1f", tau_heavy$conf_low)` to `r sprintf("%.1f", tau_heavy$conf_high)` s);
+the simulated one is `r sim$tau` s. Fitted to the whole 6 minutes, the same exponential gives
+`r sprintf("%.1f", value(whole$model_summary[[1]], "tau"))` s: the slow component pulls the curve along, and the time
+constant no longer describes phase II.
+
+### Where phase II ends
+
+The slow component appears 1 to 3 minutes after the onset ([Rossiter 2011](https://doi.org/10.1002/cphy.c090010)), at a
+time that varies between participants ([Murgatroyd et al. 2011](https://doi.org/10.1152/japplphysiol.01092.2010)), so
+the end of the fit must be found in each analysis. [Rossiter et al.
+(2002)](https://doi.org/10.1113/jphysiol.2001.012910) started with a window that ended 60 s into exercise and lengthened
+it until the fit departed from the data. [Murgatroyd et al. (2011)](https://doi.org/10.1152/japplphysiol.01092.2010)
+listed four signs that the window has reached the slow component: the time constant and amplitude rise and the time
+delay falls; the falling confidence interval of the time constant levels off; the scatter around the fit rises; and the
+residuals (the data minus the curve) are no longer even around zero. Both judged these by eye.
+
+whippr turns this into numbers. It fits every window from 60 s on, and plots three things against where the window
+ends: the time constant, the half-width of its confidence interval, and the mean squared residual (how far the data
+sit from the curve, on average).
+
+```{r heavy-window, fig.height = 6}
+autoplot(fit, type = "window")
+```
+
+```{r window-values, include = FALSE}
+windows <- fit$fit_window[[1]]
+tau_at <- function(at) windows$tau[which.min(abs(windows$end - at))]
+
+## The rule of whippr, written out to draw it: for a bend at each window, a level line (the mean of the time
+## constants up to the bend) and a straight line that rises from there through the rest; the misfit is the sum of the
+## squared distances from the time constants to the two lines
+two_lines <- function(bend) {
+  before <- windows$end <= bend
+  level <- mean(windows$tau[before])
+  after <- filter(windows, !before)
+  slope <- sum((after$end - bend) * (after$tau - level)) / sum((after$end - bend)^2)
+  windows |>
+    mutate(bend = bend, level = level, line = if_else(end <= bend, level, level + slope * (end - bend)))
+}
+## a few windows are kept on each side of the bend, as whippr does
+candidates <- windows$end[5:(nrow(windows) - 3)]
+tries <- map(candidates, two_lines) |>
+  list_rbind()
+misfit <- tries |>
+  group_by(bend) |>
+  summarise(misfit = sum((tau - line)^2), level = first(level), last = last(line))
+best <- slice_min(misfit, misfit, n = 1)
+## the drawing must show what whippr did
+stopifnot(isTRUE(all.equal(best$bend, fit_end)))
+## the places of the bend that fit nearly as well as the best one: a misfit within a quarter of the lowest
+nearly <- filter(misfit, misfit <= 1.25 * best$misfit)
+```
+
+The end of phase II comes from the top panel. Read it in four steps.
+
+1. **The points.** Each dot is the time constant of one fit. The first fit ends `r min(windows$end)` s after the
+   onset, the next one 5 s later, and so on up to the whole 6 minutes. For the shortest windows the dots jump about:
+   a minute of data says little about τ. Then they stay level, while the window holds phase II only. Then they climb,
+   as the window reaches further into the slow component.
+2. **The level line.** As long as the window holds only phase II, every window should give the same τ. So the first
+   green line is level. It sits at the mean of the dots it covers, `r sprintf("%.1f", best$level)` s here.
+3. **The rising line.** Once the slow component is inside the window, each longer window gives a longer τ. The second
+   green line is a straight line that starts where the level line stops and follows the climbing dots.
+4. **Where they meet.** The point where the level line turns into the rising line is the end of phase II: the green
+   dot, here at `r round(fit_end)` s. The dashed line marks it in all three panels, and the fit of phase II above used
+   the data up to there.
+
+How does whippr know where the two lines should meet? It tries every window as the place of the bend. For each try
+it draws the two lines and measures how far the dots are from them. Three of these tries:
+
+```{r bend, echo = FALSE, fig.height = 6.2}
+shown <- c(candidates[which.min(abs(candidates - 100))], best$bend, candidates[which.min(abs(candidates - 260))])
+panel_names <- sprintf("%s: the bend at %g s", c("Too early", "The best", "Too late"), shown)
+in_panel <- function(data) {
+  data |>
+    filter(bend %in% shown) |>
+    mutate(panel = factor(panel_names[match(bend, shown)], panel_names), best = bend == best$bend)
+}
+
+three_tries <- ggplot(in_panel(tries), aes(end, tau)) +
+  geom_segment(aes(xend = end, yend = line), colour = colours[["outlier"]], linewidth = 0.5) +
+  geom_point(shape = 21, size = 1.1, stroke = 0.4, colour = colours[["curve"]], fill = colours[["paper"]]) +
+  geom_line(aes(y = line, colour = best), linewidth = 0.8) +
+  geom_point(aes(bend, level, fill = best), data = in_panel(misfit), shape = 21, size = 2.8, stroke = 0.9,
+             colour = colours[["paper"]]) +
+  geom_text(
+    aes(x = min(windows$end), y = max(windows$tau), label = sprintf("misfit %.0f", misfit)),
+    data = in_panel(misfit), hjust = 0, vjust = 1, fontface = "bold", size = 3.6, colour = colours[["ink"]]
+  ) +
+  scale_colour_manual(values = c(`TRUE` = colours[["accent"]], `FALSE` = colours[["muted"]])) +
+  scale_fill_manual(values = c(`TRUE` = colours[["accent"]], `FALSE` = colours[["muted"]])) +
+  facet_wrap(vars(panel), nrow = 1) +
+  labs(
+    title = "Three places for the bend",
+    subtitle = "Red, the distance from each time constant to the two lines",
+    x = "End of the fitted window (s)", y = "Time constant (s)"
+  ) +
+  theme_whippr(base_size = 10) +
+  theme(panel.spacing = unit(14, "pt"))
+
+every_place <- ggplot(misfit, aes(bend, misfit)) +
+  geom_line(colour = colours[["curve"]], linewidth = 0.6) +
+  geom_point(shape = 21, size = 1.4, colour = colours[["curve"]], fill = colours[["paper"]]) +
+  geom_point(data = best, shape = 21, size = 3.4, stroke = 1, fill = colours[["accent"]],
+             colour = colours[["paper"]]) +
+  annotate("text", x = best$bend, y = best$misfit, label = sprintf("%g s", best$bend), fontface = "bold",
+           vjust = -1.1, size = 4.2, colour = colours[["ink"]]) +
+  expand_limits(y = 0) +
+  labs(
+    title = "The misfit of every place",
+    subtitle = "The lowest point is where whippr puts the end of phase II",
+    x = "Place of the bend (s)", y = "Misfit"
+  ) +
+  theme_whippr(base_size = 10)
+
+patchwork::wrap_plots(three_tries, every_place, ncol = 1, heights = c(1, 0.75)) +
+  patchwork::plot_annotation(theme = theme_whippr())
+```
+
+In each small panel, the red bars are the distances from the dots to the two lines. The **misfit** written in the
+panel is the sum of their squares, as in any least-squares fit: the smaller, the closer the lines are to the dots.
+With the bend too early, the rising line has to pass through dots that are still level, and misses them. With the
+bend too late, the level line has to pass through dots that already climb. In between, both lines lie on their dots.
+The lower panel shows the misfit of every place that was tried. whippr takes the lowest one: `r round(fit_end)` s.
+
+Two things follow from this.
+
+The end is not known to the second. The curve of the misfit is flat near its lowest point: a bend anywhere from
+`r min(nearly$bend)` to `r max(nearly$bend)` s fits nearly as well (a misfit within a quarter of the lowest).
+
+A rise has to be large enough to count. If the rising line ends less than 15% above the level line, whippr decides that
+there is no slow component and fits the whole transition. Here it ends at `r sprintf("%.1f", best$last)` s,
+`r round(100 * (best$last / best$level - 1))`% above the level, so a slow component was found. This rule, the two lines
+and the 15%, is whippr's own, since the papers give no numbers. The two lower panels of the plot rise as well once the
+window reaches the slow component, as [Murgatroyd et al. (2011)](https://doi.org/10.1152/japplphysiol.01092.2010)
+described.
+
+Do not expect the bend to sit exactly where the slow component starts. In the simulation it starts at
+`r sim$slow_delay` s, but from nothing, and it grows slowly, so the panels show it only later: the time constant
+creeps up, and the mean squared residual rises clearly only once the slow component stands out from the noise. What
+matters is not to fit far into it. Here τ is `r sprintf("%.1f", tau_at(sim$slow_delay))` s for the window that ends
+at `r sim$slow_delay` s, `r sprintf("%.1f", tau_at(fit_end))` s at the end whippr chose, and
+`r sprintf("%.1f", tau_at(200))` s for a window that ends at 200 s, against
+`r sprintf("%.1f", tau_at(360))` s for the whole 6 minutes.
+
+Treat the end it finds as a first guess. To see how well the rule does, repeat the test with other random breaths: the
+same simulated participant, 40 times, where we know the slow component starts at `r sim$slow_delay` s.
+
+```{r heavy-repeats}
+repeats <- tibble(seed = 1:40) |>
+  mutate(end = map_dbl(seed, \(seed) {
+    simulate_vo2(
+      duration = c(300, 360, 3600, 360, 600),
+      work_rate = c(20, 200, 20, 200, 20),
+      drift = 0,
+      seed = seed
+    ) |>
+      vo2_kinetics(
+        intensity_domain = "heavy",
+        protocol_onsets = onsets,
+        protocol_baseline_length = 300,
+        protocol_transition_length = 360,
+        verbose = FALSE
+      ) |>
+      attr("kinetics") |>
+      pluck("fit_end")
+  }))
+
+summary(repeats$end)
+```
+
+The end varied from `r round(min(repeats$end))` to `r round(max(repeats$end))` s, and it came before 120 s in
+`r sum(repeats$end < 120)` of the 40 tests. The time constants of short windows are noisy, and a chance dip among them
+can put the bend too early. So always look at this plot, and if you read it differently, give the end yourself with
+`fit_transition_length` (in seconds).
+
+### The slow component
+
+```{r heavy-derived}
+fit$model_derived[[1]]
+```
+
+`autoplot(type = "derived")` draws them on the data:
+
+```{r heavy-derived-plot, fig.width = 9, fig.height = 8}
+autoplot(fit, type = "derived")
+```
+
+```{r heavy-sim, include = FALSE}
+primary <- value(summary_heavy, "Amp")
+slow <- value(derived_heavy, "slow_component")
+```
+
+* `end_exercise_vo2` is the mean of the last 30 s, as in [Rossiter et al.
+  (2002)](https://doi.org/10.1113/jphysiol.2001.012910).
+* `slow_component` is how far that is above the level phase II is heading to (baseline plus amplitude): here
+  `r round(slow)` mL/min, against `r round(sim_slow)` mL/min in the simulated data over the same 30 s. [Murgatroyd et
+  al. (2011)](https://doi.org/10.1152/japplphysiol.01092.2010) used the same difference with the peak V̇O<sub>2</sub> of
+  bouts to exhaustion.
+* `slow_component_percent` is the slow component as a share of the whole response, from baseline to the end of exercise.
+  [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) and [Rossiter et al.
+  (2002)](https://doi.org/10.1113/jphysiol.2001.012910) expressed it relative to the amplitude of phase II instead: here
+  `r round(100 * slow / primary, 1)`%, from `slow_component / Amp`. Say which one you report.
+* `gain` is the amplitude of phase II per watt, and `end_exercise_gain` the whole rise per watt. Below the lactate
+  threshold the gain of cycling is about 10 mL/min per W; the slow component raises the total to as much as about 14.5
+  ([Rossiter 2011](https://doi.org/10.1002/cphy.c090010)). [Özyener et al.
+  (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found 11.0 for phase II and 12.6 in total for heavy
+  exercise.
+* With `vo2max`, `slow_component_reserve_percent` gives the slow component as a share of the room left between the
+  level phase II is heading to and V̇O<sub>2max</sub> ([Keir et al.
+  2016](https://doi.org/10.1152/japplphysiol.00249.2016)), and `end_exercise_percent_max` the V̇O<sub>2</sub> at the end
+  of exercise as a percentage of V̇O<sub>2max</sub>.
+* `mean_response_time` and `time_to_steady_state` come from the phase II fit, so they describe phase II only. At
+  `r round(value(derived_heavy, "time_to_steady_state"))` s phase II has settled, but V̇O<sub>2</sub> itself goes on
+  rising after that, with the slow component (see [response time, O<sub>2</sub> deficit and recovery](kinetics-derived.html)).
+
+The `unit` column gives the unit of each value: the unit of V̇O<sub>2</sub> in the file, mL/min here, mL/min/W for the
+gains, and % for the shares.
+
+The slow component depends on how long the bout lasted, so report the bout length with it. In this simulation it is
+still rising at 6 minutes, on its way to `r slow_target` mL/min; [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) reported 224 mL/min at the end of 15-minute bouts.
+
+## Two or three exponentials
+
+The slow component can also be fitted as a second exponential with its own time delay ([Barstow and Molé
+1991](https://doi.org/10.1152/jappl.1991.71.6.2099); [Özyener et al.
+2001](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)), over the whole transition. With `fit_model = "tri"`
+phase I gets an exponential of its own as well, which starts at the onset and stops where phase II starts ([Barstow et
+al. 1996](https://doi.org/10.1152/jappl.1996.81.4.1642)). The two-exponential model is:
+
+```{r models}
+bi <- vo2_kinetics(
+  heavy,
+  intensity_domain = "heavy",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  protocol_work_rates = c(20, 200),
+  fit_model = "bi",
+  verbose = FALSE
+)
+
+bi$model_summary[[1]]
+bi$model_derived[[1]]
+autoplot(bi)
+```
+
+The simulator has a phase I, so the three-exponential model has something to find:
+
+```{r models-tri}
+tri <- vo2_kinetics(
+  heavy,
+  intensity_domain = "heavy",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  protocol_work_rates = c(20, 200),
+  fit_model = "tri",
+  verbose = FALSE
+)
+
+tri$model_summary[[1]]
+```
+
+In `model_derived`, `primary_amplitude` is the rise that phase II is heading to: the amplitude of phase II, and with
+three exponentials the rise of phase I as well. `slow_component` is measured from the data as with one exponential, and `slow_component_model` is what the second exponential adds by the end of exercise.
+
+```{r models-table, echo = FALSE}
+row <- function(name, result) {
+  derived <- result$model_derived[[1]]
+  tau <- filter(result$model_summary[[1]], term == "tau")
+  slow_component <- if ("slow_component_model" %in% derived$term) {
+    value(derived, "slow_component_model")
+  } else {
+    value(derived, "slow_component")
+  }
+  tibble(
+    model = name,
+    tau = sprintf("%.1f (%.1f to %.1f)", tau$estimate, tau$conf_low, tau$conf_high),
+    slow = round(slow_component)
+  )
+}
+comparison <- bind_rows(
+  row("One exponential, phase II alone", fit),
+  row("Two exponentials", bi),
+  row("Three exponentials", tri),
+  tibble(model = "Simulated", tau = as.character(sim$tau), slow = round(sim_slow))
+)
+comparison |>
+  gt() |>
+  cols_label(
+    model = "Model", tau = "Phase II time constant, s (95% interval)", slow = "Slow component at the end, mL/min"
+  ) |>
+  cols_align("right", columns = c(tau, slow)) |>
+  tab_style(cell_text(weight = 600), cells_body(columns = model)) |>
+  gt_whippr()
+sc <- filter(bi$model_summary[[1]], term %in% c("Amp_sc", "tau_sc"))
+p1 <- filter(tri$model_summary[[1]], term %in% c("Amp_p1", "tau_p1"))
+```
+
+All three models give a time constant close to the simulated `r sim$tau` s, and a slow component at the end of
+exercise (`r comparison$slow[1]`, `r comparison$slow[2]` and `r comparison$slow[3]` mL/min) near the simulated
+`r comparison$slow[4]` mL/min. The
+parameters of the slow component itself are another matter: the second exponential has an amplitude of
+`r round(sc$estimate[1])` mL/min (95% interval `r round(sc$conf_low[1])` to `r round(sc$conf_high[1])`) and a time
+constant of `r round(sc$estimate[2])` s (`r round(sc$conf_low[2])` to `r round(sc$conf_high[2])`), where the simulator
+used `r slow_target` mL/min and `r sim$slow_tau` s. Intervals that wide say that the data hardly pin these values
+down`r if (sc$conf_low[2] < 0) ": the one of the time constant even reaches below zero, which no time constant can be" else ""`.
+In 6 minutes the slow component is still rising, so the data cannot tell a large, slow exponential from a smaller,
+faster one. Its value at the end of exercise (`slow_component_model`) is well defined; its amplitude (`Amp_sc`) and
+time constant (`tau_sc`) are not. The same holds for phase I in the three-exponential model: it lasts about one time
+constant, so [Bell et al. (2001)](https://doi.org/10.1113/eph8602150) suggest reporting only its duration and
+amplitude. Here its amplitude is `r round(p1$estimate[1])` mL/min (95% interval `r round(p1$conf_low[1])` to
+`r round(p1$conf_high[1])`), for a simulated `r sim$phase1_fraction * primary_rise` mL/min, and its time constant
+`r sprintf("%.1f", p1$estimate[2])` s (`r sprintf("%.1f", p1$conf_low[2])` to `r sprintf("%.1f", p1$conf_high[2])`),
+for a simulated `r sim$phase1_tau` s.
+
+## Severe exercise
+
+whippr analyses `intensity_domain = "severe"` as it does heavy exercise; what differs is how the result reads. Above
+critical power the slow component does not stop, and V̇O<sub>2</sub> rises towards V̇O<sub>2max</sub> ([Burnley and
+Jones 2007](https://doi.org/10.1080/17461390701456148)). The same simulated participant, in two 6-minute bouts at 240 W,
+a little above the critical power of `r sim$work_rate_cp` W:
+
+```{r severe}
+severe_test <- simulate_vo2(
+  duration = c(300, 360, 3600, 360, 600),
+  work_rate = c(20, 240, 20, 240, 20),
+  seed = 3
+)
+
+severe <- vo2_kinetics(
+  severe_test,
+  intensity_domain = "severe",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  protocol_work_rates = c(20, 240),
+  vo2max = 3500,
+  verbose = FALSE
+)
+
+autoplot(severe)
+severe$model_derived[[1]]
+kinetics_checks(severe)
+```
+
+```{r severe-values, include = FALSE}
+severe_tau <- value(severe$model_summary[[1]], "tau")
+severe_end <- attr(severe, "kinetics")$fit_end
+severe_given <- vo2_kinetics(
+  severe_test,
+  intensity_domain = "severe",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  fit_transition_length = sim$slow_delay,
+  verbose = FALSE
+)
+## how long 240 W can be held: the work above critical power (W', kJ) over the watts above it
+limit_240 <- 1000 * sim$w_prime / (240 - sim$work_rate_cp)
+severe_checks <- kinetics_checks(severe)
+residuals_warn <- severe_checks$status[severe_checks$check == "Residuals"] == "warning"
+stopifnot(nrow(attr(severe_test, "simulation")$exhaustion) == 0)
+```
+
+The dots climb well above the dashed line, the level phase II was heading to, and keep climbing to the end of the
+bout: the slow component of severe exercise does not level off. Each bout stops after 6 minutes, before exhaustion: at 240 W the simulated participant could go on for about
+`r round(limit_240 / 60)` minutes (see [`simulate_vo2()`](../reference/simulate_vo2.html#exhaustion)). At the end of
+the 6 minutes V̇O<sub>2</sub> is at `r round(value(severe$model_derived[[1]], "end_exercise_percent_max"))`% of
+V̇O<sub>2max</sub>, and the slow component has used
+`r round(value(severe$model_derived[[1]], "slow_component_reserve_percent"))`% of the room between the phase II level
+and V̇O<sub>2max</sub>.
+
+The time constant needs a second look. Here the slow component rises fast and steadily, so the time constants of the
+windows bend upwards gradually, and the rule puts the end of phase II at `r round(severe_end)` s, after the slow
+component has started (`r sim$slow_delay` s in the simulation). The fit then reaches into the slow component: the time
+constant is `r sprintf("%.1f", severe_tau)` s against the simulated `r sim$tau`
+s`r if (residuals_warn) ", and the residuals check warns" else ""`. With
+the end given with `fit_transition_length` at `r sim$slow_delay` s, it is
+`r sprintf("%.1f", value(severe_given$model_summary[[1]], "tau"))` s. In real data you do not know where the slow
+component starts: look at `autoplot(severe, type = "window")` and the residuals of `kinetics_diagnostics()`, and choose the end
+where the time constant starts to leave its level.
+
+```{r severe-window, fig.height = 6}
+autoplot(severe, type = "window")
+```
+
+## Check the analysis
+
+`kinetics_checks()` runs as many checks in these domains as in the moderate domain, but not the same ones:
+
+```{r checks}
+kinetics_checks(fit)
+```
+
+```{r checks-values, include = FALSE}
+heavy_checks <- kinetics_checks(fit)
+moderate_checks <- vo2_kinetics(
+  heavy,
+  intensity_domain = "moderate",
+  protocol_onsets = onsets,
+  protocol_baseline_length = 300,
+  protocol_transition_length = 360,
+  verbose = FALSE
+) |>
+  kinetics_checks()
+## the text below names the checks that differ: it must match what the two tables hold
+stopifnot(
+  identical(setdiff(moderate_checks$check, heavy_checks$check), "Fit window"),
+  identical(setdiff(heavy_checks$check, moderate_checks$check), "Prior exercise"),
+  all(c("Slow component", "Prior exercise") %in% heavy_checks$check[heavy_checks$status == "ok"])
+)
+```
+
+There are `r nrow(heavy_checks)` checks, and the moderate domain has `r nrow(moderate_checks)` too. Three lines
+differ:
+
+* **Fit window** is not there. In the moderate domain it asks whether the fit reaches the steady state. Here the fit
+  ends where phase II ends, on purpose.
+* **Slow component** asks another question. In the moderate domain it tests whether a second exponential describes
+  the transition better than one (an F test), which would suggest a work rate above the moderate domain. Here it says
+  whether a slow component was found at all: none suggests a moderate work rate. One was found in this test.
+* **Prior exercise** is new. It says whether each bout started at least 60 minutes after the end of the one before
+  ([Burnley et al. 2006](https://doi.org/10.1152/japplphysiol.00475.2006)). It passes here, because the second bout
+  starts 60 minutes after the first ends.
+
+See [checking a kinetics analysis](kinetics-checking.html) for what each line means.
+
+## Recovery
+
+With `protocol_transient = "off"`, `protocol_onsets` are the times at which exercise stopped, and whippr fits the fall
+of V̇O<sub>2</sub>, leaving out the first 20 s as [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) did. They found one exponential enough for the recovery
+from moderate and heavy exercise, and two exponentials that start together needed after exercise above critical power
+(`fit_model = "bi"`):
+
+```{r recovery}
+recovery <- vo2_kinetics(
+  heavy,
+  intensity_domain = "heavy",
+  protocol_onsets = onsets + 360,
+  protocol_baseline_length = 120,
+  protocol_transition_length = 600,
+  protocol_transient = "off",
+  verbose = FALSE
+)
+
+recovery$model_summary[[1]]
+```
+
+In recovery the rows read the other way round. `baseline` is V̇O<sub>2</sub> at the end of exercise, the mean of the
+last `fit_baseline_length` seconds before the stop (120 s by default), and `Amp` is negative because V̇O<sub>2</sub>
+falls: here from `r round(value(recovery$model_summary[[1]], "baseline"))` mL/min by
+`r round(-value(recovery$model_summary[[1]], "Amp"))` mL/min. The recovery time constant is
+`r sprintf("%.1f", value(recovery$model_summary[[1]], "tau"))` s. In the simulator every part of the response falls
+from the end of exercise: phase I within seconds, phase II with its time constant of `r sim$tau` s after the
+`r sim$time_delay`-s delay, and the slow component with its own `r sim$slow_tau` s. The fit leaves out the first
+20 s, when phase I is over, and one exponential blends the other two, so its time constant is a little longer than
+`r sim$tau` s. [Response time, O<sub>2</sub> deficit and
+recovery](kinetics-derived.html) has more on the recovery, the oxygen taken up after exercise, and the other values
+whippr derives from a fit.
+
+## In short
+
+```{r in-short, echo = FALSE}
+tribble(
+  ~topic, ~advice, ~evidence, ~strength,
+  "Domain",
+  "Set the work rate from the athlete's lactate threshold and critical power, not from a percentage of
+  V̇O<sub>2max</sub>.",
+  "At the same 85% of V̇O<sub>2max</sub>, one participant stopped at 10 min and another held a steady state for 30
+  min ([Rossiter 2011](https://doi.org/10.1002/cphy.c090010)).",
+  "Review",
+  "Model",
+  "Fit phase II on its own; the slow component is the end-exercise V̇O<sub>2</sub> above the phase II level.",
+  "A window lengthened until the fit departs from the data isolates phase II ([Rossiter et al.
+  2002](https://doi.org/10.1113/jphysiol.2001.012910); [Murgatroyd et al.
+  2011](https://doi.org/10.1152/japplphysiol.01092.2010)).",
+  "Single studies, n = 9 and 14",
+  "End of phase II",
+  "Look at the window plot and the residuals; give `fit_transition_length` if you read it differently.",
+  "The published criteria are judged by eye ([Rossiter et al. 2002](https://doi.org/10.1113/jphysiol.2001.012910);
+  [Murgatroyd et al. 2011](https://doi.org/10.1152/japplphysiol.01092.2010)); the automatic rule is whippr's, and
+  in simulated tests it put the end too early in some heavy tests and too late in a severe one.",
+  "Simulation (this article)",
+  "Slow component",
+  "Report it with the bout length, and say whether it is relative to the whole response or to phase II.",
+  "Expressed relative to phase II in [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)
+  and [Rossiter et al. (2002)](https://doi.org/10.1113/jphysiol.2001.012910); it grows with time and with the work
+  rate.",
+  "Single studies, n = 6",
+  "Repeats",
+  "Leave at least 60 min between heavy bouts, or test on different days.",
+  "Prior heavy exercise changed the next response after 10 to 45 min of rest, not after 60 min ([Burnley et al.
+  2006](https://doi.org/10.1152/japplphysiol.00475.2006)).",
+  "Single study, n = 9",
+  "Second exponential",
+  "Report the slow component at the end of exercise, not its amplitude or time constant, unless the bout is long.",
+  "In 6 min the slow component is still rising, so its own parameters are poorly defined.",
+  "Simulation (this article)",
+  "Recovery",
+  "One exponential after heavy exercise; two that start together above critical power.",
+  "[Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)",
+  "Single study, n = 6"
+) |>
+  practice_table()
+```
+
+## References
+
+Barstow TJ, Jones AM, Nguyen PH, Casaburi R. Influence of muscle fiber type and pedal frequency on oxygen uptake
+kinetics of heavy exercise. J Appl Physiol. 1996;81(4):1642-1650.
+[doi:10.1152/jappl.1996.81.4.1642](https://doi.org/10.1152/jappl.1996.81.4.1642)
+
+Barstow TJ, Molé PA. Linear and nonlinear characteristics of oxygen uptake kinetics during heavy exercise. J Appl
+Physiol. 1991;71(6):2099-2106. [doi:10.1152/jappl.1991.71.6.2099](https://doi.org/10.1152/jappl.1991.71.6.2099)
+
+Bell C, Paterson DH, Kowalchuk JM, Padilla J, Cunningham DA. A comparison of modelling techniques used to characterise
+oxygen uptake kinetics during the on-transient of exercise. Exp Physiol. 2001;86(5):667-676.
+[doi:10.1113/eph8602150](https://doi.org/10.1113/eph8602150)
+
+Burnley M, Doust JH, Jones AM. Time required for the restoration of normal heavy exercise V̇O<sub>2</sub> kinetics
+following prior heavy exercise. J Appl Physiol. 2006;101(5):1320-1327.
+[doi:10.1152/japplphysiol.00475.2006](https://doi.org/10.1152/japplphysiol.00475.2006)
+
+Burnley M, Jones AM. Oxygen uptake kinetics as a determinant of sports performance. Eur J Sport Sci. 2007;7(2):63-79.
+[doi:10.1080/17461390701456148](https://doi.org/10.1080/17461390701456148)
+
+Keir DA, Copithorne DB, Hodgson MD, Pogliaghi S, Rice CL, Kowalchuk JM. The slow component of pulmonary O<sub>2</sub>
+uptake accompanies peripheral muscle fatigue during high-intensity exercise. J Appl Physiol. 2016;121(2):493-502.
+[doi:10.1152/japplphysiol.00249.2016](https://doi.org/10.1152/japplphysiol.00249.2016)
+
+Lamarra N, Whipp BJ, Ward SA, Wasserman K. Effect of interbreath fluctuations on characterizing exercise gas exchange
+kinetics. J Appl Physiol. 1987;62(5):2003-2012.
+[doi:10.1152/jappl.1987.62.5.2003](https://doi.org/10.1152/jappl.1987.62.5.2003)
+
+Murgatroyd SR, Ferguson C, Ward SA, Whipp BJ, Rossiter HB. Pulmonary O<sub>2</sub> uptake kinetics as a determinant of
+high-intensity exercise tolerance in humans. J Appl Physiol. 2011;110(6):1598-1606.
+[doi:10.1152/japplphysiol.01092.2010](https://doi.org/10.1152/japplphysiol.01092.2010)
+
+Özyener F, Rossiter HB, Ward SA, Whipp BJ. Influence of exercise intensity on the on- and off-transient kinetics of
+pulmonary oxygen uptake in humans. J Physiol. 2001;533(3):891-902.
+[doi:10.1111/j.1469-7793.2001.t01-1-00891.x](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x)
+
+Rossiter HB. Exercise: kinetic considerations for gas exchange. Compr Physiol. 2011;1(1):203-244.
+[doi:10.1002/cphy.c090010](https://doi.org/10.1002/cphy.c090010)
+
+Rossiter HB, Ward SA, Kowalchuk JM, Howe FA, Griffiths JR, Whipp BJ. Dynamic asymmetry of phosphocreatine
+concentration and O<sub>2</sub> uptake between the on- and off-transients of moderate- and high-intensity exercise in
+humans. J Physiol. 2002;541(3):991-1002.
+[doi:10.1113/jphysiol.2001.012910](https://doi.org/10.1113/jphysiol.2001.012910)
+
+Whipp BJ, Davis JA, Torres F, Wasserman K. A test to determine parameters of aerobic function during exercise. J Appl
+Physiol. 1981;50(1):217-221. [doi:10.1152/jappl.1981.50.1.217](https://doi.org/10.1152/jappl.1981.50.1.217)

@@ -7,7 +7,7 @@
 interpolate(.data)
 }
 \arguments{
-\item{.data}{Data retrieved from \code{read_data()}.}
+\item{.data}{Data retrieved from \code{read_data()}, or from \code{detect_outliers()}.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble}
@@ -16,15 +16,19 @@ a \link[tibble:tibble-package]{tibble}
 This function interpolates the data based on the time column. It takes the breath-by-breath data
 and transforms it into second-by-second.
 }
+\details{
+The values at every whole second, from the first to the last breath, are
+taken on the straight line between the breaths before and after. Only the
+numeric columns are kept, and a column with fewer than two values is left
+out. The breaths flagged as outliers are left out, and so is the band that
+\code{detect_outliers()} adds.
+}
 \examples{
-\dontrun{
 ## get file path from example data
 path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
 ## read data
-df <- read_data(path = path_example, metabolic_cart = "cosmed")
+df <- read_data(path = path_example)
 
-df \%>\%
- interpolate()
-}
+interpolate(df)
 }

@@ -1,27 +1,88 @@
-/*
-Make only first letter upper case in TOC
-https://github.com/r-lib/pkgdown/issues/1302
-*/
-nav[data-toggle='toc'] .nav > li > a {
-  text-transform: none !important;
+pre, code, pre code {
+  white-space: pre !important;
 }
 
-.rmdinfo {
-  padding: 2em 1em 1em 7em;
-  margin-top: 20px;
-  margin-bottom: 20px;
-  border-radius: 25px;
-  background-color: #e6f0ff;
-  position:relative;
+/* the package name in running text (wrapped by extra.js): set in the code face, as a package identifier */
+.whippr-name {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.94em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
-.rmdinfo:before {
-  font-family: "Font Awesome 5 Free";
-   font-weight: 900;
-   content: "\f129";
-   top: 50%;
-   transform: translateY(-50%);
-   left: 30px;
-   position:absolute;
-   font-size: 45px;
- }
+/* hierarchy from size, weight and space, not from rules, rails or capitals */
+.template-home h2,
+.template-article h2 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  margin-top: 3rem;
+  margin-bottom: 0.75rem;
+}
+.template-article h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+/* figures on a light card, so they read well in dark mode too */
+.template-home img:not(.logo),
+.template-article img {
+  background: #fcfcfb;
+  border-radius: 0.25rem;
+}
+
+/* the tests at a glance, in the best-practices article: columns of text, no boxes */
+.test-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  column-gap: 1.75rem;
+  row-gap: 1rem;
+  margin: 1.75rem 0 2.25rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.test-step h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+.test-step ul {
+  padding-left: 1rem;
+  margin: 0;
+}
+
+/* V with a dot above, drawn: the web font has no combining dot (see extra.js) */
+.vdot {
+  position: relative;
+}
+.vdot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0.08em;
+  width: 0.15em;
+  height: 0.15em;
+  margin-left: -0.075em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* each figure of an article comes in a light and a night version (vignettes/articles/setup.R): show the one that
+   matches the mode */
+[data-bs-theme="dark"] img.only-light,
+html:not([data-bs-theme="dark"]) img.only-dark {
+  display: none;
+}
+.template-article img.only-dark {
+  background: #0f1720;
+}
+
+/* gt tables own the full width of the text column and never spill over its right edge */
+.template-article .gt_table,
+.template-home .gt_table {
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.template-article div[id] > .gt_table { table-layout: auto; }

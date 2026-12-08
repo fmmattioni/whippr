@@ -8,67 +8,112 @@ vo2_kinetics(
   .data,
   intensity_domain = c("moderate", "heavy", "severe"),
   vo2_column = "VO2",
-  protocol_n_transitions,
+  protocol_onsets,
   protocol_baseline_length,
   protocol_transition_length,
-  cleaning_level = 0.95,
-  cleaning_baseline_fit,
+  protocol_transient = c("on", "off"),
+  protocol_work_rates = NULL,
+  cleaning_method = NULL,
+  cleaning_sd = 3,
+  cleaning_baseline_fit = "linear",
+  cleaning_keep_early = 20,
   fit_level = 0.95,
-  fit_bin_average,
-  fit_phase_1_length,
-  fit_baseline_length,
-  fit_transition_length,
-  verbose = TRUE,
-  ...
+  fit_data = c("bins", "breaths"),
+  fit_bin_average = 5,
+  fit_model = c("mono", "bi", "tri"),
+  fit_time_delay = TRUE,
+  fit_phase_1_length = 20,
+  fit_baseline_length = 120,
+  fit_transition_length = NULL,
+  vo2max = NULL,
+  verbose = TRUE
 )
 }
 \arguments{
-\item{.data}{Data retrieved from \code{read_data()}.}
+\item{.data}{Data retrieved from \code{read_data()}. When the transitions are in several files, a list with the data
+of each file. See \verb{Several files} below.}
 
-\item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or \emph{severe}.}
+\item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or
+\emph{severe}.}
 
-\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to \code{"VO2"}.}
+\item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
+\code{"VO2"}.}
 
-\item{protocol_n_transitions}{Number of transitions performed.}
+\item{protocol_onsets}{The time, in seconds, at which each transition started. For example, \code{c(360, 1080, 1800)}
+for three transitions that started 6, 18 and 30 minutes into the file. With several files, a list with the onsets
+of each file, or one onset per file.}
 
-\item{protocol_baseline_length}{The length of the baseline (in seconds).}
+\item{protocol_baseline_length}{How many seconds before each onset are used as baseline.}
 
-\item{protocol_transition_length}{The length of the transition (in seconds).}
+\item{protocol_transition_length}{How many seconds after each onset are used as transition.}
 
-\item{cleaning_level}{A numeric scalar between 0 and 1 giving the confidence level for the intervals to be calculated during the data cleaning process. Breaths lying outside the prediction bands will be excluded. Default to \code{0.95}.}
+\item{protocol_transient}{\code{"on"} (the default) for the onset of exercise, or \code{"off"} for the recovery. With \code{"off"},
+\code{protocol_onsets} are the times at which exercise stopped, the baseline is the end of exercise, and the
+transition is the recovery. See \code{Recovery} below.}
 
-\item{cleaning_baseline_fit}{A vector of the same length as the number in \code{protocol_n_transitions}, indicating what kind of fit to perform for each baseline. Either \emph{linear} or \emph{exponential}.}
+\item{protocol_work_rates}{The work rate of the baseline and of the transition, in watts, for example \code{c(20, 150)}.
+Default (\code{NULL}) leaves out the gain.}
 
-\item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the final VO2 kinetics fit. Default to \code{0.95}.}
+\item{cleaning_method}{How the band that finds the outliers is drawn: \code{"model"} or \code{"local"}.
+Default (\code{NULL}) is \code{"model"} for the moderate domain and \code{"local"} for the heavy and severe domains,
+where one exponential does not describe the transition. See \code{?detect_outliers}.}
 
-\item{fit_bin_average}{The bin average to be performed for the final fit.}
+\item{cleaning_sd}{Half the width of that band, in standard deviations. Breaths outside the band are excluded.
+Default to \code{3}.}
 
-\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in seconds. See  \verb{VO2 kinetics} section for more details.}
+\item{cleaning_baseline_fit}{How each baseline is fitted during the data cleaning: \code{"linear"} or \code{"exponential"}.
+Either one value for all the transitions, or one value per transition, in the order of \code{protocol_onsets}.}
 
-\item{fit_baseline_length}{The length the baseline to perform the final linear fit, in seconds. See \verb{VO2 kinetics} section for more details.}
+\item{cleaning_keep_early}{For how many seconds after each onset no breath is flagged as an outlier. Default to
+\code{20}. See \code{?detect_outliers}.}
 
-\item{fit_transition_length}{The length of the transition to perform the final exponential fit, in seconds. See \verb{VO2 kinetics} section for more details.}
+\item{fit_level}{A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the
+final VO2 kinetics fit. Default to \code{0.95}.}
+
+\item{fit_data}{The data that are fitted: \code{"bins"} (the default) for the ensemble average of the transitions in bins,
+or \code{"breaths"} for the breaths of all the transitions together. See \verb{Confidence intervals} below.}
+
+\item{fit_bin_average}{The length of the bins, in seconds, for \code{fit_data = "bins"}. Default to \code{5}.}
+
+\item{fit_model}{The model of the transition: \code{"mono"} (the default), \code{"bi"} or \code{"tri"}. See \verb{VO2 kinetics} below.}
+
+\item{fit_time_delay}{Whether the model has a time delay. Default to \code{TRUE}. With \code{FALSE} a mono-exponential
+without delay is fitted from the onset. See \verb{Other signals} below.}
+
+\item{fit_phase_1_length}{The length of the phase I that you wish to exclude from the final exponential fit, in
+seconds. Default to \code{20}.}
+
+\item{fit_baseline_length}{The length of the baseline that gives the baseline value, in seconds. Default to \code{120}.}
+
+\item{fit_transition_length}{The length of the transition to perform the final exponential fit, in seconds,
+or \code{"auto"} to find where phase II ends. Default (\code{NULL}) is \code{240} for the moderate domain and \code{"auto"} for the
+heavy and severe domains. See \verb{VO2 kinetics} below.}
+
+\item{vo2max}{The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (\code{NULL}) leaves
+out the values that are relative to it.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
-
-\item{...}{Additional arguments passed to \code{perform_kinetics()} when fitting VO2 kinetics in the heavy- or severe-intensity domains. See \code{?perform_kinetics} for more details.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} containing one row and the nested columns:
+a \link[tibble:tibble-package]{tibble} of class \code{whippr_kinetics} containing one row and the nested columns:
 \item{data_outliers}{The raw data containing additional columns that identify breaths as outliers.}
-\item{plot_outliers}{A \code{patchwork} object to display outliers from every transition.}
-\item{data_processed}{The processed data (time-aligned, ensembled-averaged, and bin-averaged).}
-\item{data_fitted}{The data containing the time and VO2 columns, as well as the fitted data and its residuals for each data point.}
+\item{data_processed}{The processed data that were fitted.}
+\item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
-\item{model_summary}{The tidied summary of the \code{model}.}
-\item{model_residuals}{The residuals of the \code{model}.}
-\item{plot_model}{The final plot of the fitted \code{model}.}
-\item{plot_residuals}{The residuals plot for the \code{model} diagnostics.}
+\item{model_summary}{The parameters of the model, with their confidence intervals.}
+\item{model_derived}{The values derived from the parameters (\code{term}, \code{estimate} and \code{unit}). See
+\code{?perform_kinetics}.}
+\item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
+
+Plot it with \link[=autoplot.whippr_kinetics]{autoplot()}, and check the analysis with \code{\link[=kinetics_checks]{kinetics_checks()}},
+\code{\link[=kinetics_transitions]{kinetics_transitions()}} and \code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
 }
 \description{
 It performs the whole process of the VO2 kinetics data analysis, which includes:
-data cleaning (\code{detect_outliers()}); outliers removal, interpolation, ensemble-averaging transitions and bin-avering final dataset (\code{process_data()}),
-and modelling VO2 kinetics (\code{perform_kinetics()}). This function is a general function that will call these separate functions.
+data cleaning (\code{detect_outliers()}); outliers removal, interpolation, ensemble-averaging transitions and
+bin-averaging the final dataset (\code{process_data()}),
+and modelling VO2 kinetics (\code{perform_kinetics()}). This function is a general function that will call these
+separate functions.
 You can also call each one of them separately if you want.
 }
 \details{
@@ -83,133 +128,178 @@ The function works like the following sequence:
 
 \strong{\code{vo2_kinetics( )}}:
 \itemize{
-\item \code{detect_outliers( )} = separates the data into the number of transitions indicated,
-and fits each baseline and transition phase indiviudally, retrieving the predictions bands for the level indicated.
-Then it recognizes breaths lying outside the prediciton bands and flag them as outliers.
-\item \code{plot_outliers( )} = plots each transition identifying outliers.
-\item \code{process_data( )} = It removes the outliers detected through \code{detect_outliers()}, interpolates each transition,
-ensemble-averages all the transitions into one, performs a bin-average, and normalizes the time column
-(time zero will indicate the end of baseline and the start of the transition phase).
+\item \code{detect_outliers( )} = separates the data into the transitions, draws a band around the response of each one,
+and flags the breaths outside the band as outliers.
+\item \code{process_data( )} = removes the outliers, interpolates each transition,
+ensemble-averages all the transitions into one, and performs a bin-average.
+Time zero is the onset of the transition.
 \item \code{perform_kinetics( )} = performs the VO2 kinetics fitting based on the \strong{fit_} parameters given.
-It also calculates the residuals, and plots the final fit as well as residuals for model diagnostics.
 }
+
+\link[=autoplot.whippr_kinetics]{autoplot()} draws the fit, the derived values, the outliers of each transition and the
+search for the end of phase II.
 }
 \section{VO2 kinetics}{
-VO2 kinetics, described as the rate of adjustment of the oxidative energy system to an
-instantaneous increase in the energy demand, is exponential in nature, and it is described by the
-oxygen uptake (VO2) time-constant (\eqn{\tau}VO2) (Murias, Spencer and Paterson (2014); Poole and Jones (2011)).
+Three phases are seen in the VO2 response to a step increase in work rate (Whipp et al., 1982):
 
-VO2 kinetics analysis provides understanding of the mechanisms that regulate the rate at which oxidative
-phosphorylation adapts to step changes in exercise intensities and ATP requirement. This is usually accomplished
-by performing step transitions from a baseline intensity to a higher work rate in either the \strong{moderate-}, \strong{heavy-}, or
-\strong{severe-intensity domain} (Murias et al., 2011).
+\strong{Phase I}: the first 15 to 20 seconds, when VO2 rises because more blood flows through the lungs, before
+the blood from the working muscles arrives. It is left out of the fit (\strong{\code{fit_phase_1_length}}). Benson et al.
+(2017) found that removing more than 20 seconds made the estimates worse.
 
-Three distinct phases may be observed in the VO2 response during on-transient exercise:
+\strong{Phase II}: the exponential rise that follows, which reflects the oxygen uptake of the muscles. It is
+described by its time constant (\eqn{\tau}), the time needed to cover 63\% of the rise.
 
-\strong{Phase I}: also termed as the cardiodynamic phase, it represents the circulatory transit delay
-on the VO2 response as a result of the increase in the pulmonary blood flow that does not reflect the increase
-in oxygen extraction in the active muscles. The time-window of the Phase I is determined in the \strong{\code{fit_phase_1_length}} argument, which will be internally passed into the \code{perform_kinetics()} function.
+\strong{Phase III}: a steady state in the moderate domain, or the slow component in the heavy and severe domains.
 
-\strong{Phase II}: also termed as the primary component, represents the exponential increase in VO2
-related to the continued increase in pulmonary and muscle blood flow. The Phase II is described by the time-constant parameter (\eqn{\tau})
-in the mono-exponential model (see below), and it is defined as the duration of time (in seconds) for the VO2 response
-to increase to 63\% of the required steady-state.
+Phase II is fitted with a mono-exponential model:
+\deqn{VO_{2}(t) = baseline + Amp \cdot (1 - e^{-(t - TD) / \tau})}{
+VO2(t) = baseline + Amp * (1 - exp(-(t - TD) / tau))}
 
-\strong{Phase III}: represents the steady-state phase of the VO2 response
-during moderate-intensity exercise.
+where \code{baseline} is the VO2 before the transition, \code{Amp} the rise above it that phase II is heading to,
+\code{TD} the time delay and \eqn{\tau} the time constant. The baseline is not fitted: it is the mean of the last
+\strong{\code{fit_baseline_length}} seconds before the onset.
 \subsection{Moderate-intensity domain}{
 
-The on-transient response from baseline to a transition within the \strong{moderate-intensity domain}
-is analyzed using a \strong{mono-exponential model}:
-\deqn{VO_{2\left(t\right)}=baseline+amplitude\cdot\left(1-e^{^{-\frac{\left(t-TD\right)}{tau}}}\right)}{%
-VO2(t) = baseline + amplitude * (-exp(-(t-TD)/\tau))}
-
-where:
-\itemize{
-\item \code{VO2(t)} = the oxygen uptake at any given time.
-\item \code{baseline} = the oxygen uptake associated with the baseline phase.
-\item \code{amplitude} = the steady-state increase increase in oxygen uptake above \code{baseline}.
-\item \code{TD} = the time delay.
-\item \eqn{\tau} = the time constant defined as the duration of time for the oxygen uptake to increase to 63\% of the steady-state increase.
-}
-
-The baseline value in the mono-exponential model is a \strong{fixed} value and pre-determined
-as the mean of the VO2 response (i.e., linear model with the slope set as zero) during the baseline phase.
-The time window of the baseline period is determined in the \strong{\code{fit_baseline_length}} argument, which will be internally passed into the \code{perform_kinetics()} function.
-
-Diverse exercise protocols exist to determine VO2 kinetics in the moderate-intensity domain.
-Usually, the protocol consists of multiple transitions (typically 3 or 4) from a baseline exercise-intensity to an exercise-intensity
-below the gas exchange threshold (typically the power output associated with 90\% of the gas exchange threshold). Bbaseline and
-transition phases are usually performed for 6 minutes each. The reason that 6 minutes is done for each phase is to give enough time for both
-to reach a steady-state response:
-
-For example, for each multiple of the time-constant (\eqn{\tau}), VO2 increases by 63\% of the
-difference between the previous \eqn{\tau} and the required steady-state.
-This means:
-\itemize{
-\item \code{1} \eqn{\tau} \verb{= 63\%} \eqn{\Delta}.
-\item \code{2} \eqn{\tau} \verb{= 86\%} \eqn{\Delta} \verb{[100\% - 63\% = 37\%; (37\% x 63\%) + 63\% = 86\%]}.
-\item \code{3} \eqn{\tau} \verb{= 95\%} \eqn{\Delta} \verb{[100\% - 86\% = 14\%; (14\% x 63\%) + 86\% = 95\%]}.
-\item \code{4} \eqn{\tau} \verb{= 98\%} \eqn{\Delta} \verb{[100\% - 95\% = 5\%; (5\% x 63\%) + 95\% = 98\%]}.
-}
-
-In practical terms, let's imagine that a given participant has a \strong{\eqn{\tau} = 60 seconds}. This means that this person
-would need \strong{240 seconds} (\verb{4 x 60}) to reach \strong{steady-state} (98\% of the response) in the \strong{moderate-intensity domain}. This would leave other
-120 seconds (2 minutes) of transition, so the protocol of performing 6-min transitions makes sure enough time is given.
-
-Now let's imagine that another person has a \strong{\eqn{\tau} = 20 seconds}. This means that this person
-would need \strong{80 seconds} (\verb{4 x 20}) to reach \strong{steady-state} (98\% of the response) in the \strong{moderate-intensity domain}.
-
-Given that there is enough time to reach a VO2 steady-state response with 6 minutes of transition, that means that for the final fit
-(when the transitions were cleaned, ensembled-averaged, and bin-averaged) there is no need to include the whole 6 minutes of the transition.
-This strategy avoids superfluous sections of the steady‐state data, thus maximizing the quality of the fit during the exercise on‐transient (Bell et al., 2001).
-This may be specified through the \strong{\code{fit_transition_length}} argument, which will be internally passed into the \code{perform_kinetics()} function.
-
-As for bin-averages in the final fit, usually the data are averaged into 5-s or 10-s bins, 5-s being the most common (Keir et al., 2014).
-This may be specified through the \strong{\code{fit_bin_average}} argument, which will be internally passed into the \code{process_data()} function.
+VO2 reaches a steady state: 98\% of the rise is covered after four time constants. The fit does not need the
+whole transition, and steady-state data add nothing to it (Bell et al., 2001), so by default the first 240
+seconds are fitted (\strong{\code{fit_transition_length}}).
 }
 
 \subsection{Heavy- and severe-intensity domains}{
 
-TODO
+VO2 keeps rising after phase II: the slow component. If the mono-exponential were fitted to the whole
+transition, the slow component would lengthen the time constant. Phase II is therefore fitted on its own,
+up to where the slow component starts, and the slow component is the VO2 at the end of exercise (the mean of
+the last 30 seconds) above the level that phase II is heading to (Rossiter et al., 2002; Murgatroyd et al.,
+2011).
+
+Where phase II ends is found by fitting windows of growing length, from 60 seconds on (Rossiter et al., 2002).
+While the window only holds phase II the time constant stays the same; once it reaches the slow component the
+time constant, its confidence interval and the scatter around the fit rise (Murgatroyd et al., 2011). In those
+studies the end of phase II is judged by eye from these curves. With \code{fit_transition_length = "auto"} it is
+found from the time constant: a flat level followed by a straight rise is fitted to it, and phase II ends at
+the bend when the time constant rises by more than 15\%. This rule is a choice of this package, so always look
+at \code{autoplot(x, type = "window")}, which draws the level line and the rising line over the time constants, and
+give \code{fit_transition_length} in seconds if you read the curves differently.
+
+With \code{fit_model = "bi"} a second exponential with its own time delay is fitted for the slow component, over
+the whole transition (Barstow and Mole, 1991; Bell et al., 2001), so \code{fit_transition_length} is not used. The
+amplitude of the slow component is then its value at the end of exercise. With \code{fit_model = "tri"} phase I is not
+left out: it is fitted with an exponential of its own, which starts at the onset and stops where phase II starts
+(Barstow et al., 1996). The rise that phase II is heading to is then the rise of phase I plus the amplitude of phase
+II.
 }
 }
 
+\section{Several files}{
+The transitions of one analysis are often recorded in several files, one per transition or one per visit. Read
+each file with \code{read_data()} and give them together as a list. Each file keeps its own time, so
+\code{protocol_onsets} are given per file: one onset per file, or a list with the onsets of each file.
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{files <- lapply(c("visit_1.xlsx", "visit_2.xlsx", "visit_3.xlsx"), read_data)
+
+## one transition in each file
+vo2_kinetics(files, protocol_onsets = c(360, 360, 400), ...)
+
+## two transitions in the first file
+vo2_kinetics(files, protocol_onsets = list(c(360, 1080), 360, 400), ...)
+}\if{html}{\out{</div>}}
+
+The transitions are numbered across the files, in the order of the files, and the analysis is the same as for
+one file. Only the columns that every file has are kept, and what the first file says about the participant is
+kept for all of them. \code{\link[=kinetics_transitions]{kinetics_transitions()}} says which file each transition is in. The time between two files
+is not known, so \code{\link[=kinetics_checks]{kinetics_checks()}} looks at the rest between heavy bouts within each file only.
+}
+
+\section{Recovery}{
+With \code{protocol_transient = "off"} the recovery from exercise is analysed in the same way: VO2 falls from the
+level at the end of exercise (the baseline) with a time delay and a time constant. The first 20 seconds are
+left out, as at the onset (Ozyener et al., 2001). The whole recovery is fitted unless \code{fit_transition_length}
+is given. Ozyener et al. (2001) found one exponential to describe the recovery from moderate and heavy
+exercise, and two exponentials that start together (\code{fit_model = "bi"}) to be needed after very heavy and
+severe exercise.
+}
+
+\section{Other signals}{
+The same analysis applies to any signal that is measured over the transitions: give its column in
+\code{vo2_column}. For heart rate, Gravelle et al. (2012) fitted a mono-exponential without time delay from the
+onset (\code{fit_time_delay = FALSE}). Fitted to VO2, the time constant of that model is not the mean response time: a
+curve without delay fitted to a response with one comes out slower, by 11 to 21\% in simulated responses without
+noise fitted to 240 s. The mean response time is in \code{model_derived}.
+}
+
+\section{Confidence intervals}{
+The time constant is the same whether the breaths of all transitions are fitted together, or their ensemble
+average, in bins or not (Keir et al., 2014). The confidence interval is not: interpolation to every second adds
+data points without adding information, which makes the interval too narrow (Francescato et al., 2015; Benson
+et al., 2017). With \code{fit_data = "breaths"} the interval held the simulated value as often as it says; with bins of
+5 seconds, close to the time between breaths, it is slightly narrow. Differences in the time constant below
+about 5 seconds are within the error of the method (Benson et al., 2017).
+}
+
 \examples{
-\dontrun{
 ## get file path from example data
 path_example <- system.file("example_cosmed.xlsx", package = "whippr")
 
 ## read data
-df <- read_data(path = path_example, metabolic_cart = "cosmed", time_column = "t")
+df <- read_data(path = path_example)
 
 ## VO2 kinetics analysis
 results_kinetics <- vo2_kinetics(
   .data = df,
   intensity_domain = "moderate",
-  vo2_column = "VO2",
-  protocol_n_transitions = 3,
+  protocol_onsets = c(360, 1080, 1800),
   protocol_baseline_length = 360,
   protocol_transition_length = 360,
-  cleaning_level = 0.95,
   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
-  fit_level = 0.95,
-  fit_bin_average = 5,
-  fit_phase_1_length = 20,
-  fit_baseline_length = 120,
-  fit_transition_length = 240,
-  verbose = TRUE
+  verbose = FALSE
 )
-}
+
+results_kinetics$model_summary[[1]]
+results_kinetics$model_derived[[1]]
 }
 \references{
-Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental Physiology, 86(5), 667-676.
+Barstow, T. J., Jones, A. M., Nguyen, P. H., & Casaburi, R. (1996). Influence of muscle fiber type and pedal
+frequency on oxygen uptake kinetics of heavy exercise. Journal of Applied Physiology, 81(4), 1642-1650.
+\doi{10.1152/jappl.1996.81.4.1642}
 
-Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath‐by‐breath pulmonary O2 uptake kinetics: effect of data processing on confidence in estimating model parameters. Experimental physiology, 99(11), 1511-1522.
+Barstow, T. J., & Mole, P. A. (1991). Linear and nonlinear characteristics of oxygen uptake kinetics during heavy
+exercise. Journal of Applied Physiology, 71(6), 2099-2106. \doi{10.1152/jappl.1991.71.6.2099}
 
-Murias, J. M., Spencer, M. D., & Paterson, D. H. (2014). The critical role of O2 provision in the dynamic adjustment of oxidative phosphorylation. Exercise and sport sciences reviews, 42(1), 4-11.
+Bell, C., Paterson, D. H., Kowalchuk, J. M., Padilla, J., & Cunningham, D. A. (2001). A comparison of modelling
+techniques used to characterise oxygen uptake kinetics during the on-transient of exercise. Experimental
+Physiology, 86(5), 667-676. \doi{10.1113/eph8602150}
 
-Murias, J. M., Spencer, M. D., Kowalchuk, J. M., & Paterson, D. H. (2011). Influence of phase I duration on phase II VO2 kinetics parameter estimates in older and young adults. American Journal of Physiology-regulatory, integrative and comparative physiology, 301(1), R218-R224.
+Benson, A. P., Bowen, T. S., Ferguson, C., Murgatroyd, S. R., & Rossiter, H. B. (2017). Data collection, handling,
+and fitting strategies to optimize accuracy and precision of oxygen uptake kinetics estimation from
+breath-by-breath measurements. Journal of Applied Physiology, 123(1), 227-242.
+\doi{10.1152/japplphysiol.00988.2016}
 
-Poole, D. C., & Jones, A. M. (2011). Oxygen uptake kinetics. Comprehensive Physiology, 2(2), 933-996.
+Francescato, M. P., Cettolo, V., & Bellio, R. (2015). Interpreting the confidence intervals of model parameters of
+breath-by-breath pulmonary O2 uptake. Experimental Physiology, 100(4), 475. \doi{10.1113/EP085043}
+
+Gravelle, B. M. R., Murias, J. M., Spencer, M. D., Paterson, D. H., & Kowalchuk, J. M. (2012). Adjustments of
+pulmonary O2 uptake and muscle deoxygenation during ramp incremental exercise and constant-load moderate-intensity
+exercise in young and older adults. Journal of Applied Physiology, 113(9), 1466-1475.
+\doi{10.1152/japplphysiol.00884.2011}
+
+Keir, D. A., Murias, J. M., Paterson, D. H., & Kowalchuk, J. M. (2014). Breath-by-breath pulmonary O2 uptake
+kinetics: effect of data processing on confidence in estimating model parameters. Experimental Physiology, 99(11),
+1511-1522. \doi{10.1113/expphysiol.2014.080812}
+
+Murgatroyd, S. R., Ferguson, C., Ward, S. A., Whipp, B. J., & Rossiter, H. B. (2011). Pulmonary O2 uptake kinetics
+as a determinant of high-intensity exercise tolerance in humans. Journal of Applied Physiology, 110(6), 1598-1606.
+\doi{10.1152/japplphysiol.01092.2010}
+
+Ozyener, F., Rossiter, H. B., Ward, S. A., & Whipp, B. J. (2001). Influence of exercise intensity on the on- and
+off-transient kinetics of pulmonary oxygen uptake in humans. The Journal of Physiology, 533(3), 891-902.
+\doi{10.1111/j.1469-7793.2001.t01-1-00891.x}
+
+Rossiter, H. B., Ward, S. A., Kowalchuk, J. M., Howe, F. A., Griffiths, J. R., & Whipp, B. J. (2002). Dynamic
+asymmetry of phosphocreatine concentration and O2 uptake between the on- and off-transients of moderate- and
+high-intensity exercise in humans. The Journal of Physiology, 541(3), 991-1002. \doi{10.1113/jphysiol.2001.012910}
+
+Whipp, B. J., Ward, S. A., Lamarra, N., Davis, J. A., & Wasserman, K. (1982). Parameters of ventilatory and gas
+exchange dynamics during exercise. Journal of Applied Physiology, 52(6), 1506-1513.
+\doi{10.1152/jappl.1982.52.6.1506}
 }
