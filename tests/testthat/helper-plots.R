@@ -6,3 +6,6 @@ plot_text <- function(plot) {
     as.character(label)
   }))
 }
+
+# the texts of every panel of a patchwork: patchwork keeps the last panel apart from the others
+panels_text <- function(plot) unlist(lapply(c(plot$patches$plots, list(plot)), plot_text))

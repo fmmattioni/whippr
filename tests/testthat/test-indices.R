@@ -130,6 +130,24 @@ test_that("only the indices whose data and inputs are there are given", {
   expect_error(incremental_indices(simulate_gas(), vo2_rcp = 9000), "is not reached during the ramp")
 })
 
+test_that("each index is drawn on the data it comes from", {
+  res <- incremental_indices(
+    simulate_gas(), heart_rate_column = "HR", rf_column = "Rf", vo2_get = 2000, vo2_rcp = 3000,
+    age = 40, sex = "female", height = 170, heart_rate_rest = 60, mvv = 200
+  )
+  expect_s3_class(res, "whippr_indices")
+  expect_true(all(c("smoothed", "on_ramp", "mvv", "age") %in% names(attr(res, "behind"))))
+  # eight panels: patchwork keeps the last one apart from the others
+  plot <- autoplot(res)
+  expect_s3_class(plot, "patchwork")
+  expect_length(plot$patches$plots, 7)
+  texts <- panels_text(plot)
+  expect_true(all(c("10 mL/min per W", "220 - age: 180", "200 beats/min", "MVV 200 L/min") %in% texts))
+
+  # without heart rate, breathing frequency and MVV: OUES, VE/VCO2, its nadir and dVO2/dWR
+  expect_length(autoplot(incremental_indices(simulate_gas()))$patches$plots, 3)
+})
+
 test_that("the indices of the example ramp test are the same", {
   ramp <- incremental_normalize(
     read_data(system.file("ramp_cosmed.xlsx", package = "whippr")), "ramp", baseline_length = 240,

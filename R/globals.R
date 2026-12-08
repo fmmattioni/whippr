@@ -65,6 +65,13 @@ utils::globalVariables(
     "start",
     "text",
     "zone",
+    "vco2",
+    "ve",
+    "ratio",
+    "three",
+    "hr",
+    "pulse",
+    "rf",
     "need"),
   package = "whippr",
   add = FALSE

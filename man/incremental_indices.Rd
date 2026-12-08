@@ -2,6 +2,7 @@
 % Please edit documentation in R/indices.R
 \name{incremental_indices}
 \alias{incremental_indices}
+\alias{autoplot.whippr_indices}
 \title{Indices of an incremental test}
 \usage{
 incremental_indices(
@@ -19,6 +20,8 @@ incremental_indices(
   heart_rate_rest = NULL,
   mvv = NULL
 )
+
+\method{autoplot}{whippr_indices}(object, ...)
 }
 \arguments{
 \item{.data}{The data of an incremental test, retrieved either from \code{incremental_normalize()} or
@@ -39,9 +42,14 @@ you have identified, in the unit of the file. Default to \code{NULL}.}
 \item{heart_rate_rest}{The heart rate at rest, for the heart rate reserve.}
 
 \item{mvv}{The maximal voluntary ventilation, in L/min, for the breathing reserve.}
+
+\item{object}{The result of \code{incremental_indices()}.}
+
+\item{...}{Not used.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} with one row per index: \code{index}, \code{value}, \code{unit} and \code{predicted}.
+\code{\link[=autoplot]{autoplot()}} draws the data behind each index, with its predicted value, upper limit or usual value.
 }
 \description{
 Calculates the indices of ventilatory efficiency, of the cardiovascular response and of the breathing pattern

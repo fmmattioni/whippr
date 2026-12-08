@@ -30,7 +30,7 @@
 * A short "Get started" vignette replaces the two old vignettes, and the site has an article for each analysis, with the evidence behind its defaults.
 * Every plot has a new look, on white: the data and their fit in blue, the answer in green with its value written beside it. `options(whippr.style = "classic")` brings back the cream background. `theme_whippr()` has a `style` argument and a smaller default size.
 * whippr needs ggplot2 4.0.0 or later, and no longer the ggforce package.
-* New `incremental_indices()` gives the indices of an incremental test: OUES, VE/VCO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve.
+* New `incremental_indices()` gives the indices of an incremental test: OUES, VE/VCO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve. `autoplot()` draws each index on its data.
 * New `cycling_efficiency()` and `running_economy()` for step tests.
 * New `vo2max_percentile()` places a VO2max among the FRIEND reference values (`friend_reference`). New `fatmax_reference` data.
 * New `plot_wasserman()` draws the nine-panel plot of an incremental test.

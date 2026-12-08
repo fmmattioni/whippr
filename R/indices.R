@@ -66,6 +66,7 @@
 #' Kitzman, 2011).
 #'
 #' @return a [tibble][tibble::tibble-package] with one row per index: `index`, `value`, `unit` and `predicted`.
+#'   [autoplot()] draws the data behind each index, with its predicted value, upper limit or usual value.
 #'
 #' @references
 #' Arena, R., Myers, J., Aslam, S. S., Varughese, E. B., & Peberdy, M. A. (2003). Technical considerations related
@@ -192,8 +193,10 @@ incremental_indices <- function(
   ten <- as.data.frame(perform_average(seconds, type = "bin", bins = 10))
   ## Sun et al. (2002) predicted the slope up to the ventilatory compensation point, not over the whole test
   add("VE/VCO2 slope", slope(ten$vco2, ten$ve), "")
+  at_get <- at_rcp <- on_ramp <- rolling <- recovery <- NULL
   if (!is.null(vo2_rcp)) {
-    to_rcp <- ten$time <= reached(vo2_rcp)
+    at_rcp <- reached(vo2_rcp)
+    to_rcp <- ten$time <= at_rcp
     add(
       "VE/VCO2 slope, up to the RCP", slope(ten$vco2[to_rcp], ten$ve[to_rcp]), "", predicted(34.38, 0.082, 0, -0.0723)
     )
@@ -202,8 +205,8 @@ incremental_indices <- function(
   three <- stats::filter(thirty$ve / thirty$vco2, rep(1 / 3, 3), sides = 1)
   add("VE/VCO2 nadir", min(three, na.rm = TRUE), "", predicted(27.94, 0.108, 0.97, -0.0376))
   if (!is.null(vo2_get)) {
-    from <- reached(vo2_get)
-    minute <- seconds$time >= from & seconds$time < from + 60
+    at_get <- reached(vo2_get)
+    minute <- seconds$time >= at_get & seconds$time < at_get + 60
     add(
       "VE/VCO2 at GET", mean(seconds$ve[minute]) / mean(seconds$vco2[minute]), "",
       predicted(28.25, 0.105, 1.00, -0.0375)
@@ -217,7 +220,7 @@ incremental_indices <- function(
     add("dVO2/dWR", slope(on_ramp$work_rate, on_ramp$vo2), "mL/min/W")
   }
   if (has_hr) {
-    rolling <- as.data.frame(rolling_rows(seconds[c("vo2", "hr")], 30))
+    rolling <- as.data.frame(rolling_rows(seconds[c("time", "vo2", "hr")], 30))
     top <- which.max(rolling$vo2)
     add("O2 pulse", rolling$vo2[top] / rolling$hr[top], "mL/beat")
     peak <- highest_value(breaths$hr)
@@ -241,5 +244,234 @@ incremental_indices <- function(
     add("breathing reserve", 100 * (1 - max(rolling_rows(seconds["ve"], 30)$ve, na.rm = TRUE) / mvv), "%")
   }
 
-  tibble::as_tibble(do.call(rbind, found$rows))
+  out <- do.call(rbind, found$rows)
+  ## the data behind the indices, for autoplot()
+  behind <- list(
+    smoothed = smoothed, ten = ten, thirty = cbind(thirty, three = as.vector(three)), on_ramp = on_ramp,
+    rolling = rolling, recovery = recovery, end = end, at_get = at_get, at_rcp = at_rcp, age = age, mvv = mvv
+  )
+  tibble::new_tibble(out, nrow = nrow(out), class = "whippr_indices", behind = behind)
+}
+
+#' @rdname incremental_indices
+#' @param object The result of `incremental_indices()`.
+#' @param ... Not used.
+#' @export
+autoplot.whippr_indices <- function(object, ...) {
+  colours <- whippr_colours()
+  behind <- attr(object, "behind")
+  has <- function(name) name %in% object$index
+  value <- function(name) object$value[object$index == name]
+  expected <- function(name) object$predicted[object$index == name]
+  ## the upper limit of normal of Sun et al. (2002): the predicted value plus 1.66 standard deviations
+  limit <- function(name) {
+    expected(name) + 1.66 * c("VE/VCO2 slope, up to the RCP" = 3.03, "VE/VCO2 nadir" = 2.43)[[name]]
+  }
+  number <- function(x) trimws(formatC(x, digits = 3, format = "fg", big.mark = ","))
+  dots <- function() {
+    ggplot2::geom_point(shape = 21, size = 1.3, stroke = 0.4, colour = colours[["muted"]], fill = colours[["paper"]])
+  }
+  line <- function(...) ggplot2::geom_line(..., colour = colours[["curve"]], linewidth = 0.8, na.rm = TRUE)
+  ## a reference line with its name, written at the left end, where the data of a test are low
+  reference <- function(y, label, x) {
+    list(
+      ggplot2::geom_hline(yintercept = y, colour = colours[["muted"]], linewidth = 0.4, linetype = "22"),
+      ggplot2::annotate(
+        "text", x = x, y = y, label = label, hjust = 0, vjust = -0.5, size = 3, colour = colours[["muted"]]
+      )
+    )
+  }
+  titled <- function(title, subtitle, x, y) {
+    list(
+      ggplot2::labs(title = gas_label(title, bold = TRUE), subtitle = gas_label(subtitle), x = gas_label(x),
+                    y = gas_label(y)),
+      theme_whippr(base_size = 10)
+    )
+  }
+  ## the answer at the end of a rise, labelled below and to the left of it
+  late <- function(x, y, data_x, data_y, value, detail, dot = TRUE) {
+    label_layers(
+      x, y, label_x = x - 0.05 * diff(range(data_x)), label_y = min(data_y) + 0.18 * diff(range(data_y)), hjust = 1,
+      value = value, detail = detail, colours = colours, bend = 0.25, dot = dot
+    )
+  }
+  ## a straight line over the range of x
+  fitted_line <- function(x, y, transform = identity) {
+    fit <- straight_line(transform(x), y)
+    ends <- range(x)
+    data.frame(x = ends, y = fit[["intercept"]] + fit[["slope"]] * transform(ends))
+  }
+
+  ten <- behind$ten
+  thirty <- behind$thirty
+  thirty$ratio <- thirty$ve / thirty$vco2
+  start <- min(thirty$time)
+
+  ## the slope up to the RCP when it is known, over the whole test when not
+  to_rcp <- if (is.null(behind$at_rcp)) rep(TRUE, nrow(ten)) else ten$time <= behind$at_rcp
+  answer <- if (is.null(behind$at_rcp)) "VE/VCO2 slope" else "VE/VCO2 slope, up to the RCP"
+  part <- fitted_line(ten$vco2[to_rcp], ten$ve[to_rcp])
+  middle <- colMeans(part)
+  slope <- ggplot2::ggplot(ten, ggplot2::aes(vco2, ve)) +
+    dots() +
+    ggplot2::geom_line(
+      ggplot2::aes(x, y), data = fitted_line(ten$vco2, ten$ve), colour = colours[["muted"]], linewidth = 0.4,
+      linetype = "22"
+    ) +
+    line(ggplot2::aes(x, y), data = part) +
+    label_layers(
+      middle[["x"]], middle[["y"]], label_x = min(ten$vco2), label_y = min(ten$ve) + 0.85 * diff(range(ten$ve)),
+      value = number(value(answer)),
+      detail = paste0(
+        if (is.null(behind$at_rcp)) {
+          "over the whole test"
+        } else {
+          sprintf("up to the RCP; whole test %s", number(value("VE/VCO2 slope")))
+        },
+        if (!is.na(expected(answer))) {
+          sprintf("\npredicted %s, upper limit %s", number(expected(answer)), number(limit(answer)))
+        }
+      ),
+      colours = colours, bend = -0.25, dot = FALSE
+    ) +
+    titled("VE/VCO2 slope", "10-s averages; dashed, the line over the whole test", "VCO2 (L/min)", "VE (L/min)")
+
+  low <- which.min(thirty$three)
+  ## the label on the side with room
+  right <- thirty$time[low] > mean(range(thirty$time))
+  nadir <- ggplot2::ggplot(thirty, ggplot2::aes(time, ratio)) +
+    (if (!is.null(behind$at_get)) {
+      ggplot2::geom_vline(xintercept = behind$at_get, colour = colours[["faint"]], linewidth = 0.4)
+    }) +
+    (if (!is.na(expected("VE/VCO2 nadir"))) {
+      c(
+        reference(expected("VE/VCO2 nadir"), "predicted", start),
+        reference(limit("VE/VCO2 nadir"), "upper limit of normal", start)
+      )
+    }) +
+    dots() +
+    line(ggplot2::aes(y = three)) +
+    ## room for the name of the upper limit, above its line
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.12))) +
+    label_layers(
+      thirty$time[low], thirty$three[low], label_x = thirty$time[low],
+      label_y = thirty$three[low] + 0.55 * diff(range(thirty$ratio)), value = number(value("VE/VCO2 nadir")),
+      detail = if (has("VE/VCO2 at GET")) sprintf("%s at the GET (grey line)", number(value("VE/VCO2 at GET"))) else "",
+      colours = colours, hjust = as.numeric(right), bend = if (right) 0.2 else -0.2
+    ) +
+    titled("VE/VCO2 nadir", "30-s averages, and the mean of three in a row", "Time (s)", "VE/VCO2")
+
+  smoothed <- behind$smoothed
+  oues <- ggplot2::ggplot(smoothed, ggplot2::aes(ve, vo2)) +
+    dots() +
+    line(ggplot2::aes(x, y), data = fitted_line(smoothed$ve, smoothed$vo2, log10)) +
+    late(
+      max(smoothed$ve), max(smoothed$vo2), smoothed$ve, smoothed$vo2, value = number(value("OUES")),
+      detail = sprintf(
+        "mL/min of oxygen for each tenfold\nrise in ventilation; first 90%%: %s",
+        number(value("OUES, first 90% of the test"))
+      ),
+      dot = FALSE
+    ) +
+    ggplot2::scale_x_log10() +
+    titled("Oxygen uptake efficiency slope", "Five-breath averages, ventilation on a log scale", "VE (L/min)",
+           "VO2 (mL/min)")
+
+  per_watt <- if (!is.null(behind$on_ramp)) {
+    on_ramp <- behind$on_ramp
+    centre <- colMeans(on_ramp)
+    ramp_line <- fitted_line(on_ramp$work_rate, on_ramp$vo2)
+    ## a point 60% along the line, which the label points at
+    along <- colSums(ramp_line * c(0.4, 0.6))
+    ggplot2::ggplot(on_ramp, ggplot2::aes(work_rate, vo2)) +
+      dots() +
+      ggplot2::geom_abline(
+        intercept = centre[["vo2"]] - 10 * centre[["work_rate"]], slope = 10, colour = colours[["muted"]],
+        linewidth = 0.4, linetype = "22"
+      ) +
+      line(ggplot2::aes(x, y), data = ramp_line) +
+      ## the breaths of a ramp spread wide: the label goes above them, on the left
+      label_layers(
+        along[["x"]], along[["y"]], label_x = min(on_ramp$work_rate),
+        label_y = min(on_ramp$vo2) + 0.88 * diff(range(on_ramp$vo2)),
+        value = paste(number(value("dVO2/dWR")), "mL/min per W"),
+        detail = "dashed, the usual 10 mL/min per W,\nwhatever the age, sex or height", colours = colours, bend = -0.25,
+        dot = FALSE
+      ) +
+      titled("VO2 per watt", "The breaths of the ramp", "Work rate (W)", "VO2 (mL/min)")
+  }
+
+  heart <- if (has("peak heart rate")) {
+    hr <- ten[!is.na(ten$hr), ]
+    top <- hr$time[which.max(hr$hr)]
+    recovery <- behind$recovery
+    ggplot2::ggplot(hr, ggplot2::aes(time, hr)) +
+      (if (!is.null(behind$age)) reference(220 - behind$age, sprintf("220 - age: %g", 220 - behind$age), start)) +
+      (if (!is.null(recovery) && nrow(recovery) > 0) {
+        list(
+          ggplot2::geom_vline(xintercept = behind$end, colour = colours[["faint"]], linewidth = 0.4),
+          ggplot2::geom_point(
+            data = recovery, shape = 21, size = 1.3, stroke = 0.4, colour = colours[["muted"]],
+            fill = colours[["paper"]]
+          )
+        )
+      }) +
+      line() +
+      late(
+        top, value("peak heart rate"), hr$time, hr$hr, value = sprintf("%.0f beats/min", value("peak heart rate")),
+        detail = paste(c(
+          "the highest breath",
+          if (has("heart rate reserve used")) sprintf("%.0f%% of the reserve used", value("heart rate reserve used")),
+          if (has("heart rate recovery, 1 min")) {
+            sprintf("%.0f beats less 1 min after", value("heart rate recovery, 1 min"))
+          }
+        ), collapse = "\n")
+      ) +
+      ## room above the line of 220 - age for its name
+      ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.15))) +
+      titled("Heart rate", "10-s averages", "Time (s)", "Heart rate (beats/min)")
+  }
+
+  pulse <- if (has("O2 pulse")) {
+    rolling <- behind$rolling
+    rolling$pulse <- rolling$vo2 / rolling$hr
+    top <- which.max(rolling$vo2)
+    ggplot2::ggplot(rolling, ggplot2::aes(time, pulse)) +
+      line() +
+      late(
+        rolling$time[top], rolling$pulse[top], rolling$time, rolling$pulse,
+        value = paste(number(value("O2 pulse")), "mL/beat"),
+        detail = "oxygen per heartbeat, in the 30 s\nof the highest oxygen uptake"
+      ) +
+      titled("O2 pulse", "30-s averages; look for a level reached early", "Time (s)", "O2 pulse (mL/beat)")
+  }
+
+  reserve <- if (has("breathing reserve")) {
+    top <- which.max(ten$ve)
+    peak <- behind$mvv * (1 - value("breathing reserve") / 100)
+    ggplot2::ggplot(ten, ggplot2::aes(time, ve)) +
+      reference(behind$mvv, sprintf("MVV %g L/min", behind$mvv), start) +
+      reference(0.85 * behind$mvv, "a reserve of 15%, the lower limit of normal", start) +
+      ggplot2::expand_limits(y = 1.15 * behind$mvv) +
+      line() +
+      late(
+        ten$time[top], peak, ten$time, ten$ve, value = sprintf("%.0f%% reserve", value("breathing reserve")),
+        detail = sprintf("the highest 30 s: %.0f L/min", peak)
+      ) +
+      titled("Breathing reserve", "10-s averages", "Time (s)", "VE (L/min)")
+  }
+
+  frequency <- if (has("peak breathing frequency")) {
+    rf <- ten[!is.na(ten$rf), ]
+    top <- which.max(rf$rf)
+    ggplot2::ggplot(rf, ggplot2::aes(time, rf)) +
+      line() +
+      late(
+        rf$time[top], value("peak breathing frequency"), rf$time, rf$rf,
+        value = sprintf("%.0f breaths/min", value("peak breathing frequency")), detail = "the highest 10 s"
+      ) +
+      titled("Breathing frequency", "10-s averages", "Time (s)", "Breathing frequency (breaths/min)")
+  }
+
+  wrap_in_pairs(Filter(Negate(is.null), list(slope, nadir, oues, per_watt, heart, pulse, reserve, frequency)))
 }
