@@ -424,6 +424,7 @@ perform_kinetics <- function(
 
   time_column <- attr(.data, "time_column")
   vo2_column <- attr(.data, "vo2_column")
+  check_vo2_unit(vo2max, .data, vo2_column, "vo2max")
   ## a breath without VO2 is left out
   known <- !is.na(.data[[vo2_column]])
   time <- .data[[time_column]][known]

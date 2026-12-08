@@ -24,7 +24,7 @@ fatmax(
 \item{.data}{The data of a step test, retrieved either from \code{incremental_normalize()} or \code{detect_outliers()}.}
 
 \item{vo2_column, vco2_column}{The names (quoted) of the columns containing the oxygen uptake and the carbon
-dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
+dioxide output (not per kg). Default to \code{"VO2"} and \code{"VCO2"}.}
 
 \item{heart_rate_column}{The name (quoted) of the column containing the heart rate. Default to \code{"HR"}; left out
 when the data have no such column, or no heart rate in it.}

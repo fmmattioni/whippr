@@ -5,7 +5,7 @@
 #'
 #' @param .data The data of a step test, retrieved either from `incremental_normalize()` or `detect_outliers()`.
 #' @param vo2_column,vco2_column The names (quoted) of the columns containing the oxygen uptake and the carbon
-#' dioxide output. Default to `"VO2"` and `"VCO2"`.
+#' dioxide output (not per kg). Default to `"VO2"` and `"VCO2"`.
 #' @param heart_rate_column The name (quoted) of the column containing the heart rate. Default to `"HR"`; left out
 #' when the data have no such column, or no heart rate in it.
 #' @param vo2max The VO2max of the participant, in the unit of the VO2 column, to express the intensities as a
@@ -140,12 +140,13 @@ fatmax <- function(
       "Fatmax is found from a step test: use `incremental_normalize(incremental_type = \"step\")` first.", call. = FALSE
     )
   }
-  columns <- c(vo2_column, vco2_column, heart_rate_column)
-  unknown <- setdiff(columns, names(.data))
-  if (length(unknown) > 0) {
-    stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
+  check_vo2_column(.data, vo2_column)
+  check_vo2_column(.data, vco2_column)
+  if (is.data.frame(vo2max)) vo2max <- vo2max$vo2max_absolute
+  if (!is.null(vo2max) && (length(vo2max) != 1 || !(is.na(vo2max) || (is.numeric(vo2max) && vo2max > 0)))) {
+    stop("`vo2max` must be the result of `vo2_max()` or `perform_max()`, one positive number, or NA.", call. = FALSE)
   }
-  if (is.data.frame(vo2_max)) vo2_max <- vo2_max$vo2max_absolute
+  check_vo2_unit(vo2max, .data, vo2_column, "vo2max")
   step_length <- attr(.data, "step_length")
   heart_rate <- heart_rate_values(.data, heart_rate_column)
   if (!is.null(heart_rate)) .data[[heart_rate_column]] <- heart_rate

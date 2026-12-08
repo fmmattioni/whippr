@@ -21,7 +21,7 @@ running_economy(
 \item{body_mass}{The body mass, in kg.}
 
 \item{vo2_column, vco2_column}{The names (quoted) of the columns containing the oxygen uptake and the carbon
-dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
+dioxide output (not per kg). Default to \code{"VO2"} and \code{"VCO2"}.}
 
 \item{equation}{The equations: \code{"jeukendrup"} (the default), \code{"frayn"} or \code{"peronnet"}. See \code{Details}.}
 

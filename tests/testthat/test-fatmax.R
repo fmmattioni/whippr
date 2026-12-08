@@ -21,11 +21,37 @@ test_that("substrate oxidation matches the worked example of Jeukendrup and Wall
     substrate_oxidation(example, intensity = "low")$energy_expenditure, 0.575 * 2.25 + 4.435 * 2.5, tolerance = 1e-3
   )
   expect_equal(res$fat_energy, 100 * 9.75 * res$fat_oxidation / res$energy_expenditure)
+  # Frayn (1983) counts the carbohydrate as glucose: 3.74 kcal per gram (Jeukendrup and Wallis, 2005, table 1)
+  frayn <- substrate_oxidation(example, equation = "frayn")
+  expect_equal(frayn$energy_expenditure, 9.75 * frayn$fat_oxidation + 3.74 * frayn$carbohydrate_oxidation)
 
-  # nitrogen excretion takes protein oxidation into account
-  with_protein <- substrate_oxidation(example, nitrogen = 0.01)
+  # nitrogen excretion takes protein oxidation into account: 14.4 g/day is 0.01 g/min, and the term of carbohydrate
+  # is 2.37 n (their table 3)
+  with_protein <- substrate_oxidation(example, urinary_nitrogen = 14.4)
   expect_equal(with_protein$fat_oxidation, res$fat_oxidation - 1.77 * 0.01)
-  expect_equal(with_protein$carbohydrate_oxidation, res$carbohydrate_oxidation - 0.40 * 0.01)
+  expect_equal(with_protein$carbohydrate_oxidation, res$carbohydrate_oxidation - 2.37 * 0.01)
+  # 2.37 is what their equations 1 to 6 give: the rates use the oxygen and the CO2 that were measured
+  # (0.8117 c + 2.0092 f + 5.48 n of O2, 0.8086 c + 1.4136 f + 4.42 n of CO2)
+  expect_equal(
+    0.8117 * with_protein$carbohydrate_oxidation + 2.0092 * with_protein$fat_oxidation + 5.48 * 0.01, 2.5,
+    tolerance = 2e-3
+  )
+  expect_equal(
+    0.8086 * with_protein$carbohydrate_oxidation + 1.4136 * with_protein$fat_oxidation + 4.42 * 0.01, 2.25,
+    tolerance = 2e-3
+  )
+  expect_equal(
+    substrate_oxidation(example, equation = "frayn", urinary_nitrogen = 14.4)$carbohydrate_oxidation,
+    substrate_oxidation(example, equation = "frayn")$carbohydrate_oxidation - 2.87 * 0.01
+  )
+  expect_warning(
+    peronnet <- substrate_oxidation(example, equation = "peronnet", urinary_nitrogen = 14.4), "no protein term"
+  )
+  expect_equal(peronnet$fat_oxidation, substrate_oxidation(example, equation = "peronnet")$fat_oxidation)
+  # a number of g/min, or of mg/day, is not a number of g/day
+  expect_error(substrate_oxidation(example, urinary_nitrogen = 0.01), "g/day")
+  expect_error(substrate_oxidation(example, urinary_nitrogen = 12000), "g/day")
+  expect_error(substrate_oxidation(example, urinary_nitrogen = -1), "g/day")
 })
 
 test_that("substrate oxidation handles units, high ratios and the data of a file", {
@@ -35,11 +61,21 @@ test_that("substrate oxidation handles units, high ratios and the data of a file
     substrate_oxidation(data.frame(VO2 = 2.5, VCO2 = 2.25))$fat_oxidation
   )
 
-  # VCO2 above VO2: no fat oxidation; a ratio below 0.7: no carbohydrate oxidation
+  # VCO2 above VO2: no fat oxidation, and no more carbohydrate than the VO2 can burn (0.8117 L of O2 per g, Jeukendrup
+  # and Wallis, 2005, equation 2); the ratio stays as measured
   high <- substrate_oxidation(data.frame(VO2 = 3, VCO2 = 3.3))
   expect_equal(c(high$rer, high$fat_oxidation, high$fat_energy), c(1.1, 0, 0))
+  expect_equal(high$carbohydrate_oxidation * 0.8117, 3, tolerance = 2e-3)
+  # a ratio below 0.7: no carbohydrate oxidation, and no more fat than the VO2 can burn (2.0092 L of O2 per g)
   low <- substrate_oxidation(data.frame(VO2 = 1, VCO2 = 0.65))
-  expect_equal(c(low$carbohydrate_oxidation, low$fat_energy), c(0, 100))
+  expect_equal(c(low$rer, low$carbohydrate_oxidation, low$fat_energy), c(0.65, 0, 100))
+  expect_equal(low$fat_oxidation * 2.0092, 1, tolerance = 2e-3)
+  # beyond the ends of its range, every set gives the energy of fat alone or carbohydrate alone
+  for (equation in c("jeukendrup", "frayn", "peronnet")) {
+    ends <- substrate_oxidation(data.frame(VO2 = 1, VCO2 = c(0.5, 0.65, 1.1, 1.3)), equation = equation)
+    expect_equal(ends$energy_expenditure[1], ends$energy_expenditure[2])
+    expect_equal(ends$energy_expenditure[3], ends$energy_expenditure[4])
+  }
 
   df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
   res <- substrate_oxidation(df)
@@ -50,6 +86,9 @@ test_that("substrate oxidation handles units, high ratios and the data of a file
 
   expect_error(substrate_oxidation(1:3), "data frame")
   expect_error(substrate_oxidation(df, vco2_column = "CO2"), "column CO2 does not exist")
+  # a VO2 per kg is not a VO2 to burn fuel with
+  cortex <- read_data(system.file("step_cortex.xlsx", package = "whippr"))
+  expect_error(substrate_oxidation(cortex, "V'O2/kg", "V'CO2"), "per kg")
 })
 
 test_that("the totals of a bout are the areas under the rates", {
@@ -107,8 +146,8 @@ test_that("the values of the completed steps are averaged", {
 test_that("Fatmax is found from a test with a known fat oxidation", {
   test <- simulate_fatmax()
   expect_message(
-    res <- fatmax(test, heart_rate_column = "HR", vo2_max = 3.6),
-    "Maximal fat oxidation: 0.50 g/min at a VO2 of 1.2[0-9]* \\(90 W\\)"
+    res <- fatmax(test, vo2max = 3.6),
+    "Maximal fat oxidation: 0.40 g/min at a VO2 of 1.2[0-9]* \\(90 W\\)"
   )
 
   expect_s3_class(res, "whippr_fatmax")
@@ -122,24 +161,24 @@ test_that("Fatmax is found from a test with a known fat oxidation", {
   )
   marker <- function(name) as.data.frame(res)[res$marker == name, ]
 
-  # the polynomial is highest at a VO2 of 1.2 L/min, with 0.5 g/min
+  # the polynomial is highest at a VO2 of 1.2 L/min, with 0.4 g/min
   top <- marker("Fatmax")
   expect_equal(top$vo2, 1.2, tolerance = 1e-3)
-  expect_equal(top$fat_oxidation, 0.5, tolerance = 1e-4)
+  expect_equal(top$fat_oxidation, 0.4, tolerance = 1e-4)
   expect_equal(top$percent_vo2max, 100 * top$vo2 / 3.6)
   # the second step (1.2 L/min) was at 90 W, with a heart rate of 104
   expect_equal(c(top$work_rate, top$heart_rate), c(90, 104), tolerance = 1e-3)
 
   # the zone: where fat oxidation is 90% of the maximum
   zone <- c(marker("Fatmax zone, lower")$vo2, marker("Fatmax zone, upper")$vo2)
-  upper <- uniroot(function(v) fat_of(v) - 0.45, c(1.2, 3))$root
-  # at the first step (0.9 L/min) fat oxidation is 0.47 g/min, inside the zone: the zone starts with the test
+  upper <- uniroot(function(v) fat_of(v) - 0.36, c(1.2, 3))$root
+  # at the first step (0.9 L/min) fat oxidation is 0.38 g/min, inside the zone: the zone starts with the test
   expect_equal(zone, c(0.9, upper), tolerance = 2e-3)
-  expect_equal(marker("Fatmax zone, upper")$fat_oxidation, 0.45, tolerance = 2e-3)
+  expect_equal(marker("Fatmax zone, upper")$fat_oxidation, 0.36, tolerance = 2e-3)
 
   # the highest measured step is the same here
   expect_equal(
-    c(marker("Fatmax (measured)")$vo2, marker("Fatmax (measured)")$fat_oxidation), c(1.2, 0.5), tolerance = 1e-4
+    c(marker("Fatmax (measured)")$vo2, marker("Fatmax (measured)")$fat_oxidation), c(1.2, 0.4), tolerance = 1e-4
   )
 
   steps <- attr(res, "steps")
@@ -177,7 +216,7 @@ test_that("Fatmax takes the options and the result of vo2_max()", {
 
   # a wider zone
   wide <- silent(zone = 0.2)
-  expect_equal(wide$fat_oxidation[3], 0.4, tolerance = 2e-3)
+  expect_equal(wide$fat_oxidation[3], 0.32, tolerance = 2e-3)
 
   # another set of equations gives a slightly different fat oxidation from the same gases
   expect_false(isTRUE(all.equal(silent(equation = "frayn")$fat_oxidation[1], silent()$fat_oxidation[1])))
@@ -189,9 +228,9 @@ test_that("the crossover can be set to another share of carbohydrate", {
   test <- simulate_fatmax()
   steps <- attr(fatmax(test, verbose = FALSE), "steps")
   carbohydrate <- 100 - steps$fat_energy
-  # 70% of the energy from carbohydrate (Michallet et al., 2008), between the fifth and the sixth step
+  # 70% of the energy from carbohydrate (Michallet et al., 2008), between the fourth and the fifth step
   res <- fatmax(test, crossover = 70, verbose = FALSE)
-  by_hand <- 2.1 + (70 - carbohydrate[5]) / (carbohydrate[6] - carbohydrate[5]) * 0.3
+  by_hand <- 1.8 + (70 - carbohydrate[4]) / (carbohydrate[5] - carbohydrate[4]) * 0.3
   expect_equal(res$vo2[res$marker == "Crossover"], by_hand)
   expect_gt(by_hand, fatmax(test, verbose = FALSE)$vo2[6])
   expect_equal(attr(res, "crossover"), 70)
@@ -206,7 +245,7 @@ test_that("the crossover can be set to another share of carbohydrate", {
     fatmax(simulate_fatmax(steps = 7), crossover = 95, verbose = FALSE)
   )))))
   # a low share is reached before Fatmax: the label goes to the right of the line
-  expect_true(any(grepl("5% of the energy", plot_text(autoplot(fatmax(test, crossover = 5, verbose = FALSE))))))
+  expect_true(any(grepl("20% of the energy", plot_text(autoplot(fatmax(test, crossover = 20, verbose = FALSE))))))
   expect_error(fatmax(test, crossover = 100), "between 0 and 100")
 })
 
@@ -217,7 +256,11 @@ test_that("Fatmax says what it cannot do and what to keep in mind", {
   )
   expect_error(fatmax(ramp), "found from a step test")
   expect_error(fatmax(simulate_fatmax(), vco2_column = "CO2"), "column CO2 does not exist")
+  expect_error(fatmax(simulate_fatmax(), vo2max = 3600), "unit of `VO2` \\(L/min\\)")
   expect_error(fatmax(simulate_fatmax(), vo2max = c(3.5, 3.6)), "one positive number")
+  per_kg <- simulate_fatmax()
+  attr(per_kg, "units")[["VO2"]] <- "mL/kg/min"
+  expect_error(fatmax(per_kg), "per kg")
   expect_error(
     fatmax(simulate_fatmax(steps = 3), verbose = FALSE),
     "at least four completed steps with a respiratory exchange ratio of 1 or less: there are 3"
@@ -260,7 +303,7 @@ test_that("the label of the Fatmax zone says the zone that was asked for", {
   # VO2 is written with its symbol on the axis, and by its value and unit in the labels
   expect_equal(plot$labels$x, gas_label("VO2 (L/min)"))
   expect_true(any(grepl("^Fatmax at 1.20 L/min", labels)))
-  expect_true(any(grepl("^Crossover at 1.73 L/min", labels)))
+  expect_true(any(grepl("^Crossover at 1.51 L/min", labels)))
   expect_false(any(grepl("VO2", labels)))
 })
 

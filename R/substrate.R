@@ -6,21 +6,22 @@
 #' @param .data A data frame with the VO2 and the VCO2, for example the data retrieved from `read_data()`, or
 #' averages of them.
 #' @param vo2_column,vco2_column The names (quoted) of the columns containing the oxygen uptake and the carbon
-#' dioxide output, both in L/min or both in mL/min. Default to `"VO2"` and `"VCO2"`.
+#' dioxide output, both in L/min or both in mL/min (not per kg). Default to `"VO2"` and `"VCO2"`.
 #' @param equation The equations: `"jeukendrup"` (the default), `"frayn"` or `"peronnet"`. See `Details`.
 #' @param intensity For `equation = "jeukendrup"`: `"moderate"` (the default) for exercise at 50 to 75% of VO2max,
 #' or `"low"` for 40 to 50%.
-#' @param nitrogen The urinary nitrogen excretion, in g/min, from which protein oxidation is taken into account.
-#' Default to `0`: protein oxidation is taken as negligible, as is usual during exercise (Jeukendrup and Wallis,
-#' 2005).
+#' @param urinary_nitrogen The urinary nitrogen excretion, in g/day, from which protein oxidation is taken into
+#' account. Default to `NULL`: protein oxidation is taken as negligible, as is usual during exercise (Jeukendrup and
+#' Wallis, 2005). The equations of `"peronnet"` have no protein term.
 #'
 #' @details
-#' With VO2 and VCO2 in L/min and `n` the urinary nitrogen excretion in g/min, the rates in g/min are:
+#' With VO2 and VCO2 in L/min and `n` the urinary nitrogen excretion in g/min (`urinary_nitrogen` / 1440), the rates
+#' in g/min are:
 #'
 #' | `equation` | Carbohydrate | Fat |
 #' |---|---|---|
-#' | `"jeukendrup"`, moderate | 4.210 VCO2 - 2.962 VO2 - 0.40 n | 1.695 VO2 - 1.701 VCO2 - 1.77 n |
-#' | `"jeukendrup"`, low | 4.344 VCO2 - 3.061 VO2 - 0.40 n | 1.695 VO2 - 1.701 VCO2 - 1.77 n |
+#' | `"jeukendrup"`, moderate | 4.210 VCO2 - 2.962 VO2 - 2.37 n | 1.695 VO2 - 1.701 VCO2 - 1.77 n |
+#' | `"jeukendrup"`, low | 4.344 VCO2 - 3.061 VO2 - 2.37 n | 1.695 VO2 - 1.701 VCO2 - 1.77 n |
 #' | `"frayn"` | 4.55 VCO2 - 3.21 VO2 - 2.87 n | 1.67 VO2 - 1.67 VCO2 - 1.92 n |
 #' | `"peronnet"` | 4.585 VCO2 - 3.226 VO2 | 1.695 VO2 - 1.701 VCO2 |
 #'
@@ -28,7 +29,9 @@
 #' count all of it as glucose, as most equations made for rest do (Jeukendrup and Wallis, 2005). Jeukendrup and Wallis
 #' (2005) derived theirs for exercise: 20% glucose and 80% muscle glycogen at moderate to high intensity, and half of
 #' each at low intensity. The equations of Peronnet and Massicotte are taken from the table of Jeukendrup and Wallis
-#' (2005).
+#' (2005). The nitrogen term of carbohydrate of Jeukendrup and Wallis (2005) is 2.37 n in their Table 3; their Table 5
+#' and equation 11 print 0.40 n, the term of their equation 10 before it is divided by the factor of carbohydrate
+#' (0.40 / 0.168 = 2.38), as the other terms are. whippr uses 2.37.
 #'
 #' The energy expenditure is the energy of the two: 9.75 kcal per gram of fat, and per gram of carbohydrate 4.07
 #' kcal (moderate), 3.95 kcal (low) or 3.74 kcal (glucose, `"frayn"`) (Jeukendrup and Wallis, 2005). With
@@ -39,9 +42,12 @@
 #' **When the numbers stop being valid.** The calculation takes all the CO2 that is breathed out to come from
 #' oxidation. During hard exercise CO2 also comes from the buffering of acid by bicarbonate, which makes fat
 #' oxidation look lower and carbohydrate oxidation higher than they are: from about 75% of VO2max the calculation
-#' may not be accurate (Jeukendrup and Wallis, 2005). From a respiratory exchange ratio of about 1 (0.9965 with
-#' `"jeukendrup"` and `"peronnet"`, 1 with `"frayn"`) the fat equation gives a negative rate, which is set to zero,
-#' as is commonly done (Robles-Gonzalez et al., 2021). Look at the `rer` column.
+#' may not be accurate (Jeukendrup and Wallis, 2005). The equations hold from fat alone, at a respiratory exchange
+#' ratio of about 0.705, to carbohydrate alone, at about 1 (0.9965 with `"jeukendrup"` and `"peronnet"`, 1 with
+#' `"frayn"`). Outside that range VCO2 is taken as the nearest end of it. Above it, fat oxidation is zero, as is
+#' commonly done (Robles-Gonzalez et al., 2021), and carbohydrate oxidation is what the VO2 can burn: the extra CO2
+#' is not counted as carbohydrate. Below it, carbohydrate oxidation is zero and fat oxidation is what the VO2 can
+#' burn. The `rer` column keeps the measured ratio: look at it.
 #'
 #' @return `.data` with the columns `rer` (VCO2 over VO2), `fat_oxidation` and `carbohydrate_oxidation` (g/min),
 #' `energy_expenditure` (kcal/min) and `fat_energy` (the percentage of the energy that comes from fat).
@@ -76,27 +82,39 @@ substrate_oxidation <- function(
   vco2_column = "VCO2",
   equation = c("jeukendrup", "frayn", "peronnet"),
   intensity = c("moderate", "low"),
-  nitrogen = 0
+  urinary_nitrogen = NULL
 ) {
   equation <- match.arg(equation)
   intensity <- match.arg(intensity)
   if (!is.data.frame(.data)) {
     stop("`.data` must be a data frame with the VO2 and the VCO2.", call. = FALSE)
   }
-  unknown <- setdiff(c(vo2_column, vco2_column), names(.data))
-  if (length(unknown) > 0) {
-    stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
+  check_vo2_column(.data, vo2_column)
+  check_vo2_column(.data, vco2_column)
+  check_urinary_nitrogen(urinary_nitrogen)
+  if (!is.null(urinary_nitrogen) && equation == "peronnet") {
+    warning(
+      "The equations of Peronnet and Massicotte (1991) have no protein term: `urinary_nitrogen` is not used.",
+      call. = FALSE
+    )
   }
-  ## the equations are for L/min
+  ## the equations are for L/min, and the nitrogen for g/min
   per_litre <- if (in_litres(.data, vo2_column)) 1 else 1000
   vo2 <- .data[[vo2_column]] / per_litre
   vco2 <- .data[[vco2_column]] / per_litre
+  nitrogen <- if (is.null(urinary_nitrogen)) 0 else urinary_nitrogen / 1440
 
   set <- if (equation == "jeukendrup" && intensity == "low") "jeukendrup_low" else equation
   coefficient <- substrate_equations[[set]]
-  carbohydrate <- coefficient[["cho_vco2"]] * vco2 - coefficient[["cho_vo2"]] * vo2 - coefficient[["cho_n"]] * nitrogen
-  fat <- coefficient[["fat_vo2"]] * vo2 - coefficient[["fat_vco2"]] * vco2 - coefficient[["fat_n"]] * nitrogen
-  ## a negative rate is not an oxidation rate: fat from a ratio of about 1, carbohydrate below about 0.7
+  ## VCO2 is held between fat alone and carbohydrate alone, the ratios at which each equation reaches zero
+  oxidised <- pmin(
+    pmax(vco2, coefficient[["cho_vo2"]] / coefficient[["cho_vco2"]] * vo2),
+    coefficient[["fat_vo2"]] / coefficient[["fat_vco2"]] * vo2
+  )
+  carbohydrate <- coefficient[["cho_vco2"]] * oxidised - coefficient[["cho_vo2"]] * vo2 -
+    coefficient[["cho_n"]] * nitrogen
+  fat <- coefficient[["fat_vo2"]] * vo2 - coefficient[["fat_vco2"]] * oxidised - coefficient[["fat_n"]] * nitrogen
+  ## the protein terms can take a rate below zero, which is not an oxidation rate
   fat <- pmax(fat, 0)
   carbohydrate <- pmax(carbohydrate, 0)
   fat_energy <- fat_kcal * fat
@@ -127,7 +145,7 @@ substrate_oxidation <- function(
 #' breathed out to come from oxidation, which holds in a steady state, when the bicarbonate pool is stable, and not
 #' when acid is buffered during hard exercise: from about 75% of VO2max the calculation may not be accurate
 #' (Jeukendrup and Wallis, 2005). When VCO2 is above VO2 (a respiratory exchange ratio above 1) fat oxidation is
-#' set to zero (see [substrate_oxidation()]). Look at the `rer` of the result.
+#' zero and the extra CO2 is not counted (see [substrate_oxidation()]). Look at the `rer` of the result.
 #'
 #' @return a [tibble][tibble::tibble-package] with one row: `duration` (min), `fat` and `carbohydrate` (g),
 #' `energy` (kcal), `fat_energy` (the percentage of the energy that came from fat) and `rer` (the mean respiratory
@@ -175,14 +193,14 @@ substrate_totals <- function(.data, from = NULL, to = NULL) {
 fat_kcal <- 9.75
 
 ## Per L/min of VCO2 and VO2 and per g/min of urinary nitrogen, and the energy of a gram of the carbohydrate
-## that each set assumes (Jeukendrup and Wallis, 2005, tables 1, 3 and 5; Frayn, 1983, equations 5 and 6;
-## Peronnet and Massicotte, 1991, table 1)
+## that each set assumes (Jeukendrup and Wallis, 2005, tables 1, 3 and 5, with the nitrogen term of carbohydrate of
+## table 3; Frayn, 1983, equations 5 and 6; Peronnet and Massicotte, 1991, table 1)
 substrate_equations <- list(
   jeukendrup = c(
-    cho_vco2 = 4.210, cho_vo2 = 2.962, cho_n = 0.40, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 4.07
+    cho_vco2 = 4.210, cho_vo2 = 2.962, cho_n = 2.37, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 4.07
   ),
   jeukendrup_low = c(
-    cho_vco2 = 4.344, cho_vo2 = 3.061, cho_n = 0.40, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 3.95
+    cho_vco2 = 4.344, cho_vo2 = 3.061, cho_n = 2.37, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 1.77, cho_kcal = 3.95
   ),
   frayn = c(
     cho_vco2 = 4.55, cho_vo2 = 3.21, cho_n = 2.87, fat_vo2 = 1.67, fat_vco2 = 1.67, fat_n = 1.92, cho_kcal = 3.74
@@ -191,3 +209,13 @@ substrate_equations <- list(
     cho_vco2 = 4.585, cho_vo2 = 3.226, cho_n = 0, fat_vo2 = 1.695, fat_vco2 = 1.701, fat_n = 0, cho_kcal = 3.868
   )
 )
+
+## The urinary nitrogen excretion, in g/day: NULL, 0, or a number from 1 to 50 (50 g is the nitrogen of about 300 g
+## of protein; a number below 1 is likely in g/min)
+check_urinary_nitrogen <- function(urinary_nitrogen) {
+  if (is.null(urinary_nitrogen)) return(invisible())
+  if (!is.numeric(urinary_nitrogen) || length(urinary_nitrogen) != 1 || is.na(urinary_nitrogen) ||
+        !(urinary_nitrogen == 0 || (urinary_nitrogen >= 1 && urinary_nitrogen <= 50))) {
+    stop("`urinary_nitrogen` must be one number of g/day, from 1 to 50: check its unit.", call. = FALSE)
+  }
+}

@@ -72,6 +72,11 @@ test_that("bad inputs give clear errors", {
   attr(per_kg, "units")[["VO2"]] <- "mL/min/kg"
   expect_error(maod(per_kg, exact, 300, 450, 350), "is per kg")
   expect_error(maod(data.frame(t = bout$t, VO2 = bout$VO2), exact, 300, 450, 350), "read your data")
+  # the VO2 typed by hand must be in the unit of the file
+  expect_error(
+    maod_of(transform(exact, VO2 = VO2 / 1000)), "`steady_state` must be in the unit of `VO2` \\(mL/min\\)"
+  )
+  expect_error(maod_of(vo2_rest = unloaded / 1000), "`vo2_rest` must be in the unit of `VO2`")
 })
 
 test_that("the plot shows the line and the deficit", {

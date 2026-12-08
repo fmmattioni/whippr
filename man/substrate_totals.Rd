@@ -29,7 +29,7 @@ bout runs from the first to the last row between \code{from} and \code{to}.
 breathed out to come from oxidation, which holds in a steady state, when the bicarbonate pool is stable, and not
 when acid is buffered during hard exercise: from about 75\% of VO2max the calculation may not be accurate
 (Jeukendrup and Wallis, 2005). When VCO2 is above VO2 (a respiratory exchange ratio above 1) fat oxidation is
-set to zero (see \code{\link[=substrate_oxidation]{substrate_oxidation()}}). Look at the \code{rer} of the result.
+zero and the extra CO2 is not counted (see \code{\link[=substrate_oxidation]{substrate_oxidation()}}). Look at the \code{rer} of the result.
 }
 \examples{
 df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))

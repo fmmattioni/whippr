@@ -85,6 +85,8 @@ test_that("bad inputs give clear errors", {
   expect_error(epoc(sim, 960, baseline_vo2 = c(1, 2)), "one positive number")
   expect_error(epoc(sim, 960, baseline, vo2_column = "V'O2"), "does not exist")
   expect_error(epoc(sim, 960, baseline, recovery_end = 970), "must come after")
+  # the baseline is a rate in the unit of the file
+  expect_error(epoc(sim, 960, baseline / 1000), "`baseline_vo2` must be in the unit of `VO2` \\(mL/min\\)")
 })
 
 test_that("the plot shows the EPOC", {

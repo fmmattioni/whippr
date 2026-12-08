@@ -64,6 +64,18 @@ step_breaths <- function(.data, columns) {
   breaths[.data$protocol_phase %in% "step" & kept_rows(.data), , drop = FALSE]
 }
 
+## A VO2 typed by hand must be in the unit of the VO2 column: below 20 it is L/min, above it is mL/min
+check_vo2_unit <- function(value, .data, vo2_column, name) {
+  value <- value[!is.na(value)]
+  litres <- in_litres(.data, vo2_column)
+  if (length(value) > 0 && any((abs(value) < 20) != litres)) {
+    stop(
+      "`", name, "` must be in the unit of `", vo2_column, "` (", if (litres) "L/min" else "mL/min", ").",
+      call. = FALSE
+    )
+  }
+}
+
 ## A value of VO2 for a label, without decimals in mL/min
 vo2_with_unit <- function(x, unit) {
   trimws(paste(formatC(x, format = "f", digits = if (abs(x) < 20) 2 else 0, big.mark = ","), unit))

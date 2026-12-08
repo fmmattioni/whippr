@@ -10,7 +10,7 @@ substrate_oxidation(
   vco2_column = "VCO2",
   equation = c("jeukendrup", "frayn", "peronnet"),
   intensity = c("moderate", "low"),
-  nitrogen = 0
+  urinary_nitrogen = NULL
 )
 }
 \arguments{
@@ -18,16 +18,16 @@ substrate_oxidation(
 averages of them.}
 
 \item{vo2_column, vco2_column}{The names (quoted) of the columns containing the oxygen uptake and the carbon
-dioxide output, both in L/min or both in mL/min. Default to \code{"VO2"} and \code{"VCO2"}.}
+dioxide output, both in L/min or both in mL/min (not per kg). Default to \code{"VO2"} and \code{"VCO2"}.}
 
 \item{equation}{The equations: \code{"jeukendrup"} (the default), \code{"frayn"} or \code{"peronnet"}. See \code{Details}.}
 
 \item{intensity}{For \code{equation = "jeukendrup"}: \code{"moderate"} (the default) for exercise at 50 to 75\% of VO2max,
 or \code{"low"} for 40 to 50\%.}
 
-\item{nitrogen}{The urinary nitrogen excretion, in g/min, from which protein oxidation is taken into account.
-Default to \code{0}: protein oxidation is taken as negligible, as is usual during exercise (Jeukendrup and Wallis,
-2005).}
+\item{urinary_nitrogen}{The urinary nitrogen excretion, in g/day, from which protein oxidation is taken into
+account. Default to \code{NULL}: protein oxidation is taken as negligible, as is usual during exercise (Jeukendrup and
+Wallis, 2005). The equations of \code{"peronnet"} have no protein term.}
 }
 \value{
 \code{.data} with the columns \code{rer} (VCO2 over VO2), \code{fat_oxidation} and \code{carbohydrate_oxidation} (g/min),
@@ -38,10 +38,11 @@ Calculates the rates of fat and carbohydrate oxidation and the energy expenditur
 calorimetry).
 }
 \details{
-With VO2 and VCO2 in L/min and \code{n} the urinary nitrogen excretion in g/min, the rates in g/min are:\tabular{lll}{
+With VO2 and VCO2 in L/min and \code{n} the urinary nitrogen excretion in g/min (\code{urinary_nitrogen} / 1440), the rates
+in g/min are:\tabular{lll}{
    \code{equation} \tab Carbohydrate \tab Fat \cr
-   \code{"jeukendrup"}, moderate \tab 4.210 VCO2 - 2.962 VO2 - 0.40 n \tab 1.695 VO2 - 1.701 VCO2 - 1.77 n \cr
-   \code{"jeukendrup"}, low \tab 4.344 VCO2 - 3.061 VO2 - 0.40 n \tab 1.695 VO2 - 1.701 VCO2 - 1.77 n \cr
+   \code{"jeukendrup"}, moderate \tab 4.210 VCO2 - 2.962 VO2 - 2.37 n \tab 1.695 VO2 - 1.701 VCO2 - 1.77 n \cr
+   \code{"jeukendrup"}, low \tab 4.344 VCO2 - 3.061 VO2 - 2.37 n \tab 1.695 VO2 - 1.701 VCO2 - 1.77 n \cr
    \code{"frayn"} \tab 4.55 VCO2 - 3.21 VO2 - 2.87 n \tab 1.67 VO2 - 1.67 VCO2 - 1.92 n \cr
    \code{"peronnet"} \tab 4.585 VCO2 - 3.226 VO2 \tab 1.695 VO2 - 1.701 VCO2 \cr
 }
@@ -51,7 +52,9 @@ The equations differ in the carbohydrate they assume to be oxidised. Frayn (1983
 count all of it as glucose, as most equations made for rest do (Jeukendrup and Wallis, 2005). Jeukendrup and Wallis
 (2005) derived theirs for exercise: 20\% glucose and 80\% muscle glycogen at moderate to high intensity, and half of
 each at low intensity. The equations of Peronnet and Massicotte are taken from the table of Jeukendrup and Wallis
-(2005).
+(2005). The nitrogen term of carbohydrate of Jeukendrup and Wallis (2005) is 2.37 n in their Table 3; their Table 5
+and equation 11 print 0.40 n, the term of their equation 10 before it is divided by the factor of carbohydrate
+(0.40 / 0.168 = 2.38), as the other terms are. whippr uses 2.37.
 
 The energy expenditure is the energy of the two: 9.75 kcal per gram of fat, and per gram of carbohydrate 4.07
 kcal (moderate), 3.95 kcal (low) or 3.74 kcal (glucose, \code{"frayn"}) (Jeukendrup and Wallis, 2005). With
@@ -62,9 +65,12 @@ alone).
 \strong{When the numbers stop being valid.} The calculation takes all the CO2 that is breathed out to come from
 oxidation. During hard exercise CO2 also comes from the buffering of acid by bicarbonate, which makes fat
 oxidation look lower and carbohydrate oxidation higher than they are: from about 75\% of VO2max the calculation
-may not be accurate (Jeukendrup and Wallis, 2005). From a respiratory exchange ratio of about 1 (0.9965 with
-\code{"jeukendrup"} and \code{"peronnet"}, 1 with \code{"frayn"}) the fat equation gives a negative rate, which is set to zero,
-as is commonly done (Robles-Gonzalez et al., 2021). Look at the \code{rer} column.
+may not be accurate (Jeukendrup and Wallis, 2005). The equations hold from fat alone, at a respiratory exchange
+ratio of about 0.705, to carbohydrate alone, at about 1 (0.9965 with \code{"jeukendrup"} and \code{"peronnet"}, 1 with
+\code{"frayn"}). Outside that range VCO2 is taken as the nearest end of it. Above it, fat oxidation is zero, as is
+commonly done (Robles-Gonzalez et al., 2021), and carbohydrate oxidation is what the VO2 can burn: the extra CO2
+is not counted as carbohydrate. Below it, carbohydrate oxidation is zero and fat oxidation is what the VO2 can
+burn. The \code{rer} column keeps the measured ratio: look at it.
 }
 \examples{
 df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))

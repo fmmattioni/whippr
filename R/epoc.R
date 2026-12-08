@@ -136,6 +136,7 @@ epoc <- function(
   if (!is.numeric(baseline_vo2) || length(baseline_vo2) != 1 || is.na(baseline_vo2) || baseline_vo2 <= 0) {
     stop("`baseline_vo2` must be one positive number, in the unit of VO2.", call. = FALSE)
   }
+  check_vo2_unit(baseline_vo2, .data, vo2_column, "baseline_vo2")
   time <- .data[[attr(.data, "time_column")]]
   vo2 <- without_outliers(.data, vo2_column)
   if (is.null(recovery_end)) recovery_end <- max(time, na.rm = TRUE)

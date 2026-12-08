@@ -122,6 +122,8 @@ maod <- function(
   if (!is.data.frame(steady_state) || !all(c("work_rate", vo2_column) %in% names(steady_state))) {
     stop("`steady_state` must be a data frame with the columns `work_rate` and `", vo2_column, "`.", call. = FALSE)
   }
+  check_vo2_unit(steady_state[[vo2_column]], .data, vo2_column, "steady_state")
+  check_vo2_unit(vo2_rest, .data, vo2_column, "vo2_rest")
   time <- .data[[attr(.data, "time_column")]]
   vo2 <- without_outliers(.data, vo2_column)
   in_bout <- !is.na(time) & !is.na(vo2) & time >= bout_start & time <= bout_end

@@ -22,18 +22,19 @@
 #'
 #' | RER | `"weir"` | `"jeukendrup"` | Lusk (1917) |
 #' |---|---|---|---|
-#' | 0.70 | 4.67 kcal | 4.92 kcal | 4.69 kcal (at 0.707) |
+#' | 0.70 | 4.67 kcal | 4.86 kcal | 4.69 kcal (at 0.707) |
 #' | 0.82 | 4.80 kcal | 4.92 kcal | 4.83 kcal |
 #' | 0.90 | 4.89 kcal | 4.97 kcal | 4.92 kcal |
-#' | 1.00 | 5.00 kcal | 5.08 kcal | 5.05 kcal |
+#' | 1.00 | 5.00 kcal | 5.02 kcal | 5.05 kcal |
 #'
-#' The Jeukendrup and Wallis (2005) equations give 2 to 5% more than Weir below an RER of 0.85, because they count
-#' 9.75 kcal per gram of fat and were derived for exercise, and about 1 to 2% more from 0.85 up.
+#' The Jeukendrup and Wallis (2005) equations give 2 to 4% more than Weir below an RER of 0.85, because they count
+#' 9.75 kcal per gram of fat and were derived for exercise, and 0.4 to 2% more from 0.85 up.
 #'
 #' **The valid range.** An RER from 0.70 (fat alone) to 1.00 (carbohydrate alone) says which fuel is burned. Above
 #' 1.00 the extra CO2 comes from the buffering of acid by bicarbonate or from breathing harder (Jeukendrup and Wallis,
 #' 2005), or at rest from making fat (Frayn, 1983), not from a fuel burned. An RER outside the range is taken as 0.70
-#' or 1.00, with a warning.
+#' or 1.00, with a warning; the equations of [substrate_oxidation()] hold their RER within their own range, from about
+#' 0.705 to 0.996.
 #'
 #' **Without a measured RER.** Give one that fits the conditions. At rest, after a mixed diet, an RER of 0.82 is the
 #' classic value: 4.825 kcal per litre in the table of Zuntz and Schumburg (Lusk, 1917). The round "5 kcal per
@@ -107,11 +108,9 @@ vo2_to_energy <- function(
     weir_kcal[["vo2"]] + weir_kcal[["vco2"]] * rer
   } else {
     ## the energy that substrate_oxidation() gives for 1 L/min of VO2 at this RER
-    set <- if (equation == "jeukendrup" && intensity == "low") "jeukendrup_low" else equation
-    coefficient <- substrate_equations[[set]]
-    carbohydrate <- pmax(coefficient[["cho_vco2"]] * rer - coefficient[["cho_vo2"]], 0)
-    fat <- pmax(coefficient[["fat_vo2"]] - coefficient[["fat_vco2"]] * rer, 0)
-    fat_kcal * fat + coefficient[["cho_kcal"]] * carbohydrate
+    substrate_oxidation(
+      data.frame(VO2 = 1, VCO2 = rer), equation = equation, intensity = intensity
+    )$energy_expenditure
   }
   kcal <- litres * kcal_per_litre
   switch(to, "kcal/min" = kcal, "kJ/min" = kcal * kj_per_kcal, "W" = kcal * kj_per_kcal * 1000 / 60)

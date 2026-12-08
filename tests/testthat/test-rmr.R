@@ -46,6 +46,8 @@ test_that("the resting metabolic rate comes from the steadiest minutes", {
     resting_metabolic_rate(rest, urinary_nitrogen = 12, verbose = FALSE)$rmr,
     1440 * (3.941 * 0.25 + 1.106 * 0.2) - 2.17 * 12
   )
+  # a number of g/min is not a number of g/day
+  expect_error(resting_metabolic_rate(rest, urinary_nitrogen = 0.01), "g/day")
 
   # a window that spans a gap in the data is not a run of minutes
   gap <- rest[!(rest$t > 720 & rest$t <= 780), ]

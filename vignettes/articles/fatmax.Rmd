@@ -197,7 +197,7 @@ equations |>
 Fat oxidation hardly changes, by `r round(100 * (max(equations$fat_oxidation) / min(equations$fat_oxidation) - 1))`%
 from the lowest to the highest; carbohydrate oxidation changes by
 `r round(100 * (max(equations$carbohydrate_oxidation) / min(equations$carbohydrate_oxidation) - 1))`%. Protein is left
-out, as is usual during exercise. If you measured the nitrogen in the urine, give it in g/min with `nitrogen`.
+out, as is usual during exercise. If you measured the nitrogen in the urine, give it in g/day with `urinary_nitrogen`.
 
 ## When the numbers stop being valid
 
@@ -207,8 +207,10 @@ hydrogen ions build up in the muscle and the blood, and bicarbonate buffers most
 breathed out too. Fat oxidation then looks lower, and carbohydrate oxidation higher, than they are: from about 75% of
 V̇O<sub>2max</sub>, indirect calorimetry "may not result in accurate calculations"
 ([Jeukendrup and Wallis 2005](https://doi.org/10.1055/s-2004-830512)). When V̇CO<sub>2</sub> passes V̇O<sub>2</sub> (an
-RER above 1), the fat equation gives a negative number. whippr sets it to zero, as is commonly done
-([Robles-Gonzalez et al. 2021](https://doi.org/10.3390/nu13124308)).
+RER above 1), the fat equation gives a negative number, and the carbohydrate equation would count the extra
+CO<sub>2</sub> as carbohydrate burnt. whippr reads such an RER as carbohydrate alone: fat oxidation is zero, as is
+commonly done ([Robles-Gonzalez et al. 2021](https://doi.org/10.3390/nu13124308)), and carbohydrate oxidation is what
+the V̇O<sub>2</sub> can burn. An RER below that of fat alone is read as fat alone in the same way.
 
 Here is the example ramp test of whippr, averaged in 30-second bins:
 
@@ -219,7 +221,8 @@ ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr")) |>
   substrate_oxidation()
 ```
 
-The shaded part is where the RER is above 1: there the fat line is zero by rule, not by measurement.
+The shaded part is where the RER is above 1: there the fat line is zero by rule, not by measurement, and the
+carbohydrate line follows V̇O<sub>2</sub>.
 
 ```{r ramp-oxidation}
 rates <- ramp |>
@@ -757,8 +760,8 @@ ggplot(first_bout, aes(t, rate)) +
   bout.
 * **Below about 75% of V̇O<sub>2max</sub>, and an RER of 1 or less.** Here the mean RER is
   `r sprintf("%.2f", min(totals$rer))` to `r sprintf("%.2f", max(totals$rer))`, and `r breaths_above_one` an RER
-  above 1 (the highest is `r sprintf("%.2f", max(breath_rer))`). Above 1, fat is set to zero and the carbohydrate
-  total includes CO<sub>2</sub> that was not made by burning fuel.
+  above 1 (the highest is `r sprintf("%.2f", max(breath_rer))`). Above 1, a breath is read as carbohydrate alone:
+  its fat counts as zero, whatever was burnt.
 * **Protein is left out.** That is usual during exercise, but it means the grams are of fat and carbohydrate only.
 * **The RER drifts with time.** In the pooled models it fell by 0.0004 to 0.0006 per minute of exercise
   ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)), about 0.02 to 0.04 in an hour, although it

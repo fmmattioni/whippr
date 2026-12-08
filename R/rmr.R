@@ -10,8 +10,8 @@
 #' dioxide output, both in L/min or both in mL/min. Default to `"VO2"` and `"VCO2"`.
 #' @param body_mass,height,age,sex The body mass (kg), height (cm), age (years) and sex (`"female"` or `"male"`) of
 #' the participant, for the predicted RMR. Default to `NULL`: no prediction.
-#' @param urinary_nitrogen The urinary nitrogen excretion, in g/day, to take the oxidation of protein into account.
-#' Default to `NULL`. See `Details`.
+#' @param urinary_nitrogen The urinary nitrogen excretion, in g/day, to take the oxidation of protein into account:
+#' one number from 1 to 50. Default to `NULL`. See `Details`.
 #' @param discard How many minutes at the start are left out. Default to `5`.
 #' @param window The length of the steady state, in minutes. Default to `5`.
 #' @param cv The highest coefficient of variation of VO2 and of VCO2 in a steady state, in %. Default to `10`.
@@ -110,6 +110,7 @@ resting_metabolic_rate <- function(
     stop("`discard` and `window` must be whole minutes, and `window` at least 2.", call. = FALSE)
   }
   if (!is.null(sex)) sex <- match.arg(sex, c("female", "male"))
+  check_urinary_nitrogen(urinary_nitrogen)
 
   ## the mean of each complete minute, counted from the minute the measurement starts in (a clock may start at any
   ## hour)
