@@ -6,7 +6,7 @@
 \usage{
 vo2_verification(
   .data,
-  vo2_max,
+  vo2max,
   bout_start,
   bout_end = NULL,
   vo2_column = "VO2",
@@ -21,7 +21,7 @@ vo2_verification(
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()} that hold the bout: the file of the test, or another file.}
 
-\item{vo2_max}{The result of \code{vo2_max()} or \code{perform_max()} for the incremental test, or its highest VO2 as a number.}
+\item{vo2max}{The result of \code{vo2_max()} or \code{perform_max()} for the incremental test, or its highest VO2 as a number.}
 
 \item{bout_start, bout_end}{The time in the file, in seconds, at which the bout started and ended. Default of
 \code{bout_end} to the end of the file.}
@@ -70,7 +70,7 @@ shorter bout therefore does not confirm the test.
 \examples{
 ## the last three minutes of the example file stand in for a verification bout
 df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
-vo2_verification(df, vo2_max = 3500, bout_start = 740, verbose = FALSE)
+vo2_verification(df, vo2max = 3500, bout_start = 740, verbose = FALSE)
 }
 \references{
 Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024).

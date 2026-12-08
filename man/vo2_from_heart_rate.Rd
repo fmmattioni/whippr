@@ -39,9 +39,9 @@ last minute of each 3-minute stage, as in Spurr et al. (1988).}
 \value{
 a \link[tibble:tibble-package]{tibble} with the \code{heart_rate}, the \code{vo2_estimated} (in the unit of
 \code{vo2_column}) and \code{extrapolated}, a heart rate outside the calibrated range. When \code{heart_rate} is a data frame,
-the last two columns are added to it. The line is in the \code{calibration} attribute (\code{intercept}, \code{slope}, \code{r},
-\code{heart_rate_min}, \code{heart_rate_max} and \code{n_stages}) and its points are in the \code{stages} attribute. \code{\link[=autoplot]{autoplot()}}
-draws them.
+the last two columns are added to it. The attribute \code{units} gives the unit of \code{vo2_estimated}. The line is in the
+\code{calibration} attribute (\code{intercept}, \code{slope}, \code{r}, \code{heart_rate_min}, \code{heart_rate_max} and \code{n_stages}) and its
+points are in the \code{stages} attribute. \code{\link[=autoplot]{autoplot()}} draws them.
 }
 \description{
 Estimates VO2 from heart rate with a calibration of the same athlete: the heart rate and VO2 of a few steady stages

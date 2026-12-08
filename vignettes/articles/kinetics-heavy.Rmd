@@ -310,7 +310,7 @@ out](../reference/simulate_vo2.html#what-the-model-leaves-out)).
 With `intensity_domain = "heavy"`, whippr fits one exponential to phase II alone, and takes the slow component as what
 V̇O<sub>2</sub> adds above the level phase II is heading to ([Rossiter et al.
 2002](https://doi.org/10.1113/jphysiol.2001.012910); [Murgatroyd et al.
-2011](https://doi.org/10.1152/japplphysiol.01092.2010)). `protocol_work_rates` adds the gain, and `vo2_max` the values
+2011](https://doi.org/10.1152/japplphysiol.01092.2010)). `protocol_work_rates` adds the gain, and `vo2max` the values
 relative to V̇O<sub>2max</sub>:
 
 ```{r heavy-fit, message = TRUE}
@@ -321,7 +321,7 @@ fit <- vo2_kinetics(
   protocol_baseline_length = 300,
   protocol_transition_length = 360,
   protocol_work_rates = c(20, 200),
-  vo2_max = 3500
+  vo2max = 3500
 )
 
 fit$model_summary[[1]]
@@ -329,10 +329,7 @@ fit$plot_model[[1]]
 ```
 
 ```{r heavy-values, include = FALSE}
-value <- function(table, name) {
-  column <- if ("term" %in% names(table)) "term" else "value"
-  table$estimate[table[[column]] == name]
-}
+value <- function(table, name) table$estimate[table$term == name]
 summary_heavy <- fit$model_summary[[1]]
 derived_heavy <- fit$model_derived[[1]]
 tau_heavy <- filter(summary_heavy, term == "tau")
@@ -562,7 +559,7 @@ slow <- value(derived_heavy, "slow_component")
   ([Rossiter 2011](https://doi.org/10.1002/cphy.c090010)). [Özyener et al.
   (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found 11.0 for phase II and 12.6 in total for heavy
   exercise.
-* With `vo2_max`, `slow_component_reserve_percent` gives the slow component as a share of the room left between the
+* With `vo2max`, `slow_component_reserve_percent` gives the slow component as a share of the room left between the
   level phase II is heading to and V̇O<sub>2max</sub> ([Keir et al.
   2016](https://doi.org/10.1152/japplphysiol.00249.2016)), and `end_exercise_percent_max` the V̇O<sub>2</sub> at the end
   of exercise as a percentage of V̇O<sub>2max</sub>.
@@ -570,7 +567,8 @@ slow <- value(derived_heavy, "slow_component")
   `r round(value(derived_heavy, "time_to_steady_state"))` s phase II has settled, but V̇O<sub>2</sub> itself goes on
   rising after that, with the slow component (see [response time, O<sub>2</sub> deficit and recovery](kinetics-derived.html)).
 
-The unit column says `VO2 unit` because whippr gives these values in the unit of the file: mL/min here.
+The `unit` column gives the unit of each value: the unit of V̇O<sub>2</sub> in the file, mL/min here, mL/min/W for the
+gains, and % for the shares.
 
 The slow component depends on how long the bout lasted, so report the bout length with it. In this simulation it is
 still rising at 6 minutes, on its way to `r slow_target` mL/min; [Özyener et al.
@@ -625,7 +623,7 @@ one exponential, and `slow_component_model` is what the second exponential adds 
 row <- function(name, result) {
   derived <- result$model_derived[[1]]
   tau <- filter(result$model_summary[[1]], term == "tau")
-  slow_component <- if ("slow_component_model" %in% derived$value) {
+  slow_component <- if ("slow_component_model" %in% derived$term) {
     value(derived, "slow_component_model")
   } else {
     value(derived, "slow_component")
@@ -692,7 +690,7 @@ severe <- vo2_kinetics(
   protocol_baseline_length = 300,
   protocol_transition_length = 360,
   protocol_work_rates = c(20, 240),
-  vo2_max = 3500,
+  vo2max = 3500,
   verbose = FALSE
 )
 

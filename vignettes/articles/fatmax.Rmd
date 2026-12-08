@@ -374,7 +374,7 @@ simulate_step_test <- function() {
 
 set.seed(2)
 fasted <- simulate_step_test()
-result <- fatmax(fasted, heart_rate_column = "HR", vo2_max = 3500)
+result <- fatmax(fasted, vo2max = 3500)
 result
 autoplot(result)
 ```
@@ -398,7 +398,7 @@ How it works:
 - The **crossover** is described in its own section below.
 - **Fatmax (measured)** is the step with the highest measured rate: the original definition of Achten et al.
 
-Each intensity is given as V̇O<sub>2</sub>, as a percentage of V̇O<sub>2max</sub> (with `vo2_max`; 3500 mL/min is the
+Each intensity is given as V̇O<sub>2</sub>, as a percentage of V̇O<sub>2max</sub> (with `vo2max`; 3500 mL/min is the
 V̇O<sub>2max</sub> of the simulator), and as the work rate and heart rate that go with that V̇O<sub>2</sub> in the
 test. The curve is only read within the steps. In this test the curve puts Fatmax at `r round(fatmax_vo2)` mL/min and
 the highest step at `r round(measured_vo2)` mL/min; the value the data were built from is 1400 mL/min. In this one
@@ -473,7 +473,7 @@ towards fat. They defined the **crossover point** as the work rate at which the 
 
 ```{r crossover-code}
 crossovers <- map(c(50, 70), \(percent) {
-  fatmax(fasted, heart_rate_column = "HR", vo2_max = 3500, crossover = percent, verbose = FALSE) |>
+  fatmax(fasted, vo2max = 3500, crossover = percent, verbose = FALSE) |>
     filter(marker == "Crossover") |>
     mutate(crossover = percent)
 }) |>

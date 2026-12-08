@@ -168,8 +168,8 @@ fit_summary <- function(model, level) {
 #'
 #' @return a data frame with one row per window: where it ends (`end`), the
 #'   time constant (`tau`), half the width of its confidence interval
-#'   (`tau_interval`), the amplitude (`Amp`), the time delay (`TD`) and the
-#'   mean squared residual (`chi_square`)
+#'   (`tau_interval`), the `amplitude`, the `time_delay` and the mean squared
+#'   residual (`chi_square`)
 #' @keywords internal
 phase2_windows <- function(time, vo2, baseline, start, level) {
   ends <- time[time >= max(60, start + 40)]
@@ -185,8 +185,8 @@ phase2_windows <- function(time, vo2, baseline, start, level) {
       end = end,
       tau = estimate[["tau"]],
       tau_interval = (fit$conf_high - fit$conf_low)[fit$term == "tau"] / 2,
-      Amp = estimate[["Amp"]],
-      TD = estimate[["TD"]],
+      amplitude = estimate[["Amp"]],
+      time_delay = estimate[["TD"]],
       chi_square = stats::deviance(model) / stats::df.residual(model)
     )
   })
@@ -253,14 +253,15 @@ phase2_hinge <- function(windows) {
 #' @param intensity_domain The intensity domain of the transition.
 #' @param transient `"on"` for the onset of exercise, `"off"` for the recovery.
 #' @param work_rates The work rate of the baseline and of the transition, or `NULL`.
-#' @param vo2_max The maximal oxygen uptake of the participant, or `NULL`.
+#' @param vo2max The maximal oxygen uptake of the participant, or `NULL`.
 #' @param o2_deficit The O2 deficit, or `NULL`.
+#' @param unit The unit of VO2, `""` when it is not known.
 #'
-#' @return a data frame with the columns `value`, `estimate` and `unit`
+#' @return a data frame with the columns `term`, `estimate` and `unit`
 #' @keywords internal
 derived_values <- function(
-  fit, amplitude, time, vo2, intensity_domain, transient = "on", work_rates = NULL, vo2_max = NULL,
-  o2_deficit = NULL
+  fit, amplitude, time, vo2, intensity_domain, transient = "on", work_rates = NULL, vo2max = NULL,
+  o2_deficit = NULL, unit = ""
 ) {
   estimate <- stats::setNames(fit$estimate, fit$term)
   ## the level that phase II is heading to
@@ -269,39 +270,39 @@ derived_values <- function(
   response_time <- time_delay + estimate[["tau"]]
 
   out <- data.frame(
-    value = c("mean_response_time", "time_to_steady_state"),
+    term = c("mean_response_time", "time_to_steady_state"),
     estimate = c(response_time, time_delay + 4 * estimate[["tau"]]),
     unit = "s"
   )
-  add <- function(value, estimate, unit) rbind(out, data.frame(value = value, estimate = estimate, unit = unit))
+  add <- function(term, estimate, unit) rbind(out, data.frame(term = term, estimate = estimate, unit = unit))
+  per_watt <- if (unit == "") "" else paste0(unit, "/W")
 
   if (transient == "off") {
     ## the level that the recovery is heading to
-    return(add("recovery_vo2", primary, "VO2 unit"))
+    return(add("recovery_vo2", primary, unit))
   }
 
   if (!is.null(o2_deficit)) {
-    out <- add("o2_deficit", o2_deficit, "VO2 unit x min")
+    ## a volume: the rate per minute times minutes
+    out <- add("o2_deficit", o2_deficit, sub("/min$", "", unit))
   }
   if (!is.null(work_rates)) {
-    out <- add("gain", amplitude / diff(work_rates), "VO2 unit / W")
+    out <- add("gain", amplitude / diff(work_rates), per_watt)
   }
 
   if (intensity_domain != "moderate") {
     end_exercise <- mean(vo2[time > max(time) - 30])
     slow_component <- end_exercise - primary
 
-    out <- add("end_exercise_vo2", end_exercise, "VO2 unit")
-    out <- add("slow_component", slow_component, "VO2 unit")
-    out <- add(
-      "slow_component_percent", 100 * slow_component / (end_exercise - estimate[["baseline"]]), "% of the response"
-    )
+    out <- add("end_exercise_vo2", end_exercise, unit)
+    out <- add("slow_component", slow_component, unit)
+    out <- add("slow_component_percent", 100 * slow_component / (end_exercise - estimate[["baseline"]]), "%")
     if (!is.null(work_rates)) {
-      out <- add("end_exercise_gain", (end_exercise - estimate[["baseline"]]) / diff(work_rates), "VO2 unit / W")
+      out <- add("end_exercise_gain", (end_exercise - estimate[["baseline"]]) / diff(work_rates), per_watt)
     }
-    if (!is.null(vo2_max)) {
-      out <- add("slow_component_reserve_percent", 100 * slow_component / (vo2_max - primary), "% of the reserve")
-      out <- add("end_exercise_percent_max", 100 * end_exercise / vo2_max, "% of VO2max")
+    if (!is.null(vo2max)) {
+      out <- add("slow_component_reserve_percent", 100 * slow_component / (vo2max - primary), "%")
+      out <- add("end_exercise_percent_max", 100 * end_exercise / vo2max, "%")
     }
   }
 

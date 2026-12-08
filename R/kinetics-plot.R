@@ -49,7 +49,8 @@ autoplot.whippr_kinetics <- function(object, type = c("fit", "derived"), ...) {
   vo2 <- data[[vo2_column]]
   model <- object$model[[1]]
   estimate <- stats::setNames(object$model_summary[[1]]$estimate, object$model_summary[[1]]$term)
-  derived <- stats::setNames(object$model_derived[[1]]$estimate, object$model_derived[[1]]$value)
+  derived <- stats::setNames(object$model_derived[[1]]$estimate, object$model_derived[[1]]$term)
+  units <- stats::setNames(object$model_derived[[1]]$unit, object$model_derived[[1]]$term)
   on <- settings$protocol_transient == "on"
   baseline <- estimate[["baseline"]]
   ## the level that phase II is heading to

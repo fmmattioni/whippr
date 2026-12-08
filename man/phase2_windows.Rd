@@ -20,8 +20,8 @@ phase2_windows(time, vo2, baseline, start, level)
 \value{
 a data frame with one row per window: where it ends (\code{end}), the
 time constant (\code{tau}), half the width of its confidence interval
-(\code{tau_interval}), the amplitude (\code{Amp}), the time delay (\code{TD}) and the
-mean squared residual (\code{chi_square})
+(\code{tau_interval}), the \code{amplitude}, the \code{time_delay} and the mean squared
+residual (\code{chi_square})
 }
 \description{
 The mono-exponential is fitted from the end of phase I to 60 s, then to

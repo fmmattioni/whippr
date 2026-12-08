@@ -231,7 +231,7 @@ test_that("one exponential is compared with two", {
 
 test_that("the diagnostics summarise the fit and plot it", {
   diagnostics <- kinetics_diagnostics(moderate)
-  expect_s3_class(diagnostics, "kinetics_diagnostics")
+  expect_s3_class(diagnostics, "whippr_kinetics_diagnostics")
   expect_named(
     diagnostics,
     c("fit", "residuals", "runs", "parameters", "starts", "models", "curves", "transitions", "windows", "info")
@@ -272,7 +272,7 @@ test_that("the diagnostics summarise the fit and plot it", {
 
 test_that("the derived values are drawn on the data, one panel each", {
   expect_identical(autoplot(moderate), moderate$plot_model[[1]])
-  values <- stats::setNames(moderate$model_derived[[1]]$estimate, moderate$model_derived[[1]]$value)
+  values <- stats::setNames(moderate$model_derived[[1]]$estimate, moderate$model_derived[[1]]$term)
 
   # moderate: the mean response time, the time to steady state and the O2 deficit
   plot <- autoplot(moderate, type = "derived")
@@ -297,7 +297,7 @@ test_that("the derived values are drawn on the data, one panel each", {
   # two exponentials are fitted to the end: the level of phase II is drawn from the time to steady state
   bi <- analyse_simulated(heavy, c(300, 1500), "heavy", fit_model = "bi")
   level <- autoplot(bi, type = "derived")$layers[[4]]$data
-  expect_equal(level$x, bi$model_derived[[1]]$estimate[bi$model_derived[[1]]$value == "time_to_steady_state"])
+  expect_equal(level$x, bi$model_derived[[1]]$estimate[bi$model_derived[[1]]$term == "time_to_steady_state"])
   expect_gt(level$xend, level$x)
 
   # the recovery: the response time and the time to steady state of the fall

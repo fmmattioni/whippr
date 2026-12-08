@@ -408,15 +408,25 @@ perform_max <- function(
     test_duration = test_duration,
     averaging = describe_average(average_method, average_length, average_unit)
   )
-  attr(out, "units") <- attr(.data, "units")[intersect(columns, names(attr(.data, "units")))]
+  vo2_unit <- unit_of(.data, vo2_column)
+  increase_unit <- if (identical(attr(.data, "incremental_type"), "ramp") && nzchar(vo2_unit)) {
+    paste0(vo2_unit, "/W")
+  } else {
+    vo2_unit
+  }
+  attr(out, "units") <- c(
+    vo2max_absolute = vo2_unit,
+    vo2max_relative = if (!is.null(vo2_relative_column)) unit_of(.data, vo2_relative_column),
+    work_rate_peak = "W", heart_rate_max = "beats/min", final_increase = increase_unit,
+    expected_increase = increase_unit, test_duration = "s"
+  )
   ## reported, never used to decide between VO2max and VO2peak
   criteria <- if (!is.null(c(age, lactate, rpe))) secondary_criteria(out$rer_max, out$heart_rate_max, age, lactate, rpe)
   attr(out, "secondary_criteria") <- criteria
 
   if (verbose) {
     message(
-      max_label(out$plateau), ": ", signif(out$vo2max_absolute, 4), " ", unit_of(.data, vo2_column), " (",
-      out$averaging, ")."
+      max_label(out$plateau), ": ", signif(out$vo2max_absolute, 4), " ", vo2_unit, " (", out$averaging, ")."
     )
     if (!is.null(level$note)) message(level$note)
     if (!is.null(criteria)) {
@@ -730,7 +740,7 @@ plot_max <- function(breaths, vo2_column, result, lines, unit, peak_x, cutoff = 
 #' for the incremental test, and compares the two.
 #'
 #' @param .data Data retrieved from `read_data()` that hold the bout: the file of the test, or another file.
-#' @param vo2_max The result of `vo2_max()` or `perform_max()` for the incremental test, or its highest VO2 as a number.
+#' @param vo2max The result of `vo2_max()` or `perform_max()` for the incremental test, or its highest VO2 as a number.
 #' @param bout_start,bout_end The time in the file, in seconds, at which the bout started and ended. Default of
 #' `bout_end` to the end of the file.
 #' @param tolerance By how much the VO2 of the bout may be above the VO2 of the test, in percent, for the test to
@@ -780,10 +790,10 @@ plot_max <- function(breaths, vo2_column, result, lines, unit, peak_x, cutoff = 
 #' @examples
 #' ## the last three minutes of the example file stand in for a verification bout
 #' df <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
-#' vo2_verification(df, vo2_max = 3500, bout_start = 740, verbose = FALSE)
+#' vo2_verification(df, vo2max = 3500, bout_start = 740, verbose = FALSE)
 vo2_verification <- function(
   .data,
-  vo2_max,
+  vo2max,
   bout_start,
   bout_end = NULL,
   vo2_column = "VO2",
@@ -808,17 +818,17 @@ vo2_verification <- function(
     )
   }
   averaging <- describe_average(average_method, average_length, average_unit)
-  if (is.data.frame(vo2_max)) {
-    if (!identical(vo2_max$averaging, averaging)) {
+  if (is.data.frame(vo2max)) {
+    if (!identical(vo2max$averaging, averaging)) {
       warning(
-        "The incremental test was averaged differently (", vo2_max$averaging, "): the two values are not comparable.",
+        "The incremental test was averaged differently (", vo2max$averaging, "): the two values are not comparable.",
         call. = FALSE
       )
     }
-    vo2_max <- vo2_max$vo2max_absolute
+    vo2max <- vo2max$vo2max_absolute
   }
-  if (!is.numeric(vo2_max) || length(vo2_max) != 1 || is.na(vo2_max) || vo2_max <= 0) {
-    stop("`vo2_max` must be the result of `vo2_max()` or `perform_max()`, or one positive number.", call. = FALSE)
+  if (!is.numeric(vo2max) || length(vo2max) != 1 || is.na(vo2max) || vo2max <= 0) {
+    stop("`vo2max` must be the result of `vo2_max()` or `perform_max()`, or one positive number.", call. = FALSE)
   }
 
   breaths <- data.frame(time = time[in_bout], vo2 = .data[[vo2_column]][in_bout])
@@ -827,16 +837,16 @@ vo2_verification <- function(
   bout <- highest_value(average_rows(breaths, average_method, average_length, average_unit)$vo2)
 
   out <- tibble::tibble(
-    vo2max_incremental = vo2_max,
+    vo2max_incremental = vo2max,
     vo2_verification = bout,
-    difference = bout - vo2_max,
-    difference_percent = 100 * (bout - vo2_max) / vo2_max,
+    difference = bout - vo2max,
+    difference_percent = 100 * (bout - vo2max) / vo2max,
     bout_duration = bout_end - bout_start,
     ## two to three minutes are needed (Schaun, 2017): a lower VO2 in a shorter bout neither confirms nor refutes
-    verified = if (bout_end - bout_start < 120 && bout < vo2_max) {
+    verified = if (bout_end - bout_start < 120 && bout < vo2max) {
       NA
     } else {
-      100 * (bout - vo2_max) / vo2_max <= tolerance
+      100 * (bout - vo2max) / vo2max <= tolerance
     },
     averaging = averaging
   )

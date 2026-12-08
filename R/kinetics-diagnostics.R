@@ -30,7 +30,7 @@
 #' interpolated, because interpolation ties each second to the next: in simulated tests that one exponential
 #' described, the runs test rejected 13 to 16% of them on the residuals of the fit, and 1 to 5% on the breaths.
 #'
-#' @return a `kinetics_diagnostics` object: a list with `fit` (the data points that were fitted and the curve:
+#' @return a `whippr_kinetics_diagnostics` object: a list with `fit` (the data points that were fitted and the curve:
 #' `time`, `vo2`, `fitted`), `residuals` (one row per bin: `time`, `residual`, `breaths`, `standardized`), `runs`
 #' (the runs test), `parameters`, `starts` (the parameters and the residual sum of squares, `deviance`, that each start
 #' ended at), `models` ([kinetics_fit_quality()]), `curves` (the two models over the whole transition), `transitions`
@@ -121,12 +121,12 @@ kinetics_diagnostics <- function(x) {
       windows = windows,
       info = c(info, list(end_searched = searched))
     ),
-    class = "kinetics_diagnostics"
+    class = "whippr_kinetics_diagnostics"
   )
 }
 
 #' @export
-print.kinetics_diagnostics <- function(x, ...) {
+print.whippr_kinetics_diagnostics <- function(x, ...) {
   info <- x$info
   n <- nrow(x$transitions)
   tau <- x$parameters[x$parameters$term == "tau", ]
@@ -174,7 +174,7 @@ print.kinetics_diagnostics <- function(x, ...) {
 #' @param object The result of [kinetics_diagnostics()].
 #' @param ... Not used.
 #' @export
-autoplot.kinetics_diagnostics <- function(object, ...) {
+autoplot.whippr_kinetics_diagnostics <- function(object, ...) {
   colours <- whippr_colours()
   info <- object$info
   residuals <- as.data.frame(object$residuals)

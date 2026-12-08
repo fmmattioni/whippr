@@ -5,7 +5,7 @@
 \title{Perform VO2 kinetics fitting}
 \usage{
 perform_kinetics(
-  .data_processed,
+  .data,
   intensity_domain = c("moderate", "heavy", "severe"),
   fit_level = 0.95,
   fit_model = c("mono", "bi", "tri"),
@@ -15,12 +15,12 @@ perform_kinetics(
   fit_transition_length = NULL,
   protocol_transient = c("on", "off"),
   protocol_work_rates = NULL,
-  vo2_max = NULL,
+  vo2max = NULL,
   verbose = TRUE
 )
 }
 \arguments{
-\item{.data_processed}{The data retrieved from \code{process_data()}.}
+\item{.data}{The data retrieved from \code{process_data()}.}
 
 \item{intensity_domain}{The exercise-intensity domain that the test was performed. Either \emph{moderate}, \emph{heavy}, or
 \emph{severe}.}
@@ -49,7 +49,7 @@ transition is the recovery. See \code{Recovery} below.}
 \item{protocol_work_rates}{The work rate of the baseline and of the transition, in watts, for example \code{c(20, 150)}.
 Default (\code{NULL}) leaves out the gain.}
 
-\item{vo2_max}{The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (\code{NULL}) leaves
+\item{vo2max}{The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (\code{NULL}) leaves
 out the values that are relative to it.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
@@ -59,7 +59,7 @@ a \code{\link[tibble:tibble-package]{tibble}} containing one row and the nested 
 \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
 \item{model_summary}{The parameters of the model, with their confidence intervals.}
-\item{model_derived}{The values derived from the parameters.}
+\item{model_derived}{The values derived from the parameters, with their unit.}
 \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 \item{plot_model}{The final plot of the fitted \code{model}.}
 \item{plot_window}{The plot of \code{fit_window}.}
@@ -72,7 +72,8 @@ cleaned (outliers removed) and processed
 \details{
 See \code{?vo2_kinetics} for the models and how the end of phase II is found.
 
-The values derived from the parameters (\code{model_derived}) are:
+The values derived from the parameters (\code{model_derived}) are given with their \code{unit}: seconds, the unit of VO2,
+its volume for the O2 deficit (mL when VO2 is in mL/min), per watt for the gain, or \%. They are:
 \itemize{
 \item \code{mean_response_time}: the time delay plus the time constant, the time at which the fitted curve covers 63\%
 of its rise, counted from the onset of the transition (Bell et al., 2001).
@@ -89,7 +90,7 @@ there is no steady state to compare with, so it is not given.
 \item \code{end_exercise_vo2}, \code{slow_component}, \code{slow_component_percent} (heavy and severe domains): the VO2 of the last
 30 seconds, how far it is above the level phase II is heading to, and that as a percentage of the whole
 response.
-\item \code{slow_component_reserve_percent}, \code{end_exercise_percent_max} (with \code{vo2_max}): the slow component as a
+\item \code{slow_component_reserve_percent}, \code{end_exercise_percent_max} (with \code{vo2max}): the slow component as a
 percentage of the room left between the level phase II is heading to and VO2max (Keir et al., 2016), and the
 VO2 at the end of exercise as a percentage of VO2max.
 }

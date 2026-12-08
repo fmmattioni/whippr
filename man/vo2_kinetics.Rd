@@ -25,7 +25,7 @@ vo2_kinetics(
   fit_phase_1_length = 20,
   fit_baseline_length = 120,
   fit_transition_length = NULL,
-  vo2_max = NULL,
+  vo2max = NULL,
   verbose = TRUE
 )
 }
@@ -89,7 +89,7 @@ seconds. Default to \code{20}.}
 or \code{"auto"} to find where phase II ends. Default (\code{NULL}) is \code{240} for the moderate domain and \code{"auto"} for the
 heavy and severe domains. See \verb{VO2 kinetics} below.}
 
-\item{vo2_max}{The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (\code{NULL}) leaves
+\item{vo2max}{The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (\code{NULL}) leaves
 out the values that are relative to it.}
 
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
@@ -102,7 +102,8 @@ a \link[tibble:tibble-package]{tibble} containing one row and the nested columns
 \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
 \item{model_summary}{The parameters of the model, with their confidence intervals.}
-\item{model_derived}{The values derived from the parameters. See \code{?perform_kinetics}.}
+\item{model_derived}{The values derived from the parameters (\code{term}, \code{estimate} and \code{unit}). See
+\code{?perform_kinetics}.}
 \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 \item{plot_model}{The final plot of the fitted \code{model}.}
 \item{plot_window}{The plot of \code{fit_window}.}

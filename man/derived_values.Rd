@@ -12,8 +12,9 @@ derived_values(
   intensity_domain,
   transient = "on",
   work_rates = NULL,
-  vo2_max = NULL,
-  o2_deficit = NULL
+  vo2max = NULL,
+  o2_deficit = NULL,
+  unit = ""
 )
 }
 \arguments{
@@ -29,12 +30,14 @@ derived_values(
 
 \item{work_rates}{The work rate of the baseline and of the transition, or \code{NULL}.}
 
-\item{vo2_max}{The maximal oxygen uptake of the participant, or \code{NULL}.}
+\item{vo2max}{The maximal oxygen uptake of the participant, or \code{NULL}.}
 
 \item{o2_deficit}{The O2 deficit, or \code{NULL}.}
+
+\item{unit}{The unit of VO2, \code{""} when it is not known.}
 }
 \value{
-a data frame with the columns \code{value}, \code{estimate} and \code{unit}
+a data frame with the columns \code{term}, \code{estimate} and \code{unit}
 }
 \description{
 Values derived from the fit

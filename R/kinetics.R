@@ -46,7 +46,7 @@
 #' @param fit_transition_length The length of the transition to perform the final exponential fit, in seconds,
 #' or `"auto"` to find where phase II ends. Default (`NULL`) is `240` for the moderate domain and `"auto"` for the
 #' heavy and severe domains. See `VO2 kinetics` below.
-#' @param vo2_max The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (`NULL`) leaves
+#' @param vo2max The maximal oxygen uptake of the participant, in the unit of the VO2 column. Default (`NULL`) leaves
 #' out the values that are relative to it.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
@@ -216,7 +216,8 @@
 #' \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 #' \item{model}{A `nls` object. The model used in the VO2 kinetics fitting.}
 #' \item{model_summary}{The parameters of the model, with their confidence intervals.}
-#' \item{model_derived}{The values derived from the parameters. See `?perform_kinetics`.}
+#' \item{model_derived}{The values derived from the parameters (`term`, `estimate` and `unit`). See
+#' `?perform_kinetics`.}
 #' \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 #' \item{plot_model}{The final plot of the fitted `model`.}
 #' \item{plot_window}{The plot of `fit_window`.}
@@ -266,7 +267,7 @@ vo2_kinetics <- function(
   fit_phase_1_length = 20,
   fit_baseline_length = 120,
   fit_transition_length = NULL,
-  vo2_max = NULL,
+  vo2max = NULL,
   verbose = TRUE
 ) {
   ## the data of one file, or a list with the data of each file: `detect_outliers()` checks how they were read
@@ -293,13 +294,13 @@ vo2_kinetics <- function(
   )
 
   data_processed <- process_data(
-    .data_outliers = data_outliers,
+    .data = data_outliers,
     fit_bin_average = fit_bin_average,
     fit_data = fit_data
   )
 
   data_kinetics <- perform_kinetics(
-    .data_processed = data_processed,
+    .data = data_processed,
     intensity_domain = intensity_domain,
     fit_level = fit_level,
     fit_model = fit_model,
@@ -309,7 +310,7 @@ vo2_kinetics <- function(
     fit_transition_length = fit_transition_length,
     protocol_transient = protocol_transient,
     protocol_work_rates = protocol_work_rates,
-    vo2_max = vo2_max,
+    vo2max = vo2max,
     verbose = verbose
   )
 
@@ -348,13 +349,14 @@ vo2_kinetics <- function(
 #' cleaned (outliers removed) and processed
 #' (interpolated, time-aligned, ensembled-averaged, and bin-averaged).
 #'
-#' @param .data_processed The data retrieved from `process_data()`.
+#' @param .data The data retrieved from `process_data()`.
 #' @inheritParams vo2_kinetics
 #'
 #' @details
 #' See `?vo2_kinetics` for the models and how the end of phase II is found.
 #'
-#' The values derived from the parameters (`model_derived`) are:
+#' The values derived from the parameters (`model_derived`) are given with their `unit`: seconds, the unit of VO2,
+#' its volume for the O2 deficit (mL when VO2 is in mL/min), per watt for the gain, or %. They are:
 #'
 #' * `mean_response_time`: the time delay plus the time constant, the time at which the fitted curve covers 63%
 #' of its rise, counted from the onset of the transition (Bell et al., 2001).
@@ -371,7 +373,7 @@ vo2_kinetics <- function(
 #' * `end_exercise_vo2`, `slow_component`, `slow_component_percent` (heavy and severe domains): the VO2 of the last
 #' 30 seconds, how far it is above the level phase II is heading to, and that as a percentage of the whole
 #' response.
-#' * `slow_component_reserve_percent`, `end_exercise_percent_max` (with `vo2_max`): the slow component as a
+#' * `slow_component_reserve_percent`, `end_exercise_percent_max` (with `vo2max`): the slow component as a
 #' percentage of the room left between the level phase II is heading to and VO2max (Keir et al., 2016), and the
 #' VO2 at the end of exercise as a percentage of VO2max.
 #'
@@ -384,14 +386,14 @@ vo2_kinetics <- function(
 #' \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 #' \item{model}{A `nls` object. The model used in the VO2 kinetics fitting.}
 #' \item{model_summary}{The parameters of the model, with their confidence intervals.}
-#' \item{model_derived}{The values derived from the parameters.}
+#' \item{model_derived}{The values derived from the parameters, with their unit.}
 #' \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
 #' \item{plot_model}{The final plot of the fitted `model`.}
 #' \item{plot_window}{The plot of `fit_window`.}
 #'
 #' @export
 perform_kinetics <- function(
-  .data_processed,
+  .data,
   intensity_domain = c("moderate", "heavy", "severe"),
   fit_level = 0.95,
   fit_model = c("mono", "bi", "tri"),
@@ -401,10 +403,10 @@ perform_kinetics <- function(
   fit_transition_length = NULL,
   protocol_transient = c("on", "off"),
   protocol_work_rates = NULL,
-  vo2_max = NULL,
+  vo2max = NULL,
   verbose = TRUE
 ) {
-  if (is.null(attr(.data_processed, "processed_data"))) {
+  if (is.null(attr(.data, "processed_data"))) {
     stop("It looks like you did not process your data with `process_data()`", call. = FALSE)
   }
   intensity_domain <- match.arg(intensity_domain)
@@ -424,11 +426,11 @@ perform_kinetics <- function(
   }
   if (protocol_transient == "off") {
     ## the gain and the slow component describe the onset of exercise
-    protocol_work_rates <- vo2_max <- NULL
+    protocol_work_rates <- vo2max <- NULL
   }
 
-  time_column <- attr(.data_processed, "time_column")
-  vo2_column <- attr(.data_processed, "vo2_column")
+  time_column <- attr(.data, "time_column")
+  vo2_column <- attr(.data, "vo2_column")
   time <- .data_processed[[time_column]]
   vo2 <- .data_processed[[vo2_column]]
 
@@ -534,9 +536,10 @@ perform_kinetics <- function(
     no_delay <- if (fit_model == "mono" && !fit_time_delay) model else deficit_model(time, vo2, baseline, fit_end)
     o2_deficit <- if (is.null(no_delay)) NA_real_ else prod(stats::coef(no_delay)[c("Amp", "tau")]) / 60
   }
+  unit <- unit_of(.data, vo2_column)
   model_derived <- derived_values(
     model_summary, amplitude, time[in_transition], vo2[in_transition],
-    intensity_domain, protocol_transient, protocol_work_rates, vo2_max, o2_deficit
+    intensity_domain, protocol_transient, protocol_work_rates, vo2max, o2_deficit, unit
   )
   if (fit_model != "mono" && protocol_transient == "on") {
     ## the slow component of the model, at the end of exercise
@@ -544,8 +547,7 @@ perform_kinetics <- function(
     model_derived <- rbind(
       model_derived,
       data.frame(
-        value = c("primary_amplitude", "slow_component_model"), estimate = c(amplitude, slow_component),
-        unit = "VO2 unit"
+        term = c("primary_amplitude", "slow_component_model"), estimate = c(amplitude, slow_component), unit = unit
       )
     )
   }
@@ -577,7 +579,7 @@ perform_kinetics <- function(
     fit_end = fit_end,
     protocol_transient = protocol_transient,
     protocol_work_rates = protocol_work_rates,
-    vo2_max = vo2_max
+    vo2max = vo2max
   )
   out
 }
@@ -742,18 +744,18 @@ hinge_line <- function(fit_window, colours) {
 #' bin-average is performed. With `fit_data = "breaths"` the breaths of all the transitions are kept as they are.
 #' Time zero is the onset of the transition: the baseline has negative times.
 #'
-#' @param .data_outliers The data retrived from `detect_outliers()`.
+#' @param .data The data retrieved from `detect_outliers()`.
 #' @param fit_bin_average The bin average to be performed for the final fit, in seconds. Default to `5`.
 #' @param fit_data `"bins"` (the default) or `"breaths"`. See `?vo2_kinetics`.
 #'
 #' @return a [tibble][tibble::tibble-package] with the data to be fitted.
 #' @export
-process_data <- function(.data_outliers, fit_bin_average = 5, fit_data = c("bins", "breaths")) {
+process_data <- function(.data, fit_bin_average = 5, fit_data = c("bins", "breaths")) {
   fit_data <- match.arg(fit_data)
   not_data <- c("x", "y", "fitted", "residual", "pred_low", "pred_high", "outlier", "phase")
   clean <- .data_outliers[!.data_outliers$outlier, setdiff(names(.data_outliers), not_data)]
 
-  metadata <- attributes(.data_outliers)
+  metadata <- attributes(.data)
   metadata$processed_data <- TRUE
   metadata$fit_data <- fit_data
 

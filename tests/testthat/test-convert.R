@@ -1,13 +1,13 @@
 test_that("vo2_to_energy() follows Weir by default and substrate_oxidation() on request", {
   expect_equal(vo2_to_energy(1000, rer = 0.82), 3.9 + 1.1 * 0.82)
-  expect_equal(vo2_to_energy(c(1, 2), rer = c(0.8, 0.9), unit = "L/min"), c(1, 2) * (3.9 + 1.1 * c(0.8, 0.9)))
+  expect_equal(vo2_to_energy(c(1, 2), rer = c(0.8, 0.9), from = "L/min"), c(1, 2) * (3.9 + 1.1 * c(0.8, 0.9)))
   ## the worked example of Jeukendrup and Wallis (2005)
   expect_equal(
     vo2_to_energy(2500, rer = 0.90, equation = "jeukendrup"),
     substrate_oxidation(data.frame(VO2 = 2.5, VCO2 = 2.25))$energy_expenditure
   )
   expect_equal(
-    vo2_to_energy(2.5, rer = 0.85, unit = "L/min", equation = "frayn"),
+    vo2_to_energy(2.5, rer = 0.85, from = "L/min", equation = "frayn"),
     substrate_oxidation(data.frame(VO2 = 2.5, VCO2 = 2.5 * 0.85), equation = "frayn")$energy_expenditure
   )
   ## the kcal per litre of oxygen of Peronnet and Massicotte (1991), Table 2: fat alone, half of each, glucose alone

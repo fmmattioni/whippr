@@ -17,7 +17,7 @@ test_that("process data works", {
 
   ## process data
   data_processed <- process_data(
-    .data_outliers = data_outliers,
+    .data = data_outliers,
     fit_bin_average = 5
   )
 

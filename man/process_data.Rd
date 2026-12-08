@@ -4,14 +4,10 @@
 \alias{process_data}
 \title{Process data for VO2 kinetics fitting}
 \usage{
-process_data(
-  .data_outliers,
-  fit_bin_average = 5,
-  fit_data = c("bins", "breaths")
-)
+process_data(.data, fit_bin_average = 5, fit_data = c("bins", "breaths"))
 }
 \arguments{
-\item{.data_outliers}{The data retrived from \code{detect_outliers()}.}
+\item{.data}{The data retrieved from \code{detect_outliers()}.}
 
 \item{fit_bin_average}{The bin average to be performed for the final fit, in seconds. Default to \code{5}.}
 

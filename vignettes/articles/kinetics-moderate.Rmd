@@ -268,8 +268,8 @@ The time constant is `r sprintf("%.1f", estimate("tau"))` s, known to within
 interval goes from `r sprintf("%.1f", estimate("tau", "conf_low"))` to
 `r sprintf("%.1f", estimate("tau", "conf_high"))` s. The next sections say what this interval means. The values
 derived from the parameters, such as the mean response time and the O<sub>2</sub> deficit, are in `model_derived`;
-they are described in [response time, O<sub>2</sub> deficit and recovery](kinetics-derived.html). The O<sub>2</sub>
-deficit is in the unit of V̇O<sub>2</sub> times minutes (`VO2 unit x min`): with V̇O<sub>2</sub> in mL/min, it is in mL.
+they are described in [response time, O<sub>2</sub> deficit and recovery](kinetics-derived.html). Each comes with its
+unit: the O<sub>2</sub> deficit is a volume, in mL when V̇O<sub>2</sub> is in mL/min.
 
 ```{r}
 kinetics$model_derived[[1]]
@@ -1052,6 +1052,7 @@ plan <- transitions_needed(
   noise_sd = noise,
   amplitude = fitted |> filter(term == "Amp") |> pull(estimate),
   tau = fitted |> filter(term == "tau") |> pull(estimate),
+  time_delay = fitted |> filter(term == "TD") |> pull(estimate),
   breath_interval = mean(diff(df$t))
 )
 plan

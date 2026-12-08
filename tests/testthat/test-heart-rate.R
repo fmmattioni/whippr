@@ -17,7 +17,7 @@ test_that("the end of each completed step of a step test calibrates the line", {
   expect_equal(c(line$intercept, line$slope), c(-1.4, 0.025))
   expect_equal(c(line$heart_rate_min, line$heart_rate_max, line$n_stages), c(92, 188, 9))
   expect_equal(res$vo2_estimated, 2.1)
-  expect_equal(attr(res, "vo2_unit"), "L/min")
+  expect_equal(attr(res, "units"), c(vo2_estimated = "L/min"))
 
   # the breaths flagged as outliers are left out, and a flag that is missing counts as kept
   step_test$outlier <- FALSE

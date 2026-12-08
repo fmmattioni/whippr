@@ -10,7 +10,7 @@ fatmax(
   vo2_column = "VO2",
   vco2_column = "VCO2",
   heart_rate_column = NULL,
-  vo2_max = NULL,
+  vo2max = NULL,
   equation = c("jeukendrup", "frayn", "peronnet"),
   average_last = 60,
   zone = 0.1,
@@ -28,8 +28,9 @@ dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
 
 \item{heart_rate_column}{The name (quoted) of the column containing the heart rate. Default to \code{NULL}.}
 
-\item{vo2_max}{The VO2max of the participant, in the unit of the file, to express the intensities as a percentage of
-it: a number, or the result of \code{vo2_max()}. Default to \code{NULL}.}
+\item{vo2max}{The VO2max of the participant, in the unit of the VO2 column, to express the intensities as a
+percentage of it: a number, or the result of \code{vo2_max()} or \code{perform_max()}. Default to \code{NULL}, and \code{NA} is taken
+too: no percentage.}
 
 \item{equation}{The equations: \code{"jeukendrup"} (the default), \code{"frayn"} or \code{"peronnet"}. See \code{Details}.}
 
@@ -48,10 +49,11 @@ Default to \code{0.1}.}
 \item{...}{Not used.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row per marker: \code{marker}, \code{vo2}, \code{percent_vo2max} (with
-\code{vo2_max}), \code{work_rate}, \code{heart_rate} (with \code{heart_rate_column}) and \code{fat_oxidation} (g/min) at that intensity.
-The maximal fat oxidation is the \code{fat_oxidation} of the \code{"Fatmax"} row. The values of the steps are in the
-\code{steps} attribute, and \code{\link[=autoplot]{autoplot()}} draws them with the fitted curve.
+a \link[tibble:tibble-package]{tibble} with one row per marker: \code{marker}, \code{vo2} (in the unit of the VO2
+column), \code{percent_vo2max} (with \code{vo2max}), \code{work_rate} (W), \code{heart_rate} (beats/min, with a heart rate column) and
+\code{fat_oxidation} (g/min) at that intensity. The maximal fat oxidation is the \code{fat_oxidation} of the \code{"Fatmax"} row.
+The attribute \code{units} gives the unit of each column. The values of the steps are in the \code{steps} attribute, and
+\code{\link[=autoplot]{autoplot()}} draws them with the fitted curve.
 }
 \description{
 From a step test, finds the highest rate of fat oxidation (MFO) and the intensity at which it occurs (Fatmax),

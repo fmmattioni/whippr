@@ -45,7 +45,10 @@ test_that("the highest values of the ramp test are the same", {
   expect_equal(res$work_rate_peak, 20 + 25 * 680 / 60)
   expect_equal(res$test_duration, 680)
   expect_equal(res$heart_rate_max, 193)
-  expect_equal(attr(res, "units"), c(VO2 = "ml/min", "VO2/Kg" = "ml/min/Kg", HR = "bpm", R = "---"))
+  expect_equal(attr(res, "units"), c(
+    vo2max_absolute = "mL/min", vo2max_relative = "mL/min/kg", work_rate_peak = "W", heart_rate_max = "beats/min",
+    final_increase = "mL/min/W", expected_increase = "mL/min/W", test_duration = "s"
+  ))
 })
 
 test_that("the average can be in bins or in breaths", {
@@ -218,7 +221,9 @@ test_that("the plateau of a step test compares the last two completed steps", {
   expect_equal(res$work_rate_peak, 250 + 25 * 16 / 180)
   expect_false(res$plateau)
   expect_equal(res$final_increase, 0.2253689777)
-  expect_equal(attr(res, "units")[["V'O2 (STPD)"]], "l/min")
+  expect_equal(attr(res, "units")[["vo2max_absolute"]], "L/min")
+  # per step, not per watt
+  expect_equal(attr(res, "units")[["final_increase"]], "L/min")
 })
 
 test_that("the messages name the value and the length of the test", {
@@ -253,7 +258,7 @@ test_that("perform_max returns a plot", {
 
 test_that("a verification bout is compared with the incremental test", {
   # the last three minutes of the file stand in for a bout
-  res <- vo2_verification(ramp, vo2_max = 3500, bout_start = 740, verbose = FALSE)
+  res <- vo2_verification(ramp, vo2max = 3500, bout_start = 740, verbose = FALSE)
   expect_named(res, c(
     "vo2max_incremental", "vo2_verification", "difference", "difference_percent", "bout_duration", "verified",
     "averaging"
@@ -263,7 +268,7 @@ test_that("a verification bout is compared with the incremental test", {
   expect_equal(res$difference_percent, 100 * 41.43527951 / 3500)
   expect_equal(res$bout_duration, 180)
   expect_true(res$verified)
-  expect_false(vo2_verification(ramp, vo2_max = 3500, bout_start = 740, tolerance = 1, verbose = FALSE)$verified)
+  expect_false(vo2_verification(ramp, vo2max = 3500, bout_start = 740, tolerance = 1, verbose = FALSE)$verified)
 
   # the result of the incremental test can be given
   incremental <- max_of(ramp_outliers)
@@ -284,11 +289,11 @@ test_that("a verification bout is compared with the incremental test", {
 
 test_that("a bout shorter than 2 minutes that stays below the test neither confirms nor refutes it", {
   bout <- simulate_vo2(duration = c(300, 180), work_rate = c(100, 300), seed = 3)
-  short <- suppressMessages(vo2_verification(bout, vo2_max = 3541, bout_start = 300, bout_end = 400))
+  short <- suppressMessages(vo2_verification(bout, vo2max = 3541, bout_start = 300, bout_end = 400))
   expect_true(is.na(short$verified))
-  expect_message(vo2_verification(bout, vo2_max = 3541, bout_start = 300, bout_end = 400), "under two minutes")
+  expect_message(vo2_verification(bout, vo2max = 3541, bout_start = 300, bout_end = 400), "under two minutes")
   # long enough, the same bout counts
-  expect_false(is.na(vo2_verification(bout, vo2_max = 3541, bout_start = 300, verbose = FALSE)$verified))
+  expect_false(is.na(vo2_verification(bout, vo2max = 3541, bout_start = 300, verbose = FALSE)$verified))
 })
 
 test_that("the peak work rate of a step test credits the part of the last step that was sustained", {

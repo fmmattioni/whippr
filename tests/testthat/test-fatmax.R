@@ -114,6 +114,10 @@ test_that("Fatmax is found from a test with a known fat oxidation", {
   expect_s3_class(res, "whippr_fatmax")
   expect_named(res, c("marker", "vo2", "percent_vo2max", "work_rate", "heart_rate", "fat_oxidation"))
   expect_equal(
+    attr(res, "units"),
+    c(vo2 = "L/min", percent_vo2max = "%", work_rate = "W", heart_rate = "beats/min", fat_oxidation = "g/min")
+  )
+  expect_equal(
     res$marker, c("Fatmax", "Fatmax zone, lower", "Fatmax zone, upper", "Fatmax (measured)", "Fatmin", "Crossover")
   )
   marker <- function(name) as.data.frame(res)[res$marker == name, ]
@@ -163,8 +167,10 @@ test_that("Fatmax takes the options and the result of vo2_max()", {
   silent <- function(...) fatmax(test, verbose = FALSE, ...)
 
   expect_true(all(is.na(silent()$percent_vo2max)))
+  expect_equal(silent(vo2max = data.frame(vo2max_absolute = 3.6))$percent_vo2max[1], 100 * 1.2 / 3.6, tolerance = 1e-3)
+  # a VO2max that is not known gives no percentage
+  expect_true(all(is.na(fatmax(test, vo2max = NA)$percent_vo2max)))
   expect_true(all(is.na(silent()$heart_rate)))
-  expect_equal(silent(vo2_max = data.frame(vo2max_absolute = 3.6))$percent_vo2max[1], 100 * 1.2 / 3.6, tolerance = 1e-3)
 
   # a wider zone
   wide <- silent(zone = 0.2)
@@ -208,13 +214,14 @@ test_that("Fatmax says what it cannot do and what to keep in mind", {
   )
   expect_error(fatmax(ramp), "found from a step test")
   expect_error(fatmax(simulate_fatmax(), vco2_column = "CO2"), "column CO2 does not exist")
+  expect_error(fatmax(simulate_fatmax(), vo2max = c(3.5, 3.6)), "one positive number")
   expect_error(
     fatmax(simulate_fatmax(steps = 3), verbose = FALSE),
     "at least four completed steps with a respiratory exchange ratio of 1 or less: there are 3"
   )
 
   expect_message(fatmax(simulate_fatmax(step_length = 120)), "The steps lasted 120 s")
-  expect_message(fatmax(simulate_fatmax(), vo2_max = 1.5), "above 75% of VO2max")
+  expect_message(fatmax(simulate_fatmax(), vo2max = 1.5), "above 75% of VO2max")
   # fat oxidation falls from the first step on
   falling <- simulate_fatmax()
   falling$VO2 <- falling$VO2 + 0.6

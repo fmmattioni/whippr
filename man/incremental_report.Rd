@@ -64,8 +64,8 @@ values of the indices are those of \code{\link[=incremental_indices]{incremental
 
 \strong{Values.} VO2max and the peak values come from \code{\link[=perform_max]{perform_max()}}, the mean response time from
 \code{\link[=incremental_mrt]{incremental_mrt()}}, the constant work rates of the thresholds from \code{\link[=incremental_work_rate]{incremental_work_rate()}}, the zones from
-\code{\link[=incremental_zones]{incremental_zones()}} and the indices from \code{\link[=incremental_indices]{incremental_indices()}}, each with its defaults. See those pages for
-how each is computed and what it rests on.
+\code{\link[=incremental_zones]{incremental_zones()}} (five zones, see \code{\link[=cpet_zones]{cpet_zones()}}) and the indices from \code{\link[=incremental_indices]{incremental_indices()}}, each otherwise
+with its defaults. See those pages for how each is computed and what it rests on.
 }
 \examples{
 \dontshow{if (requireNamespace("gt", quietly = TRUE) && requireNamespace("htmltools", quietly = TRUE)) withAutoprint(\{ # examplesIf}

@@ -262,7 +262,7 @@ slow_component_check <- function(x, info, check) {
   windows <- x$fit_window[[1]]
   derived <- x$model_derived[[1]]
   found <- if (is.null(windows)) {
-    derived$estimate[derived$value %in% c("slow_component", "slow_component_model")][1] > 0
+    derived$estimate[derived$term %in% c("slow_component", "slow_component_model")][1] > 0
   } else {
     !is.na(phase2_end(windows))
   }

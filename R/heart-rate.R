@@ -65,9 +65,9 @@
 #'
 #' @return a [tibble][tibble::tibble-package] with the `heart_rate`, the `vo2_estimated` (in the unit of
 #'   `vo2_column`) and `extrapolated`, a heart rate outside the calibrated range. When `heart_rate` is a data frame,
-#'   the last two columns are added to it. The line is in the `calibration` attribute (`intercept`, `slope`, `r`,
-#'   `heart_rate_min`, `heart_rate_max` and `n_stages`) and its points are in the `stages` attribute. [autoplot()]
-#'   draws them.
+#'   the last two columns are added to it. The attribute `units` gives the unit of `vo2_estimated`. The line is in the
+#'   `calibration` attribute (`intercept`, `slope`, `r`, `heart_rate_min`, `heart_rate_max` and `n_stages`) and its
+#'   points are in the `stages` attribute. [autoplot()] draws them.
 #'
 #' @references
 #' Ceesay, S. M., Prentice, A. M., Day, K. C., Murgatroyd, P. R., Goldberg, G. R., Scott, W., & Spurr, G. B. (1989).
@@ -207,7 +207,7 @@ vo2_from_heart_rate <- function(
     ),
     stages = tibble::as_tibble(stages),
     heart_rate_column = heart_rate_column,
-    vo2_unit = unit_of(calibration, vo2_column),
+    units = c(attr(out, "units"), vo2_estimated = unit_of(calibration, vo2_column)),
     class = c("whippr_heart_rate", class(out))
   )
 }
@@ -241,7 +241,8 @@ autoplot.whippr_heart_rate <- function(object, ...) {
         "VO2 = %.4g + %.4g x heart rate, r = %.3f, from %d stages", line$intercept, line$slope, line$r, line$n_stages
       )),
       caption = if (length(beyond)) "Dashed: heart rates outside the stages",
-      x = axis_label("Heart rate", "beats/min"), y = gas_label(axis_label("VO2", attr(object, "vo2_unit")))
+      x = axis_label("Heart rate", "beats/min"),
+      y = gas_label(axis_label("VO2", attr(object, "units")[["vo2_estimated"]]))
     ) +
     theme_whippr()
 }

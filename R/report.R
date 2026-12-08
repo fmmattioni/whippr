@@ -40,8 +40,8 @@
 #'
 #' **Values.** VO2max and the peak values come from [perform_max()], the mean response time from
 #' [incremental_mrt()], the constant work rates of the thresholds from [incremental_work_rate()], the zones from
-#' [incremental_zones()] and the indices from [incremental_indices()], each with its defaults. See those pages for
-#' how each is computed and what it rests on.
+#' [incremental_zones()] (five zones, see [cpet_zones()]) and the indices from [incremental_indices()], each otherwise
+#' with its defaults. See those pages for how each is computed and what it rests on.
 #'
 #' @return the path of the report, invisibly.
 #'

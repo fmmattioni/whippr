@@ -7,19 +7,19 @@
 vo2_to_energy(
   vo2,
   rer,
-  unit = c("mL/min", "L/min"),
+  from = c("mL/min", "L/min"),
   to = c("kcal/min", "kJ/min", "W"),
   equation = c("weir", "jeukendrup", "frayn", "peronnet"),
   intensity = c("moderate", "low")
 )
 }
 \arguments{
-\item{vo2}{The VO2, one value or a vector, in the unit given by \code{unit}.}
+\item{vo2}{The VO2, one value or a vector, in the unit given by \code{from}.}
 
 \item{rer}{The respiratory exchange ratio (VCO2 over VO2) at that VO2: one value for all, or one for each VO2. It
 has no default: see \code{Details} for the values to use when it was not measured.}
 
-\item{unit}{The unit of \code{vo2}: \code{"mL/min"} (the default) or \code{"L/min"}.}
+\item{from}{The unit of \code{vo2}: \code{"mL/min"} (the default) or \code{"L/min"}.}
 
 \item{to}{The unit of the energy: \code{"kcal/min"} (the default), \code{"kJ/min"} or \code{"W"}.}
 

@@ -69,11 +69,8 @@ autoplot(kinetics, type = "derived")
 ```
 
 ```{r values, include = FALSE}
-## the estimate of a term (model_summary) or of a value (model_derived)
-value <- function(table, name) {
-  column <- if ("term" %in% names(table)) "term" else "value"
-  table$estimate[table[[column]] == name]
-}
+## the estimate of a term (model_summary or model_derived)
+value <- function(table, name) table$estimate[table$term == name]
 summary_on <- kinetics$model_summary[[1]]
 derived_on <- kinetics$model_derived[[1]]
 ```

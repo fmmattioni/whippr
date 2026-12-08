@@ -181,7 +181,7 @@ incremental_zones <- function(
     heart_rate_from = from(heart_rate),
     heart_rate_to = to(heart_rate)
   )
-  attr(out, "peak_work_rate") <- peak
+  attr(out, "work_rate_peak") <- peak
   class(out) <- c("whippr_zones", class(out))
   out
 }
@@ -193,7 +193,7 @@ autoplot.whippr_zones <- function(object, ...) {
   on_zone <- whippr_colours("light")[["ink"]]
   zones <- as.data.frame(object)
   n <- nrow(zones)
-  peak <- attr(object, "peak_work_rate")
+  peak <- attr(object, "work_rate_peak")
   zones$start <- ifelse(is.na(zones$work_rate_from), 0, zones$work_rate_from)
   zones$end <- ifelse(is.na(zones$work_rate_to), peak, zones$work_rate_to)
   zones$middle <- (zones$start + zones$end) / 2

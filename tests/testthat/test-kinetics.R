@@ -11,10 +11,10 @@ analyse_heavy <- function(...) {
   )
 }
 estimates <- function(result) stats::setNames(result$model_summary[[1]]$estimate, result$model_summary[[1]]$term)
-derived <- function(result) stats::setNames(result$model_derived[[1]]$estimate, result$model_derived[[1]]$value)
+derived <- function(result) stats::setNames(result$model_derived[[1]]$estimate, result$model_derived[[1]]$term)
 
 test_that("phase II is isolated from the slow component in heavy exercise", {
-  result <- analyse_heavy(protocol_work_rates = c(20, 200), vo2_max = 3600)
+  result <- analyse_heavy(protocol_work_rates = c(20, 200), vo2max = 3600)
   fit <- estimates(result)
 
   # the end of phase II is found, and the fit stops there
@@ -22,7 +22,7 @@ test_that("phase II is isolated from the slow component in heavy exercise", {
   expect_gt(fit_end, 100)
   expect_lt(fit_end, 250)
   expect_s3_class(result$fit_window[[1]], "tbl_df")
-  expect_named(result$fit_window[[1]], c("end", "tau", "tau_interval", "Amp", "TD", "chi_square"))
+  expect_named(result$fit_window[[1]], c("end", "tau", "tau_interval", "amplitude", "time_delay", "chi_square"))
   expect_s3_class(result$plot_window[[1]], "patchwork")
 
   # fitting the whole transition would give a time constant of about 69 s
@@ -114,6 +114,7 @@ test_that("values are derived from a moderate transition", {
   processed <- result$data_processed[[1]]
   no_delay <- estimates(perform_kinetics(processed, intensity_domain = "moderate", fit_time_delay = FALSE))
   expect_equal(values[["o2_deficit"]], no_delay[["Amp"]] * no_delay[["tau"]] / 60)
+  expect_equal(result$model_derived[[1]]$unit, c("s", "s", "mL", "mL/min/W"))
   expect_equal(values[["gain"]], fit[["Amp"]] / 130)
 
   # no slow component in moderate exercise: the search fits the whole transition

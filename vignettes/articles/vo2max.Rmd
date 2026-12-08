@@ -818,7 +818,7 @@ bout <- simulate_vo2(
   seed = 3
 )
 
-verification <- vo2_verification(bout, vo2_max = max_test, bout_start = 300)
+verification <- vo2_verification(bout, vo2max = max_test, bout_start = 300)
 verification |>
   select(vo2max_incremental, vo2_verification, difference_percent, bout_duration, verified) |>
   as_table()
@@ -875,7 +875,7 @@ be adequate ([Schaun 2017](https://doi.org/10.1186/s40798-017-0112-1)). Cut the 
 that a lower value does not confirm the test:
 
 ```{r}
-short_bout <- vo2_verification(bout, vo2_max = max_test, bout_start = 300, bout_end = 400)
+short_bout <- vo2_verification(bout, vo2max = max_test, bout_start = 300, bout_end = 400)
 short_bout |>
   select(vo2_verification, difference_percent, bout_duration, verified) |>
   as_table()

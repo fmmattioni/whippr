@@ -3,10 +3,10 @@
 #' The energy that an oxygen uptake stands for, in kcal/min, kJ/min or watts, from the respiratory exchange ratio
 #' (RER) at which it was measured.
 #'
-#' @param vo2 The VO2, one value or a vector, in the unit given by `unit`.
+#' @param vo2 The VO2, one value or a vector, in the unit given by `from`.
 #' @param rer The respiratory exchange ratio (VCO2 over VO2) at that VO2: one value for all, or one for each VO2. It
 #'   has no default: see `Details` for the values to use when it was not measured.
-#' @param unit The unit of `vo2`: `"mL/min"` (the default) or `"L/min"`.
+#' @param from The unit of `vo2`: `"mL/min"` (the default) or `"L/min"`.
 #' @param to The unit of the energy: `"kcal/min"` (the default), `"kJ/min"` or `"W"`.
 #' @param equation `"weir"` (the default), the equation of [resting_metabolic_rate()], or `"jeukendrup"`, `"frayn"`
 #'   or `"peronnet"`, the equations of [substrate_oxidation()].
@@ -80,12 +80,12 @@
 vo2_to_energy <- function(
   vo2,
   rer,
-  unit = c("mL/min", "L/min"),
+  from = c("mL/min", "L/min"),
   to = c("kcal/min", "kJ/min", "W"),
   equation = c("weir", "jeukendrup", "frayn", "peronnet"),
   intensity = c("moderate", "low")
 ) {
-  unit <- match.arg(unit)
+  from <- match.arg(from)
   to <- match.arg(to)
   equation <- match.arg(equation)
   intensity <- match.arg(intensity)
@@ -102,7 +102,7 @@ vo2_to_energy <- function(
   }
   rer <- pmin(pmax(rer, 0.7), 1)
 
-  litres <- if (unit == "L/min") vo2 else vo2 / 1000
+  litres <- if (from == "L/min") vo2 else vo2 / 1000
   kcal_per_litre <- if (equation == "weir") {
     weir_kcal[["vo2"]] + weir_kcal[["vco2"]] * rer
   } else {

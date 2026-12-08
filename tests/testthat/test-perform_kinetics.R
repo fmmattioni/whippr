@@ -17,12 +17,12 @@ test_that("core vo2 kinetics function works", {
 
   ## process data
   data_processed <- process_data(
-    .data_outliers = data_outliers,
+    .data = data_outliers,
     fit_bin_average = 5
   )
 
   data_kinetics <- perform_kinetics(
-    .data_processed = data_processed,
+    .data = data_processed,
     intensity_domain = "moderate",
     fit_level = 0.95,
     fit_phase_1_length = 20,

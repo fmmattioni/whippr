@@ -7,8 +7,9 @@
 #' @param vo2_column,vco2_column The names (quoted) of the columns containing the oxygen uptake and the carbon
 #' dioxide output. Default to `"VO2"` and `"VCO2"`.
 #' @param heart_rate_column The name (quoted) of the column containing the heart rate. Default to `NULL`.
-#' @param vo2_max The VO2max of the participant, in the unit of the file, to express the intensities as a percentage of
-#' it: a number, or the result of `vo2_max()`. Default to `NULL`.
+#' @param vo2max The VO2max of the participant, in the unit of the VO2 column, to express the intensities as a
+#' percentage of it: a number, or the result of `vo2_max()` or `perform_max()`. Default to `NULL`, and `NA` is taken
+#' too: no percentage.
 #' @param average_last How many seconds at the end of each step are averaged. Default to `60`.
 #' @param zone The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum.
 #' Default to `0.1`.
@@ -58,10 +59,11 @@
 #'   average, and the two "should not be used interchangeably" (Hogan et al., 2026).
 #' * From about 75% of VO2max the calculation of fat oxidation may not be accurate (Jeukendrup and Wallis, 2005).
 #'
-#' @return a [tibble][tibble::tibble-package] with one row per marker: `marker`, `vo2`, `percent_vo2max` (with
-#' `vo2_max`), `work_rate`, `heart_rate` (with `heart_rate_column`) and `fat_oxidation` (g/min) at that intensity.
-#' The maximal fat oxidation is the `fat_oxidation` of the `"Fatmax"` row. The values of the steps are in the
-#' `steps` attribute, and [autoplot()] draws them with the fitted curve.
+#' @return a [tibble][tibble::tibble-package] with one row per marker: `marker`, `vo2` (in the unit of the VO2
+#' column), `percent_vo2max` (with `vo2max`), `work_rate` (W), `heart_rate` (beats/min, with a heart rate column) and
+#' `fat_oxidation` (g/min) at that intensity. The maximal fat oxidation is the `fat_oxidation` of the `"Fatmax"` row.
+#' The attribute `units` gives the unit of each column. The values of the steps are in the `steps` attribute, and
+#' [autoplot()] draws them with the fitted curve.
 #'
 #' @references
 #' Achten, J., Gleeson, M., & Jeukendrup, A. E. (2002). Determination of the exercise intensity that elicits maximal
@@ -121,7 +123,7 @@ fatmax <- function(
   vo2_column = "VO2",
   vco2_column = "VCO2",
   heart_rate_column = NULL,
-  vo2_max = NULL,
+  vo2max = NULL,
   equation = c("jeukendrup", "frayn", "peronnet"),
   average_last = 60,
   zone = 0.1,
@@ -198,7 +200,7 @@ fatmax <- function(
   out <- tibble::tibble(
     marker = markers$marker,
     vo2 = markers$vo2,
-    percent_vo2max = if (is.null(vo2_max)) NA_real_ else 100 * markers$vo2 / vo2_max,
+    percent_vo2max = if (is.null(vo2max)) NA_real_ else 100 * markers$vo2 / vo2max,
     work_rate = at_vo2(steps$work_rate),
     heart_rate = at_vo2(steps$heart_rate),
     fat_oxidation = c(
@@ -228,7 +230,7 @@ fatmax <- function(
     if (step_length < 180) {
       message("The steps lasted ", step_length, " s: Fatmax tests use steps of at least 3 min (Achten et al., 2002).")
     }
-    if (!is.null(vo2_max) && out$percent_vo2max[1] > 75) {
+    if (isTRUE(out$percent_vo2max[1] > 75)) {
       message(
         "Fatmax is above 75% of VO2max, where the calculation of fat oxidation may not be accurate ",
         "(Jeukendrup and Wallis, 2005)."
@@ -238,7 +240,10 @@ fatmax <- function(
 
   structure(
     out, steps = tibble::as_tibble(steps), curve = curve, crossover = crossover, zone = zone,
-    unit = unit_of(.data, vo2_column),
+    units = c(
+      vo2 = unit_of(.data, vo2_column), percent_vo2max = "%", work_rate = "W", heart_rate = "beats/min",
+      fat_oxidation = "g/min"
+    ),
     class = c("whippr_fatmax", class(out))
   )
 }
@@ -265,7 +270,7 @@ autoplot.whippr_fatmax <- function(object, ...) {
   zone <- c(marker("Fatmax zone, lower")$vo2, marker("Fatmax zone, upper")$vo2)
   width <- diff(range(steps$vo2))
   height <- max(steps$fat_oxidation, curve$fat_oxidation)
-  unit <- attr(object, "unit")
+  unit <- attr(object, "units")[["vo2"]]
   ## the labels have several lines, which cannot hold the symbols of gas_label(): they give the VO2 by its value
   where <- c(
     if (!is.na(top$work_rate)) sprintf("%.0f W", top$work_rate),

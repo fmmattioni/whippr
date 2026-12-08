@@ -2,12 +2,12 @@
 % Please edit documentation in R/kinetics-diagnostics.R
 \name{kinetics_diagnostics}
 \alias{kinetics_diagnostics}
-\alias{autoplot.kinetics_diagnostics}
+\alias{autoplot.whippr_kinetics_diagnostics}
 \title{Check the fit of a VO2 kinetics analysis}
 \usage{
 kinetics_diagnostics(x)
 
-\method{autoplot}{kinetics_diagnostics}(object, ...)
+\method{autoplot}{whippr_kinetics_diagnostics}(object, ...)
 }
 \arguments{
 \item{x}{The result of \code{\link[=vo2_kinetics]{vo2_kinetics()}}.}
@@ -17,7 +17,7 @@ kinetics_diagnostics(x)
 \item{...}{Not used.}
 }
 \value{
-a \code{kinetics_diagnostics} object: a list with \code{fit} (the data points that were fitted and the curve:
+a \code{whippr_kinetics_diagnostics} object: a list with \code{fit} (the data points that were fitted and the curve:
 \code{time}, \code{vo2}, \code{fitted}), \code{residuals} (one row per bin: \code{time}, \code{residual}, \code{breaths}, \code{standardized}), \code{runs}
 (the runs test), \code{parameters}, \code{starts} (the parameters and the residual sum of squares, \code{deviance}, that each start
 ended at), \code{models} (\code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}), \code{curves} (the two models over the whole transition), \code{transitions}
