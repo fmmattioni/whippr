@@ -52,7 +52,11 @@ test_that("a VO2max is placed among the FRIEND values", {
   expect_equal(res$age_group, rep("30-39", 4))
   # 39.7 is the median of men aged 30 to 39 on a treadmill; 41.55 is halfway to the 60th percentile, 43.4
   expect_equal(res$percentile, c(NA, 50, 55, NA))
-  expect_equal(res$position[c(1, 4)], c("below the 10th percentile", "above the 90th percentile"))
+  expect_equal(
+    res$position,
+    c("lower than 90% of the group", "higher than 50% of the group", "higher than 55% of the group",
+      "higher than 90% of the group")
+  )
 
   # women, on a cycle ergometer: the 30th percentile at 50 to 59 years is 15.2
   expect_equal(vo2max_percentile(15.2, age = 59, sex = "female", mode = "cycle")$percentile, 30)
@@ -288,25 +292,49 @@ test_that("the economy plot draws the energy cost and the oxygen cost of each st
   expect_true("210" %in% plot_text(plot))
 })
 
-test_that("the percentile plot marks the value on the percentile curve of its reference group", {
+test_that("the percentile plot draws the value on the distribution of its reference group", {
   res <- vo2max_percentile(c(22, 43, 60), age = 34, sex = "male")
   expect_s3_class(res, "whippr_percentile")
   expect_equal(attr(res, "reference")$age_group, "30-39")
   plot <- autoplot(res)
   expect_s3_class(plot, "ggplot")
-  # the curve is the nine tabulated percentiles
+  # a bell curve, with the nine tabulated percentiles drawn as lines under it
   reference <- friend_reference[friend_reference$mode == "treadmill" & friend_reference$sex == "male", ][2, ]
-  expect_equal(plot$data$x, unname(unlist(reference[paste0("p", seq(10, 90, 10))])))
-  expect_equal(plot$data$y, seq(10, 90, 10))
+  edges <- unname(unlist(reference[paste0("p", seq(10, 90, 10))]))
+  expect_equal(plot$layers[[3]]$data$x, edges)
+  # several values: no area is shaded
+  expect_equal(nrow(plot$layers[[2]]$data), 0)
   expect_equal(plot$labels$title, gas_label("VO2max among the FRIEND reference values", bold = TRUE))
   expect_match(plot$labels$subtitle, "^Men aged 30 to 39, treadmill, n = 1,473")
   texts <- plot_text(plot)
-  expect_true(all(c("below 10th", "above 90th", "43.0 mL/kg/min") %in% texts))
+  expect_true(all(c("below the 10th percentile", "above the 90th percentile") %in% texts))
   expect_true(paste0(round(res$percentile[2]), "th percentile") %in% texts)
+  expect_true("43.0 mL/kg/min: higher than 59% of the group" %in% texts)
 
-  one <- autoplot(vo2max_percentile(30, age = 52, sex = "female", mode = "cycle"))
+  # one value: the shaded area left of it, with the 10% below the first bar, is its percentile
+  placed <- vo2max_percentile(30, age = 52, sex = "female", mode = "cycle")
+  one <- autoplot(placed)
   expect_match(one$labels$subtitle, "^Women aged 50 to 59, cycle ergometer")
-  expect_true("above 90th" %in% plot_text(one))
+  expect_true("above the 90th percentile" %in% plot_text(one))
+  inside <- vo2max_percentile(41.55, age = 34, sex = "male")
+  drawn <- autoplot(inside)
+  share <- function(data) sum(diff(data$x) * (utils::head(data$y, -1) + utils::tail(data$y, -1)) / 2)
+  expect_equal(max(drawn$layers[[2]]$data$x), 41.55)
+  expect_equal(100 * share(drawn$layers[[2]]$data) / share(drawn$layers[[1]]$data), inside$percentile, tolerance = 0.05)
+})
+
+test_that("the bell curve of each reference group lies close to its nine percentiles", {
+  for (i in seq_len(nrow(friend_reference))) {
+    group <- friend_reference[i, ]
+    age <- as.numeric(substr(group$age_group, 1, 2))
+    curve <- autoplot(vo2max_percentile(30, age = age, sex = group$sex, mode = group$mode))$layers[[1]]$data
+    below <- c(0, cumsum(diff(curve$x) * (utils::head(curve$y, -1) + utils::tail(curve$y, -1)) / 2))
+    drawn <- stats::approx(below / max(below), curve$x, seq(0.1, 0.9, 0.1))$y
+    tabulated <- unname(unlist(group[paste0("p", seq(10, 90, 10))]))
+    # the fit is within 0.4 and 1.8 mL/kg/min; the drawn curve leaves out its tails below 1% of its peak
+    expect_lt(max(abs(drawn - tabulated)), if (group$mode == "treadmill") 0.6 else 2.1)
+    expect_gt(min(curve$x), 0)
+  }
 })
 
 test_that("the threshold plot draws each variable against VO2, without the start of the test", {
