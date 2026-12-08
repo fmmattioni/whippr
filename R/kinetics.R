@@ -153,8 +153,9 @@
 #'
 #' The same analysis applies to any signal that is measured over the transitions: give its column in
 #' `vo2_column`. For heart rate, Gravelle et al. (2012) fitted a mono-exponential without time delay from the
-#' onset (`fit_time_delay = FALSE`). The time constant of that model fitted to VO2 is the mean response time of
-#' Whipp et al. (1982), provided that the data fitted reach the steady state.
+#' onset (`fit_time_delay = FALSE`). Fitted to VO2, the time constant of that model is not the mean response time: a
+#' curve without delay fitted to a response with one comes out slower, by 11 to 21% in simulated responses without
+#' noise fitted to 240 s. The mean response time is in `model_derived`.
 #'
 #' @details # Confidence intervals
 #'
@@ -352,11 +353,10 @@ vo2_kinetics <- function(
 #' * `time_to_steady_state`: the time delay plus four time constants, when 98% of the rise that phase II is
 #' heading to is covered. Keir et al. (2014) took the steady state from this time on; there is no agreed
 #' definition.
-#' * `o2_deficit` (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state:
-#' the amplitude times the time constant of one exponential without time delay, fitted from the onset to the end
-#' of the fit (Whipp et al., 1982). Whipp et al. advise against the time constant of a fit that leaves phase I
-#' out, as the default fit does, because it does not use the whole response. In the heavy and severe domains
-#' there is no steady state to compare with, so it is not given.
+#' * `o2_deficit` (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state
+#' (Whipp et al., 1982): the area between the level that phase II is heading to and the data that were fitted (the
+#' bins, or the breaths), from the onset to the end of the fit, by the trapezoidal rule. In the heavy and severe
+#' domains there is no steady state to compare with, so it is not given.
 #' * `recovery_vo2` (`protocol_transient = "off"`): the level that VO2 is heading to in recovery.
 #' * `gain`: the amplitude per watt of the step in work rate (with `protocol_work_rates`).
 #' * `end_exercise_vo2`, `slow_component`, `slow_component_percent` (heavy and severe domains): the VO2 of the last
@@ -523,11 +523,10 @@ perform_kinetics <- function(
     ## in recovery both exponentials lead to the final level
     amplitude <- amplitude + estimate[["Amp_sc"]]
   }
-  ## the O2 deficit of Whipp et al. (1982) needs one exponential without time delay, fitted from the onset
-  o2_deficit <- NULL
-  if (intensity_domain == "moderate" && protocol_transient == "on") {
-    no_delay <- if (fit_model == "mono" && !fit_time_delay) model else deficit_model(time, vo2, baseline, fit_end)
-    o2_deficit <- if (is.null(no_delay)) NA_real_ else prod(stats::coef(no_delay)[c("Amp", "tau")]) / 60
+  ## the O2 deficit: the area between the level that phase II is heading to and the data, from the onset to the end of
+  ## the fit (Whipp et al., 1982)
+  o2_deficit <- if (intensity_domain == "moderate" && protocol_transient == "on") {
+    area_under(time, baseline + amplitude - vo2, 0, fit_end)
   }
   unit <- unit_of(.data, vo2_column)
   model_derived <- derived_values(

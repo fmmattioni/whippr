@@ -150,34 +150,25 @@ autoplot.whippr_kinetics <- function(object, type = c("fit", "derived", "outlier
     )
 
   deficit <- if ("o2_deficit" %in% names(derived) && is.finite(derived[["o2_deficit"]])) {
-    no_delay <- if (settings$fit_model == "mono" && !isTRUE(settings$fit_time_delay)) {
-      model
-    } else {
-      deficit_model(time, vo2, baseline, settings$fit_end)
-    }
-    coefs <- stats::coef(no_delay)
-    need <- baseline + coefs[["Amp"]]
-    area <- data.frame(x = seq(0, settings$fit_end, length.out = 300))
-    area$y <- baseline + coefs[["Amp"]] * (1 - exp(-area$x / coefs[["tau"]]))
-    area$need <- need
-    demand <- data.frame(x = c(-60, 0, 0, settings$fit_end), y = c(baseline, baseline, need, need))
-    ## a volume: the unit of VO2 times minutes
-    volume <- if (unit == "") "" else if (grepl("/min$", unit)) sub("/min$", "", unit) else paste(unit, "x min")
+    ## the data from the onset to the end of the fit, under the level that phase II is heading to
+    inside <- time > 0 & time <= settings$fit_end
+    area <- data.frame(x = c(0, time[inside]), y = c(stats::approx(time, vo2, 0, ties = mean)$y, vo2[inside]))
+    area$need <- level
+    demand <- data.frame(x = c(-60, 0, 0, settings$fit_end), y = c(baseline, baseline, level, level))
     response("O2 deficit", "The oxygen not taken up while VO2 lags behind the step", until = settings$fit_end) +
       ggplot2::geom_ribbon(
         ggplot2::aes(x, ymin = y, ymax = need), data = area, inherit.aes = FALSE, fill = colours[["accent"]],
         alpha = 0.25
       ) +
       ggplot2::geom_path(data = demand, colour = colours[["second"]], linewidth = 0.7) +
-      ggplot2::geom_line(data = area, colour = colours[["curve"]], linewidth = 0.8) +
       ggplot2::annotate(
-        "text", x = 4, y = need, label = "what the work needs", hjust = 0, vjust = -0.7, size = 3,
+        "text", x = 4, y = level, label = "what the work needs", hjust = 0, vjust = -0.7, size = 3,
         colour = colours[["second"]]
       ) +
       label_layers(
-        0.4 * coefs[["tau"]], baseline + 0.8 * coefs[["Amp"]], label_x = coefs[["tau"]] + 20,
-        label_y = baseline + 0.35 * coefs[["Amp"]], value = trimws(paste(number(derived[["o2_deficit"]]), volume)),
-        detail = sprintf("the green area: the rise\n\u00d7 \u03c4 %.1f s, with no delay", coefs[["tau"]]),
+        0.5 * derived[["mean_response_time"]], baseline + 0.8 * rise, label_x = derived[["mean_response_time"]] + 20,
+        label_y = baseline + 0.35 * rise, value = trimws(paste(number(derived[["o2_deficit"]]), units[["o2_deficit"]])),
+        detail = sprintf("the green area: the level\nabove the data, 0 to %.0f s", settings$fit_end),
         colours = colours, bend = 0.25, dot = FALSE
       )
   }

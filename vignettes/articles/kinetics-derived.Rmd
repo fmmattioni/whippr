@@ -122,7 +122,9 @@ kinetics_checks(no_delay) |>
   filter(check == "Residuals")
 ```
 
-Use the model with no delay for the mean response time of Whipp et al., and the phase II fit for the time constant.
+So `mean_response_time` comes from the phase II fit, and the model with no delay is not a shortcut to it: fitted to
+simulated responses without noise, up to 240 s, its time constant was 11% longer than the simulated mean response
+time with a phase I of 25% of the rise, and 21% longer without phase I.
 
 [Whipp et al. (1982)](https://doi.org/10.1152/jappl.1982.52.6.1506) used this model for moderate exercise, where
 V̇O<sub>2</sub> reaches a steady state. Fit it over data that reach that steady state; the "Fit window" line of
@@ -207,12 +209,14 @@ green area has the same size as that rectangle: the O<sub>2</sub> deficit is the
 each phase by its share of the rise: `r share_1` &times; `r truth$phase1_tau` s for phase I, plus `r 1 - share_1`
 &times; (`r truth$time_delay` + `r truth$tau`) s for phase II, `r mrt` s.
 
-For moderate exercise, [Whipp et al. (1982)](https://doi.org/10.1152/jappl.1982.52.6.1506) showed the deficit to be the
-rise in V̇O<sub>2</sub> times the time constant of the model with no delay, fitted from the onset, and warned against
-the phase II fit, which leaves out the data of phase I. So `o2_deficit` always comes from that model, fitted over the
-same data, whatever model gives the time constant. V̇O<sub>2</sub> is a rate, a volume of oxygen per minute, and the
-deficit is a volume: a rate times a time. `model_derived` gives it in the unit of V̇O<sub>2</sub> times minutes
-(`VO2 unit x min`): with V̇O<sub>2</sub> in mL/min, the deficit is in mL.
+`o2_deficit` measures that area on the data: the level that phase II is heading to, baseline + Amp, minus the data
+that were fitted (the bins, or the breaths), from the onset to the end of the fit, added up by the trapezoidal rule.
+The data hold phase I as it was measured, so no model of phase I is needed. [Whipp et al.
+(1982)](https://doi.org/10.1152/jappl.1982.52.6.1506) computed the deficit as the rise times the time constant of the
+model with no delay, fitted from the onset; on simulated responses without noise that product came out 11 to 21% too
+large, the time constant being too long (see [mean response time](#mean-response-time)). V̇O<sub>2</sub> is a rate, a
+volume of oxygen per minute, and the deficit is a volume: a rate times a time. The `unit` column of `model_derived`
+says which: with V̇O<sub>2</sub> in mL/min, the deficit is in mL.
 
 ```{r deficit, include = FALSE}
 deficit <- value(derived_on, "o2_deficit")
@@ -220,8 +224,8 @@ phase_2 <- value(summary_on, "Amp") * (value(summary_on, "TD") + value(summary_o
 ```
 
 In the example it is `r round(deficit)` mL. The rise times TD + tau of the phase II fit would give
-`r round(phase_2)` mL, a difference of `r round(100 * abs(phase_2 - deficit) / deficit, 1)`%; with a longer phase I they
-can differ more.
+`r round(phase_2)` mL, `r round(100 * (phase_2 / deficit - 1))`% more: that model stays at the baseline through phase
+I, while the data already rise.
 
 whippr does not give the deficit for heavy and severe exercise. There the slow component makes V̇O<sub>2</sub> rise above
 the level that the steady-state requirement predicts, and the accumulated O<sub>2</sub> deficit computed from that
@@ -259,10 +263,9 @@ simulated_deficit <- value(gain_fit$model_derived[[1]], "o2_deficit")
 ```
 
 The gain comes out at `r sprintf("%.1f", value(gain_fit$model_derived[[1]], "gain"))` mL/min per W, for a simulated
-`r truth$gain`. On the same data `o2_deficit` is `r round(simulated_deficit)` mL,
-`r round(100 * abs(simulated_deficit / true_deficit - 1))`%
-`r if (simulated_deficit > true_deficit) "more" else "less"` than the `r round(true_deficit)` mL of the simulated
-response: the model with no delay follows the rise of phase I, which the simulator has as measured data do.
+`r truth$gain`. On the same data `o2_deficit` is `r round(simulated_deficit)` mL, against the `r round(true_deficit)`
+mL of the simulated response. Over 60 simulated tests of four transitions it was on average 0.4% below the simulated
+deficit, and 1.6% below without phase I.
 
 For moderate cycling, [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found 11.5
 &plusmn; 0.8 mL/min per W in six men, and [Rossiter (2011)](https://doi.org/10.1002/cphy.c090010) gives about 10 mL/min
@@ -631,13 +634,13 @@ area, the exponentials and the message.
 tribble(
   ~topic, ~advice, ~evidence, ~strength,
   "Mean response time",
-  "Say how it was computed: TD + tau of the phase II fit, or tau of a fit with no delay.",
+  "Say how it was computed: TD + tau of the phase II fit, or tau of a fit with no delay, which is longer.",
   "The two differed by 6 s in [Whipp et al. (1982)](https://doi.org/10.1152/jappl.1982.52.6.1506), 47.5 against
   41.4 s.",
   "Single study, n = 6",
   "O<sub>2</sub> deficit",
-  "Report it for moderate exercise only; whippr takes it from a fit with no delay.",
-  "The rise times the time constant of a fit with no delay ([Whipp et al.
+  "Report it for moderate exercise only; whippr measures the area between the level and the data.",
+  "The area between what the work needs and V̇O<sub>2</sub> ([Whipp et al.
   1982](https://doi.org/10.1152/jappl.1982.52.6.1506)); negative above the threshold ([Özyener et al.
   2003](https://doi.org/10.1007/s00421-003-0870-y)).",
   "Single studies, n = 6 and 10",

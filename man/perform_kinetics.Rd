@@ -82,11 +82,10 @@ of its rise, counted from the onset of the transition (Bell et al., 2001).
 \item \code{time_to_steady_state}: the time delay plus four time constants, when 98\% of the rise that phase II is
 heading to is covered. Keir et al. (2014) took the steady state from this time on; there is no agreed
 definition.
-\item \code{o2_deficit} (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state:
-the amplitude times the time constant of one exponential without time delay, fitted from the onset to the end
-of the fit (Whipp et al., 1982). Whipp et al. advise against the time constant of a fit that leaves phase I
-out, as the default fit does, because it does not use the whole response. In the heavy and severe domains
-there is no steady state to compare with, so it is not given.
+\item \code{o2_deficit} (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state
+(Whipp et al., 1982): the area between the level that phase II is heading to and the data that were fitted (the
+bins, or the breaths), from the onset to the end of the fit, by the trapezoidal rule. In the heavy and severe
+domains there is no steady state to compare with, so it is not given.
 \item \code{recovery_vo2} (\code{protocol_transient = "off"}): the level that VO2 is heading to in recovery.
 \item \code{gain}: the amplitude per watt of the step in work rate (with \code{protocol_work_rates}).
 \item \code{end_exercise_vo2}, \code{slow_component}, \code{slow_component_percent} (heavy and severe domains): the VO2 of the last

@@ -222,8 +222,9 @@ severe exercise.
 \section{Other signals}{
 The same analysis applies to any signal that is measured over the transitions: give its column in
 \code{vo2_column}. For heart rate, Gravelle et al. (2012) fitted a mono-exponential without time delay from the
-onset (\code{fit_time_delay = FALSE}). The time constant of that model fitted to VO2 is the mean response time of
-Whipp et al. (1982), provided that the data fitted reach the steady state.
+onset (\code{fit_time_delay = FALSE}). Fitted to VO2, the time constant of that model is not the mean response time: a
+curve without delay fitted to a response with one comes out slower, by 11 to 21\% in simulated responses without
+noise fitted to 240 s. The mean response time is in \code{model_derived}.
 }
 
 \section{Confidence intervals}{

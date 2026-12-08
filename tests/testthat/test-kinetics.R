@@ -110,12 +110,20 @@ test_that("values are derived from a moderate transition", {
   expect_named(values, c("mean_response_time", "time_to_steady_state", "o2_deficit", "gain"))
   expect_equal(values[["mean_response_time"]], 33.3406, tolerance = 1e-4)
   expect_equal(values[["time_to_steady_state"]], 93.5224, tolerance = 1e-4)
-  # Whipp et al. (1982): one exponential without delay from the onset; VO2 is in mL/min, so the deficit is in mL
+  # the O2 deficit is the area between the level and the data, from the onset to the end of the fit; VO2 is in
+  # mL/min, so the deficit is in mL
   processed <- result$data_processed[[1]]
-  no_delay <- estimates(perform_kinetics(processed, intensity_domain = "moderate", fit_time_delay = FALSE))
-  expect_equal(values[["o2_deficit"]], no_delay[["Amp"]] * no_delay[["tau"]] / 60)
+  level <- fit[["baseline"]] + fit[["Amp"]]
+  expect_equal(values[["o2_deficit"]], area_under(processed$t, level - processed$VO2, 0, 240))
   expect_equal(result$model_derived[[1]]$unit, c("s", "s", "mL", "mL/min/W"))
   expect_equal(values[["gain"]], fit[["Amp"]] / 130)
+
+  # a simulated rise of 800 mL/min with a mean response time of 35 s: a deficit of 800 x 35 / 60 = 467 mL
+  simulated <- vo2_kinetics(
+    simulate_vo2(c(360, 360), c(20, 100), noise = 0, drift = 0, seed = 1), "moderate", protocol_onsets = 360,
+    protocol_baseline_length = 300, protocol_transition_length = 360, verbose = FALSE
+  )
+  expect_equal(derived(simulated)[["o2_deficit"]], 800 * 35 / 60, tolerance = 0.02)
 
   # no slow component in moderate exercise: the search fits the whole transition
   expect_message(
@@ -225,8 +233,7 @@ test_that("a model without time delay is fitted from the onset", {
   expect_lt(min(result$data_fitted[[1]]$t[result$data_fitted[[1]]$t > 0]), 5)
   expect_equal(derived(result)[["mean_response_time"]], fit[["tau"]])
 
-  # when a steady state is reached, its time constant is the mean response time:
-  # about the time delay plus the time constant of the model with a delay
+  # on the example file its time constant is close to the time delay plus the time constant of the model with a delay
   kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
   analyse_moderate <- function(...) {
     vo2_kinetics(

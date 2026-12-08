@@ -114,16 +114,6 @@ best_fit <- function(formula, data, starts, lower = NULL, upper = NULL, name = "
   best
 }
 
-## The model of the O2 deficit of Whipp et al. (1982): one exponential without time delay, fitted from the onset;
-## `NULL` when it cannot be fitted
-deficit_model <- function(time, vo2, baseline, fit_end) {
-  from_onset <- is_fitted(time, 0, fit_end)
-  tryCatch(
-    fit_exponential(time[from_onset], vo2[from_onset], baseline, "mono", "on", time_delay = FALSE),
-    error = function(e) NULL
-  )
-}
-
 ## Which data are the baseline, and which are fitted: time is counted from the onset. A fit that starts at the
 ## onset does not take the onset itself, which belongs to the baseline.
 is_baseline <- function(time, fit_baseline_length) time >= -fit_baseline_length & time <= 0

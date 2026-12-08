@@ -281,8 +281,10 @@ test_that("the derived values are drawn on the data, one panel each", {
   expect_true(sprintf("%.1f s", values[["mean_response_time"]]) %in% plot_text(plot$patches$plots[[1]]))
   # the shaded area is the deficit: mL/min over seconds, in mL
   ribbon <- Filter(\(layer) inherits(layer$geom, "GeomRibbon"), plot$layers)[[1]]$data
-  area <- sum(diff(ribbon$x) * utils::head(ribbon$need - ribbon$y, -1)) / 60
-  expect_equal(area, values[["o2_deficit"]], tolerance = 0.02)
+  gap <- ribbon$need - ribbon$y
+  area <- sum(diff(ribbon$x) * (utils::head(gap, -1) + utils::tail(gap, -1)) / 2) / 60
+  expect_equal(area, values[["o2_deficit"]], tolerance = 0.01)
+  expect_true(paste(number(values[["o2_deficit"]]), "mL") %in% plot_text(plot))
 
   # with the work rates, the gain
   with_gain <- autoplot(analyse(protocol_work_rates = c(20, 150)), type = "derived")
