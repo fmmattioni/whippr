@@ -62,8 +62,18 @@ test_that("the kinetics plot labels the time constant and the slow component", {
     protocol_transition_length = 360, cleaning_baseline_fit = c("linear", "exponential", "exponential"), verbose = FALSE
   )
   response <- autoplot(moderate)[[1]]
-  expect_true(all(c("τ 20.1 s", "95% CI 17.0 to 23.1 s\n63% of the response at 33 s") %in% plot_text(response)))
+  # the tau is written in plotmath, which the pdf() device draws too
+  tau <- 'vphantom("()")*""*tau*" 20.1 s"'
+  expect_true(all(c(tau, "95% CI 17.0 to 23.1 s\n63% of the response at 33 s") %in% plot_text(response)))
   expect_equal(response$labels$y, gas_label("VO2 (mL/min)"))
+  file <- tempfile(fileext = ".pdf")
+  grDevices::pdf(file)
+  on.exit({
+    grDevices::dev.off()
+    unlink(file)
+  })
+  expect_no_warning(print(autoplot(moderate)))
+  expect_no_warning(print(autoplot(moderate, type = "derived")))
 
   heavy <- vo2_kinetics(
     simulate_heavy(c(300, 1500)), "heavy", protocol_onsets = c(300, 1500), protocol_baseline_length = 240,

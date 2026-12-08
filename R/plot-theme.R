@@ -123,14 +123,29 @@ label_layers <- function(x, y, label_x, label_y, value, detail, colours, hjust =
         colour = colours[["paper"]]
       )
     },
-    ggplot2::annotate(
-      "text", x = label_x, y = label_y, label = value, hjust = hjust, vjust = -0.25, fontface = "bold", size = 5,
-      colour = colours[["ink"]]
+    label_text(
+      label_x, label_y, value, hjust = hjust, vjust = -0.25, fontface = "bold", size = 5, colour = colours[["ink"]]
     ),
-    ggplot2::annotate(
-      "text", x = label_x, y = label_y, label = detail, hjust = hjust, vjust = 1.25, size = 3,
-      colour = colours[["muted"]], lineheight = 1
+    label_text(
+      label_x, label_y, detail, hjust = hjust, vjust = 1.25, size = 3, colour = colours[["muted"]], lineheight = 1
     )
+  )
+}
+
+## The text of a label. One with a tau is written in plotmath, line by line, because the fonts of the pdf() device
+## have no tau and plotmath draws it on every device. Each line is as tall as brackets, 0.94 of the font size in
+## Helvetica and Arial, and the lines are 1.2 font sizes apart, as those of a text are.
+label_text <- function(x, y, label, vjust, ...) {
+  if (!grepl("\u03c4", label)) return(ggplot2::annotate("text", x = x, y = y, label = label, vjust = vjust, ...))
+  lines <- strsplit(label, "\n", fixed = TRUE)[[1]]
+  code <- vapply(lines, function(line) {
+    pieces <- regmatches(line, gregexpr("\u03c4", line), invert = TRUE)[[1]]
+    paste0('vphantom("()")*', paste(encodeString(pieces, quote = "\""), collapse = "*tau*"))
+  }, "", USE.NAMES = FALSE)
+  step <- 1.2 / 0.94
+  ggplot2::annotate(
+    "text", x = x, y = y, label = code, parse = TRUE,
+    vjust = 1 + (vjust - 1) * length(lines) + (seq_along(lines) - 1) * step, ...
   )
 }
 
@@ -166,7 +181,10 @@ makeContent.whippr_pointer <- function(x) {
   center <- inches(x$to)
   ## the label sits on its start: the value above it (vjust -0.25), the detail below it (vjust 1.25)
   height <- function(label, size, face) {
-    text <- grid::textGrob(label, gp = grid::gpar(fontsize = size * ggplot2::.pt, fontface = face, lineheight = 1))
+    ## a tau, which the pdf() device cannot measure, counts as a t
+    text <- grid::textGrob(
+      gsub("\u03c4", "t", label), gp = grid::gpar(fontsize = size * ggplot2::.pt, fontface = face, lineheight = 1)
+    )
     grid::convertHeight(grid::grobHeight(text), "in", TRUE)
   }
   above <- 1.25 * height(x$value, 5, "bold") + 0.03

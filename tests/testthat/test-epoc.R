@@ -105,6 +105,14 @@ test_that("the plot shows the EPOC", {
   expect_s3_class(plot, "ggplot")
   expect_true(any(grepl("^EPOC [0-9.]+ L$", plot_text(plot))))
   expect_equal(plot$labels$y, gas_label("VO2 (mL/min)"))
+  # the time constants in the label are drawn on the pdf() device too
+  file <- tempfile(fileext = ".pdf")
+  grDevices::pdf(file)
+  on.exit({
+    grDevices::dev.off()
+    unlink(file)
+  })
+  expect_no_warning(print(plot))
 })
 
 test_that("breaths flagged as outliers are left out of the recovery", {

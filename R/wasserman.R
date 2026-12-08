@@ -321,7 +321,7 @@ plot_wasserman <- function(
         "rect", xmin = 0.5 * peak, xmax = 0.65 * peak, ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.35
       ),
       ggplot2::annotate(
-        "text", x = 0.5 * peak, y = Inf, label = "50\u201365%\nof the peak", hjust = 1.1, vjust = 1.3, size = 2.6,
+        "text", x = 0.5 * peak, y = Inf, label = "50 to 65%\nof the peak", hjust = 1.1, vjust = 1.3, size = 2.6,
         colour = colours[["muted"]], lineheight = 0.9
       ),
       points("vco2", colours[["curve"]]),
@@ -329,7 +329,7 @@ plot_wasserman <- function(
       x_label = "VO2 (L/min)", y_label = "VCO2 (L/min)", against_time = FALSE
     ),
     panel(
-      4, "Ventilatory equivalents", "minute", band(20, 30, "20\u201330", right = TRUE),
+      4, "Ventilatory equivalents", "minute", band(20, 30, "20 to 30", right = TRUE),
       target(35, "35", right = TRUE),
       pair("eq_o2", "eq_co2", c("VE/VO2", "VE/VCO2"))
     ),
@@ -356,7 +356,7 @@ plot_wasserman <- function(
         colour = colours[["muted"]], linewidth = 0.4, linetype = "22"
       ),
       ggplot2::annotate(
-        "text", x = end_vco2, y = slope_end(c(25, 35)), label = c("slope 25\u201330", "35"), hjust = 1,
+        "text", x = end_vco2, y = slope_end(c(25, 35)), label = c("slope 25 to 30", "35"), hjust = 1,
         vjust = c(1.6, -0.5), size = 2.6, colour = colours[["muted"]]
       ),
       points("ve", colours[["curve"]]), x_label = "VCO2 (L/min)", y_label = "VE (L/min)", against_time = FALSE
