@@ -17,3 +17,4 @@
 ^Rplots\.pdf$
 ^tests/testthat/testthat-problems\.rds$
 ^tests/testthat/_problems$
+^man/figures/readme$
