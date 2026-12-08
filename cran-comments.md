@@ -1,19 +1,8 @@
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 0 notes
 
-* This is a new release.
+## Submission
 
-## Comments from last submission
-
-Found the following (possibly) invalid URLs:
-     URL: https://korr.com/go/cardiocoach (moved to
-https://korr.com/go/cardiocoach/)
-       From: README.md
-       Status: 301
-       Message: Moved Permanently
-
-Please change http --> https, add trailing slashes, or follow moved
-content as appropriate.
-
-> All of the above has been corrected accordingly.
+This is a major update, from 0.1.4 to 1.0.0. Several functions were rewritten, and some arguments and result
+columns changed names (see NEWS.md). whippr has no reverse dependencies on CRAN.

@@ -59,12 +59,7 @@ cpet_text(report, title, text)
 
 cpet_page_break(report)
 
-cpet_save(
-  report,
-  file = "ramp-test-report.html",
-  pdf = FALSE,
-  open = interactive()
-)
+cpet_save(report, file, pdf = FALSE, open = interactive())
 }
 \arguments{
 \item{.data}{The data of a ramp test, retrieved either from \code{incremental_normalize()} or \code{detect_outliers()}.

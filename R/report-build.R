@@ -278,7 +278,7 @@ cpet_page_break <- function(report) {
 
 #' @rdname cpet_start
 #' @export
-cpet_save <- function(report, file = "ramp-test-report.html", pdf = FALSE, open = interactive()) {
+cpet_save <- function(report, file, pdf = FALSE, open = interactive()) {
   check_report(report)
   ## the page carries everything it needs (styles, tables, images), so it is written as it is
   writeLines(c("<!DOCTYPE html>", as.character(htmltools::doRenderTags(html_page(report)))), file, useBytes = TRUE)
@@ -384,10 +384,12 @@ html_page <- function(report) {
       tags$meta(charset = "utf-8"),
       tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
       tags$title(paste(c("Ramp test", report$header$name), collapse = ", ")),
-      tags$link(
-        rel = "stylesheet",
-        href = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap"
-      ),
+      if (getOption("whippr.web_font", TRUE)) {
+        tags$link(
+          rel = "stylesheet",
+          href = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap"
+        )
+      },
       tags$style(htmltools::HTML(report_css))
     ),
     tags$body(

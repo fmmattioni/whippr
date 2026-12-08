@@ -941,6 +941,7 @@ mrt <- incremental_mrt(ramp, method = "step", vo2_get = 2000, step_vo2 = moderat
 ##    in one report
 incremental_report(
   ramp,
+  file = "ramp-test-report.html",
   vo2_get = 2000,
   vo2_rcp = 2900,
   mrt = mrt,

@@ -9,6 +9,8 @@
 #' third, and the nine-panel plot with how the values were computed on the last. B4 has the shape of A4: printed on A4
 #' it is scaled to 84%, and the body text stays at 8 pt. To choose the sections, their order, or to add your lab's name
 #' and logo, build the report step by step with [cpet_start()]. Needs the gt and htmltools packages.
+#' `options(whippr.web_font = FALSE)` leaves out the link to the web font, so that the page loads nothing from the
+#' internet when it is opened.
 #'
 #' @param .data The data of a ramp test, retrieved either from `incremental_normalize()` or `detect_outliers()`.
 #' @param file Where to write the report, an `.html` file.
@@ -95,7 +97,7 @@
 #' )
 incremental_report <- function(
   .data,
-  file = "ramp-test-report.html",
+  file,
   ...,
   participant = list(),
   notes = NULL,
