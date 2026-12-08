@@ -9,6 +9,7 @@ transitions_needed(
   amplitude,
   target = 5,
   tau = 30,
+  time_delay = 15,
   breath_interval = 3,
   fit_level = 0.95,
   fit_phase_1_length = 20,
@@ -28,6 +29,9 @@ state, in the same unit.}
 constant that is wanted, in seconds. Default to \code{5}. See \code{Details}.}
 
 \item{tau}{The expected time constant, in seconds. Default to \code{30}.}
+
+\item{time_delay}{The expected time delay of phase II, in seconds. Default to \code{15}. The earlier phase II starts,
+the more of its rise falls before \code{fit_phase_1_length} and is left out of the fit, and the wider the interval.}
 
 \item{breath_interval}{The expected time between breaths, in seconds.
 Default to \code{3}.}

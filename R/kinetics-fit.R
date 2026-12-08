@@ -339,6 +339,8 @@ derived_values <- function(
 #' @param target Half the width of the confidence interval of the time
 #'   constant that is wanted, in seconds. Default to `5`. See `Details`.
 #' @param tau The expected time constant, in seconds. Default to `30`.
+#' @param time_delay The expected time delay of phase II, in seconds. Default to `15`. The earlier phase II starts,
+#'   the more of its rise falls before `fit_phase_1_length` and is left out of the fit, and the wider the interval.
 #' @param breath_interval The expected time between breaths, in seconds.
 #'   Default to `3`.
 #' @param fit_level The confidence level. Default to `0.95`.
@@ -391,6 +393,7 @@ transitions_needed <- function(
   amplitude,
   target = 5,
   tau = 30,
+  time_delay = 15,
   breath_interval = 3,
   fit_level = 0.95,
   fit_phase_1_length = 20,
@@ -405,9 +408,11 @@ transitions_needed <- function(
   }
 
   time <- seq(fit_phase_1_length, fit_transition_length, by = breath_interval)
-  ## how much the fitted curve moves with each parameter, at each breath; the time delay does not change the result
-  decay <- exp(-(time - 15) / tau)
-  gradient <- cbind(Amp = 1 - decay, TD = -amplitude * decay / tau, tau = -amplitude * decay * (time - 15) / tau^2)
+  ## how much the fitted curve moves with each parameter, at each breath
+  decay <- exp(-(time - time_delay) / tau)
+  gradient <- cbind(
+    Amp = 1 - decay, TD = -amplitude * decay / tau, tau = -amplitude * decay * (time - time_delay) / tau^2
+  )
   tau_variance <- solve(crossprod(gradient))["tau", "tau"]
 
   transitions <- seq_len(max_transitions)

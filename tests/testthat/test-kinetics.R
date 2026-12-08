@@ -294,6 +294,11 @@ test_that("the number of transitions needed follows the noise and the amplitude"
   # a slower response gives more data in the transient, but a wider interval in seconds
   expect_gt(transitions_needed(100, 1000, tau = 60)$tau_interval[1], plan$tau_interval[1])
 
+  # an earlier phase II puts more of its rise in phase I, which is left out: with a time delay of 10 s, 4 transitions
+  earlier <- transitions_needed(100, 1000, time_delay = 10)
+  expect_gt(earlier$tau_interval[1], plan$tau_interval[1])
+  expect_equal(min(earlier$transitions[earlier$enough]), 4)
+
   expect_error(transitions_needed(noise_sd = -1, amplitude = 1000), "positive")
   expect_error(transitions_needed(noise_sd = 100, amplitude = c(1, 2)), "positive")
 })
