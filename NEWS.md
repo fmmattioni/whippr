@@ -5,64 +5,59 @@
 * Plots write VO2, VCO2, VE, PETO2 and PETCO2 with their symbols. New `gas_label()` and `gas_code()` do the same in your own plots.
 * Result columns are in snake_case: `conf_low`, `conf_high`, `std_error`, `p_value`, `fitted`, `residual`, `pred_low`, `pred_high`, and in `vo2_max()` and `vo2_verification()` `vo2max_absolute`, `vo2max_relative`, `work_rate_peak`, `heart_rate_max`, `rer_max`, `vo2max_incremental` and `vo2_verification`.
 * `vo2_kinetics()` and `detect_outliers()` take the transitions from several files.
-* The plot of the fitted windows draws the two lines that give the end of phase II.
 * `incremental_normalize()` finds the end of the test when the file holds the recovery.
-* `perform_max()` and `vo2_max()` report the secondary criteria of VO2max when given `age`, `lactate` or `rpe`.
-* `autoplot()` draws the results of `cycling_efficiency()`, `running_economy()` and `vo2max_percentile()`.
-* `simulate_vo2()` ends exercise above the critical power at exhaustion (`w_prime`).
-* `simulate_vo2()` has phase I (`phase1_fraction`, `phase1_tau`) and the slow drift of long exercise (`drift`, `drift_start`), which can end a bout below the critical power.
-* New `vo2_to_energy()` converts VO2 to kcal/min, kJ/min or watts from the RER, and `convert_vo2()` converts VO2 between L/min, mL/min, mL/kg/min and METs.
-* `epoc()` and `maod()` give the units of their results.
-* New `plot_thresholds()` draws the responses of an incremental test against VO2, in the order of the [Exercise Thresholds App](https://exercisethresholds.com/), with the thresholds you give. It also takes averaged data.
-* New `incremental_zones()` builds three or five training zones from the thresholds, as constant work rates with VO2 and heart rate, and `autoplot()` draws them.
-* New `incremental_report()` writes a report of a ramp test on four ISO B4 pages (they print on A4 at 84%), and the `cpet_*()` functions build one section by section. New `gt_whippr()` styles a gt table.
+* `perform_max()` and `vo2_max()` report the secondary criteria of V̇O2max when given `age`, `lactate` or `rpe`.
+* New `vo2_to_energy()` converts V̇O2 to kcal/min, kJ/min or watts from the RER, and `convert_vo2()` converts V̇O2 between L/min, mL/min, mL/kg/min and METs.
+* New `plot_thresholds()` draws the responses of an incremental test against V̇O2, in the order of the [Exercise Thresholds App](https://exercisethresholds.com/), with the thresholds you give. It also takes averaged data.
+* New `incremental_zones()` builds three or five training zones from the thresholds, as constant work rates with V̇O2 and heart rate, and `autoplot()` draws them.
+* New `incremental_report()` writes a report of a ramp test to `file`, on four ISO B4 pages (they print on A4 at 84%), and the `cpet_*()` functions build one section by section. `options(whippr.web_font = FALSE)` keeps the report from loading its font from the web. New `gt_whippr()` styles a gt table.
 * New `incremental_compare()` compares two incremental tests of the same athlete against the test-retest noise.
-* New `simulate_vo2()` simulates the breath-by-breath VO2 of any sequence of loads, for teaching.
+* New `simulate_vo2()` simulates the breath-by-breath V̇O2 of any sequence of loads, for teaching, with phase I (`phase1_fraction`, `phase1_tau`), the slow drift of long exercise (`drift`, `drift_start`) and exhaustion above the critical power (`w_prime`).
 * New `substrate_totals()` gives the grams of fat and carbohydrate and the energy of a bout.
-* `fatmax()` has a `crossover` argument, and its plot shows the crossover point.
-* New `resting_metabolic_rate()` gives the resting metabolic rate from the steadiest minutes, with the predicted value.
-* New `maod()` gives the maximal accumulated oxygen deficit.
-* New `epoc()` gives the excess oxygen uptake after exercise.
-* New `vo2_from_heart_rate()` estimates VO2 from heart rate with an individual calibration.
-* New `acsm_vo2()` gives the VO2 of the ACSM metabolic equations.
+* New `resting_metabolic_rate()` gives the resting metabolic rate from the steadiest minutes, with the predicted value, and `autoplot()` draws it.
+* New `maod()` gives the maximal accumulated oxygen deficit, and `autoplot()` draws it.
+* New `epoc()` gives the excess oxygen uptake after exercise, and `autoplot()` draws it.
+* New `vo2_from_heart_rate()` estimates V̇O2 from heart rate with an individual calibration.
+* New `acsm_vo2()` gives the V̇O2 of the ACSM metabolic equations.
 * `print()` shows the metadata of the file above the data.
 * `read_data()` also finds the time column from its values.
 * A short "Get started" vignette replaces the two old vignettes, and the site has an article for each analysis, with the evidence behind its defaults.
 * Every plot has a new look, on white: the data and their fit in blue, the answer in green with its value written beside it. `options(whippr.style = "classic")` brings back the cream background. `theme_whippr()` has a `style` argument and a smaller default size.
 * whippr needs ggplot2 4.0.0 or later, and no longer the ggforce package.
-* New `incremental_indices()` gives the indices of an incremental test: OUES, VE/VCO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve. `autoplot()` draws each index on its data.
-* New `cycling_efficiency()` and `running_economy()` for step tests.
-* New `vo2max_percentile()` places a VO2max among the FRIEND reference values (`friend_reference`). New `fatmax_reference` data.
+* New `incremental_indices()` gives the indices of an incremental test: OUES, V̇E/V̇CO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve. `autoplot()` draws each index on its data.
+* New `cycling_efficiency()` and `running_economy()` for step tests, and `autoplot()` draws them.
+* New `vo2max_percentile()` places a V̇O2max among the FRIEND reference values (`friend_reference`), and `autoplot()` draws it. New `fatmax_reference` data.
 * New `plot_wasserman()` draws the nine-panel plot of an incremental test, with the values to look for in each panel.
-* New `substrate_oxidation()` calculates fat and carbohydrate oxidation and energy expenditure from VO2 and VCO2.
+* New `substrate_oxidation()` calculates fat and carbohydrate oxidation and energy expenditure from V̇O2 and V̇CO2.
 * New `fatmax()` finds the maximal fat oxidation, Fatmax, the Fatmax zone, Fatmin and the crossover point of a step test, and `autoplot()` draws them.
-* New `incremental_mrt()` estimates the mean response time of a ramp test, from a moderate bout before the ramp, a flat baseline followed by a straight rise, the back-extrapolation, or an exponential.
-* New `incremental_work_rate()` gives the constant work rate at which a VO2 of the ramp test is reached, with a correction above the gas exchange threshold (Caen's gap, or step-ramp-step).
+* New `incremental_mrt()` estimates the mean response time of a ramp test, from a moderate bout before the ramp, a flat baseline followed by a straight rise, the back-extrapolation, or an exponential, and `autoplot()` draws it.
+* New `incremental_work_rate()` gives the constant work rate at which a V̇O2 of the ramp test is reached, with a correction above the gas exchange threshold (Caen's gap, or step-ramp-step) up to `vo2_rcp`.
 * `perform_max()` and `vo2_max()` take the highest 30 consecutive seconds by default (`average_method = "rolling"`), and can average in breaths (`average_unit`).
-* `perform_max()` and `vo2_max()` test whether VO2 reached a plateau (`plateau`, `final_increase`, `expected_increase`), for ramp and step tests.
+* `perform_max()` and `vo2_max()` test whether V̇O2 reached a plateau (`plateau`, `final_increase`, `expected_increase`), for ramp and step tests.
 * `perform_max()` and `vo2_max()` analyse the test itself: the baseline and the recovery are left out. New `test_end` in `incremental_normalize()` marks the recovery.
-* `perform_max()` and `vo2_max()` return the duration of the test and how the values were averaged, with the units of the file in the `units` attribute. The peak work rate is no longer cut to a whole watt.
-* The VO2max plot shows the plateau test and the unit of the file. It no longer needs the ggforce and ggtext packages.
+* `perform_max()` and `vo2_max()` return the duration of the test and how the values were averaged, with the unit of each result column in the `units` attribute. The peak work rate is no longer cut to a whole watt.
+* `perform_max()` and `vo2_max()` no longer have a `plot` argument or column: `autoplot()` draws the result, with the plateau test and the unit of the file. It no longer needs the ggforce and ggtext packages.
+* `perform_max()` and `vo2_max()` read heart rate from `HR` and the RER from `R` by default, and leave them out when the file has no such column.
 * New `vo2_verification()` compares a verification bout with the incremental test.
 * The `mrt` argument of `vo2_max()` and the `...` of `incremental_normalize()` are gone.
-* whippr no longer exports the `%>%` pipe, and no longer depends on dplyr, tidyr, stringr, glue, cli and magrittr.
-* New `kinetics_checks()` runs a list of checks on a VO2 kinetics analysis.
+* whippr no longer exports the `%>%` pipe, and no longer depends on dplyr, tidyr, stringr, glue, cli, magrittr, purrr, zoo, broom, nlstools, lubridate and rlang.
+* New `kinetics_checks()` runs a list of checks on a V̇O2 kinetics analysis.
 * New `kinetics_transitions()` describes each transition, alone and left out, and flags the ones that stand out.
 * New `kinetics_fit_quality()` compares one exponential with two.
-* New `kinetics_diagnostics()` summarises the fit, and `autoplot()` draws it.
-* `vo2_kinetics()` returns a `whippr_kinetics` tibble that carries the settings of the analysis. `autoplot(type = "derived")` draws each derived value on the data.
+* New `kinetics_diagnostics()` summarises the fit in a `whippr_kinetics_diagnostics`, and `autoplot()` draws it.
+* `vo2_kinetics()` and `perform_kinetics()` return a `whippr_kinetics` tibble that carries the settings of the analysis. The `plot_model` and `plot_outliers` columns are gone: `autoplot()` draws the fit, and `type = "outliers"`, `"window"` or `"derived"` the outliers, the fitted windows or each derived value on the data.
 * `get_residuals()` and `model_diagnostics()` are gone, with the `model_residuals` and `plot_residuals` columns: use `kinetics_diagnostics()`.
 * New `fit_model = "tri"` also fits phase I, as a third exponential.
 * New `protocol_transient = "off"` analyses the recovery from exercise.
 * New `fit_time_delay = FALSE` fits a mono-exponential without time delay from the onset, as used for heart rate and for the mean response time.
-* New `transitions_needed()` gives the confidence interval of the time constant to expect from a number of transitions, before they are performed.
+* New `transitions_needed()` gives the confidence interval of the time constant to expect from a number of transitions, before they are performed, for a given time delay (`time_delay`).
 * `perform_kinetics()` stops with a clear message when the signal does not change.
-* `vo2_kinetics()` and `perform_kinetics()` analyse transitions in the heavy and severe domains: phase II is fitted on its own and the slow component is the VO2 at the end of exercise above the level phase II is heading to.
-* `fit_transition_length = "auto"` (the default in the heavy and severe domains) finds where phase II ends. `fit_window` and `plot_window` show the fits it is based on.
+* `vo2_kinetics()` and `perform_kinetics()` analyse transitions in the heavy and severe domains: phase II is fitted on its own and the slow component is the V̇O2 at the end of exercise above the level phase II is heading to.
+* `fit_transition_length = "auto"` (the default in the heavy and severe domains) finds where phase II ends. `fit_window` holds the fits it is based on, and `autoplot(type = "window")` draws them with the two lines that give the end of phase II.
 * New `fit_model = "bi"` fits a second exponential for the slow component.
 * New `fit_data = "breaths"` fits the breaths of all the transitions together.
-* New `model_derived` in the results: mean response time, time to steady state, O2 deficit, gain, slow component.
-* New `protocol_work_rates` and `vo2_max` arguments for the gain and the values relative to VO2max.
+* New `model_derived` in the results (`term`, `estimate`, `unit`): the mean response time and the time to steady state of the whole model, the O2 deficit, the gain and the slow component.
+* New `protocol_work_rates` and `vo2max` arguments for the gain and the values relative to V̇O2max.
 * `fit_bin_average`, `fit_phase_1_length`, `fit_baseline_length` and `fit_transition_length` have default values.
 * `vo2_kinetics()` and `perform_kinetics()` no longer print with the cli package; `...` is gone.
 * `run_manual_cleaner()` returns the data with the breaths excluded by hand in the `outlier` column, starts from the outliers found by `detect_outliers()`, and prints the `set_outliers()` call that repeats the cleaning. It needs the shiny package only.
@@ -73,13 +68,13 @@
 * `detect_outliers()` does not flag breaths in the first 20 seconds after an onset when it uses the model band (`cleaning_keep_early`).
 * `detect_outliers()` returns the `outlier` column as `TRUE` or `FALSE`.
 * `detect_outliers()`, `interpolate()` and `perform_average()` find the time column by its name, wherever it is in the data.
-* `interpolate()` gives the data at whole seconds and leaves out empty columns.
-* `process_data()` no longer needs `protocol_baseline_length`.
+* `interpolate()` gives the data at whole seconds and leaves out empty columns. `interpolate()` and `perform_average()` leave out the breaths flagged as outliers.
+* `process_data()` and `perform_kinetics()` take the data as `.data`, and leave out breaths without V̇O2. `process_data()` no longer needs `protocol_baseline_length`.
 * `normalize_first_breath()`, `normalize_time()`, `normalize_transitions()`, `predict_bands()`, `predict_bands_baseline()` and `predict_bands_transition()` are gone.
 * `read_data()` reads the file of any metabolic cart: the data table is found from the contents of the file. The `metabolic_cart` argument is gone (#16).
-* `read_data()` reads text files (comma, semicolon, tab) as well as Excel files, whatever the file extension.
+* `read_data()` reads text files (comma, semicolon, tab, with quoted fields, decimal commas and thousands separators) as well as Excel files, whatever the file extension.
 * `read_data()` keeps the participant, environment and test information of the file in the `metadata` attribute, the units of the columns in `units`, the events of the test in `events`, and a summary of how the file was read in `read_report`.
-* `read_data()` gives every time column in seconds, with the time column first.
+* `read_data()` gives every time column in seconds, with the time column first, reads units in brackets such as `(l/min)` and times in milliseconds, and stops when the file has no time column.
 * `read_data()` reads values such as `>.39` as numbers, and `-` or `n/a` as missing (#17).
 * `read_data()` has a `sheet` argument for Excel files with more than one sheet.
 * The print header no longer shows the metabolic cart.
