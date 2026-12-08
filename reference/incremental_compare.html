@@ -3,7 +3,10 @@
 VO2max, in peak work rate and in the VO2 at the thresholds, and whether each change is larger than two tests
 differ by when nothing changed."><meta property="og:description" content="Compares two incremental tests of the same athlete (for example before and after a training block): the change in
 VO2max, in peak work rate and in the VO2 at the thresholds, and whether each change is larger than two tests
-differ by when nothing changed."><meta property="og:image" content="https://fmmattioni.github.io/whippr/reference/figures/header.png"><meta property="og:image:alt" content="Tools for analysing gas exchange data"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@felipe_mattioni"><meta name="twitter:site" content="@felipe_mattioni"></head><body>
+differ by when nothing changed."><meta property="og:image" content="https://fmmattioni.github.io/whippr/reference/figures/header.png"><meta property="og:image:alt" content="Tools for analysing gas exchange data"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@felipe_mattioni"><meta name="twitter:site" content="@felipe_mattioni"><!-- Privacy-friendly analytics by Plausible --><script async src="https://plausible.io/js/pa-eLfI1eY0QcvOg6DtRKvY6.js"></script><script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -131,9 +134,10 @@ work rate in W.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A value moves between two tests even when fitness did not change, by the day-to-day variation of the athlete and the
-error of the measurement. Each change is therefore given with an interval, change ± z × √2 × typical error, where the
-typical error is the coefficient of variation (<code>cv</code>) times the value before: when nothing changed, the difference
-between two tests of the same athlete scatters by √2 typical errors (Hopkins, 2000). The <code>verdict</code> is
+error of the measurement. Each change is therefore given with an interval, change ± z × \(\sqrt{2}\) ×
+typical error, where the typical error is the coefficient of variation (<code>cv</code>) times the value before: when nothing
+changed, the difference between two tests of the same athlete scatters by \(\sqrt{2}\) typical errors
+(Hopkins, 2000). The <code>verdict</code> is
 <code>"beyond the noise"</code> when the whole interval lies beyond the smallest worthwhile change (<code>swc</code>; beyond zero by
 default), and <code>"within the noise"</code> otherwise. At the default 90%, an unchanged value is called beyond the noise in
 10% of comparisons. A change within the noise is not a sign that nothing changed: one pair of tests cannot tell.
