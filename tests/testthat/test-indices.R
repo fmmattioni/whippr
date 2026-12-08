@@ -166,7 +166,7 @@ test_that("the indices of the example ramp test are the same", {
     unname(value[c(
       "OUES", "VE/VCO2 slope", "VE/VCO2 slope, up to the RCP", "VE/VCO2 nadir", "VE/VCO2 at GET", "dVO2/dWR", "O2 pulse"
     )]),
-    c(3301.11296, 37.24007, 31.27658, 26.60341, 27.46586, 10.77278, 18.80796),
+    c(3300.81802, 37.23319, 31.27365, 26.60341, 27.54307, 10.76577, 18.80796),
     tolerance = 1e-6
   )
 })

@@ -27,17 +27,17 @@ test_that("the mean response time of the example test is the same", {
   linear <- mrt_of(vo2_get = 2000)
   expect_named(linear, c("method", "mrt", "mrt_work_rate", "conf_low", "conf_high", "baseline_vo2", "gain", "fit_end"))
   expect_equal(linear$method, "linear")
-  expect_equal(linear$mrt, 57.4584, tolerance = 1e-4)
+  expect_equal(linear$mrt, 57.3038, tolerance = 1e-4)
   # 25 W/min
   expect_equal(linear$mrt_work_rate, linear$mrt * 25 / 60)
-  expect_equal(c(linear$conf_low, linear$conf_high), c(42.7144, 72.2024), tolerance = 1e-4)
+  expect_equal(c(linear$conf_low, linear$conf_high), c(42.4115, 72.1961), tolerance = 1e-4)
   expect_equal(linear$baseline_vo2, 886.217, tolerance = 1e-4)
-  expect_equal(linear$gain, 9.86332, tolerance = 1e-4)
-  # the 30-s average of VO2 reaches 2000 at 318.5 s
-  expect_equal(linear$fit_end, 318.5)
+  expect_equal(linear$gain, 9.84835, tolerance = 1e-4)
+  # the 30-s average of VO2 reaches 2000 at 317.5 s
+  expect_equal(linear$fit_end, 317.5)
 
   exponential <- mrt_of(method = "exponential")
-  expect_equal(exponential$mrt, 81.1549, tolerance = 1e-4)
+  expect_equal(exponential$mrt, 79.6392, tolerance = 1e-4)
   expect_equal(exponential$fit_end, 680)
 
   expect_s3_class(linear, "whippr_mrt")
@@ -58,19 +58,19 @@ test_that("the back-extrapolation draws the rise back to the baseline", {
 
   back <- mrt_of(method = "extrapolation", vo2_get = 2000)
   expect_equal(back$method, "extrapolation")
-  expect_equal(back$mrt, 64.3895, tolerance = 1e-4)
-  expect_equal(c(back$conf_low, back$conf_high), c(42.5346, 86.2445), tolerance = 1e-4)
+  expect_equal(back$mrt, 64.1063, tolerance = 1e-4)
+  expect_equal(c(back$conf_low, back$conf_high), c(41.8462, 86.3664), tolerance = 1e-4)
 
   # by hand: the mean of the last two minutes of baseline, and the line from 120 s to the threshold
   test <- ramp[!ramp$outlier, ]
   baseline <- mean(test$VO2[test$t >= -120 & test$t <= 0])
-  line <- coef(lm(VO2 ~ t, test[test$t >= 120 & test$t <= 318.5, ]))
+  line <- coef(lm(VO2 ~ t, test[test$t >= 120 & test$t <= 317.5, ]))
   expect_equal(back$baseline_vo2, baseline)
   expect_equal(back$mrt, (baseline - line[[1]]) / line[[2]])
   expect_equal(back$gain, line[[2]] * 60 / 25)
 
   # less of the ramp left out
-  expect_equal(mrt_of(method = "extrapolation", vo2_get = 2000, fit_start = 60)$mrt, 62.7836, tolerance = 1e-4)
+  expect_equal(mrt_of(method = "extrapolation", vo2_get = 2000, fit_start = 60)$mrt, 62.6371, tolerance = 1e-4)
   expect_error(
     mrt_of(method = "extrapolation", vo2_get = 2000, fit_start = 310),
     "too few breaths in the baseline, or between `fit_start` \\(310 s\\)"
@@ -152,12 +152,12 @@ test_that("VO2 values are translated into constant work rates", {
   expect_equal(res$name, c("GET", "RCP"))
   expect_equal(res$domain, c("moderate", "heavy"))
   expect_equal(res$method, c("shift", "gap"))
-  expect_equal(res$ramp_work_rate, c(156.863, 235.371), tolerance = 1e-5)
+  expect_equal(res$ramp_work_rate, c(156.96998, 235.20782), tolerance = 1e-5)
 
   # by hand: the two lines of VO2 against the work rate of the ramp
   test <- ramp[ramp$protocol_phase == "ramp" & !ramp$outlier, ]
-  below <- coef(lm(VO2 ~ work_rate, test[test$t >= linear$mrt & test$t <= 318.5, ]))
-  above <- coef(lm(VO2 ~ work_rate, test[test$t > 318.5, ]))
+  below <- coef(lm(VO2 ~ work_rate, test[test$t >= linear$mrt & test$t <= 317.5, ]))
+  above <- coef(lm(VO2 ~ work_rate, test[test$t > 317.5, ]))
   at_get <- (2000 - below[[1]]) / below[[2]]
   at_rcp <- (2900 - above[[1]]) / above[[2]]
   expect_equal(res$ramp_work_rate, c(at_get, at_rcp))
@@ -166,7 +166,7 @@ test_that("VO2 values are translated into constant work rates", {
   expect_equal(res$work_rate[1], at_get - lag)
   # above it: the gap of Caen et al. (2020), with 14.2 mL/min/W
   expect_equal(res$work_rate[2], at_rcp - lag - (at_rcp - at_get) * (14.2 - above[[2]]) / 14.2)
-  expect_equal(res$work_rate, c(132.922, 194.385), tolerance = 1e-5)
+  expect_equal(res$work_rate, c(133.09340, 193.95998), tolerance = 1e-5)
 
   # another gain of constant work rate exercise
   lower <- incremental_work_rate(ramp, vo2 = 2900, mrt = linear, vo2_get = 2000, heavy_gain = 12.4)

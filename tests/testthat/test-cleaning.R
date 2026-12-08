@@ -51,7 +51,7 @@ test_that("both bands keep the good breaths and find the bad ones", {
   for (method in c("model", "local")) {
     clean <- detect(data, onsets, cleaning_method = method)
     # three standard deviations leave out about 3 good breaths in 1000
-    expect_lt(mean(clean$outlier), 0.02)
+    expect_lt(mean(clean$outlier), 0.005)
 
     spiked <- data
     spikes <- which(spiked$t > 420 & spiked$t < 700)[c(5, 30, 60)]
@@ -59,6 +59,16 @@ test_that("both bands keep the good breaths and find the bad ones", {
     found <- detect(spiked, onsets, cleaning_method = method)
     expect_true(all(found$outlier[match(spiked$t[spikes] - 400, found$x)]))
   }
+})
+
+test_that("about 3 good breaths in 1000 fall outside either band", {
+  set.seed(1)
+  time <- cumsum(stats::runif(20000, 2, 4))
+  noise <- stats::rnorm(20000, 0, 100)
+  rate <- function(vo2, band) mean(vo2 < band$pred_low | vo2 > band$pred_high, na.rm = TRUE)
+
+  expect_lt(rate(1000 + 0.1 * time + noise, local_bands(time, 1000 + 0.1 * time + noise, 3)), 0.004)
+  expect_lt(rate(1000 + noise, phase_bands(time, 1000 + noise, 3, "linear")), 0.004)
 })
 
 test_that("no breath is flagged right after the onset, where the model does not describe the response", {

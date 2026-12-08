@@ -92,12 +92,13 @@ early in the transition. No breath is therefore flagged in the first
 duration: the 20 seconds are the usual length of phase I, and a choice of
 this package.
 \item \code{"local"}: for each breath, a line is fitted to the 30 breaths around it,
-and the band is that line plus or minus \code{cleaning_sd} standard deviations
-of those breaths around their line. It needs no model of the response, so
+and the band is the prediction band of that line at the breath, as for
+\code{"model"}. It needs no model of the response, so
 it suits incremental tests and transitions that a mono-exponential does
 not describe. The published descriptions of this approach ("the local
 mean") do not say how many breaths to use: the 30 breaths are a choice of
-this package, made because shorter windows flag many good breaths.
+this package. With fewer breaths the band is wider, and with more a line
+no longer follows a curved response: both find fewer wrong breaths.
 }
 
 For a kinetics test, the time column of the result is counted from the

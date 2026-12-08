@@ -190,7 +190,7 @@ kinetics_checks(kinetics)
 #> ✔ Transitions         3 transitions.
 #> ✔ Time constant       20.1 s, known to within 3.1 s either way (95% interval 17.0 to 23.1 s).
 #> ✔ Bins                The 5-s bins are longer than the 2.9 s between breaths, so bins do not repeat the same breath.
-#> ✔ Residuals           The residuals cross the curve about as often as random noise would: 22 stretches above or below it, about 23 expected (p = 0.327). The curve follows the shape of the data.
+#> ✔ Residuals           The residuals cross the curve about as often as random noise would: 24 stretches above or below it, about 22 expected (p = 0.707). The curve follows the shape of the data.
 #> ✔ Fit window          The fit ends at 240 s, after the steady state (94 s).
 #> ✔ Slow component      No slow component: one exponential describes the whole transition as well as two.
 #> ✔ Starts              The fit was started from 3 different first guesses and all reached the same curve.

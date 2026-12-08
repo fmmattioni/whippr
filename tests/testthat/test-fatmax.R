@@ -243,8 +243,8 @@ test_that("the example step test gives the same numbers", {
     res <- fatmax(step_test, vo2_column = "V'O2 (STPD)", vco2_column = "V'CO2", heart_rate_column = "HF"),
     "no crossover in this test: carbohydrate gave at least 50% of the energy from the first step on"
   )
-  expect_equal(res$vo2[1:5], c(1.506236, 1.408495, 1.598264, 1.396870, 1.955558), tolerance = 1e-5)
-  expect_equal(res$fat_oxidation[c(1, 4)], c(0.1983328, 0.2617080), tolerance = 1e-5)
+  expect_equal(res$vo2[1:5], c(1.486493, 1.394044, 1.574108, 1.396870, 1.934931), tolerance = 1e-5)
+  expect_equal(res$fat_oxidation[c(1, 4)], c(0.1890366, 0.2617080), tolerance = 1e-5)
   expect_true(is.na(res$vo2[6]))
   expect_equal(nrow(attr(res, "steps")), 9)
 })

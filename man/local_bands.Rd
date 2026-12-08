@@ -21,8 +21,8 @@ a data frame with the columns \code{fitted}, \code{pred_low} and \code{pred_high
 }
 \description{
 For each breath, a line is fitted to the breaths around it (the breath
-itself is left out). The band is that line plus or minus \code{sd} standard
-deviations of those breaths around their line. No model of the response is
-needed, so it suits any test.
+itself is left out). The band is the prediction band of that line at the
+breath, \code{sd} standard deviations wide on each side, as for \code{model_bands()}.
+No model of the response is needed, so it suits any test.
 }
 \keyword{internal}

@@ -207,10 +207,10 @@ The band can be drawn in two ways (`cleaning_method`):
   (2017)](https://doi.org/10.1152/japplphysiol.00988.2016) did. It is the default of `detect_outliers()` for a kinetics
   test, and of `vo2_kinetics()` in the moderate domain.
 * **`"local"`** needs no model of the response. For each breath, a straight line is fitted to the 30 breaths around
-  it, and the band is that line plus or minus `cleaning_sd` standard deviations of those breaths. It is the default
-  for an incremental test, and of `vo2_kinetics()` in the heavy and severe domains. The published "local mean" does
-  not say how many breaths to use: the 30 breaths are a choice of whippr, made because shorter windows flag many good
-  breaths.
+  it, and the band is the prediction band of that line at the breath. It is the default for an incremental test, and
+  of `vo2_kinetics()` in the heavy and severe domains. The published "local mean" does not say how many breaths to
+  use: the 30 breaths are a choice of whippr. With fewer breaths the band is wider, because the line and the scatter
+  are less certain; with more, a straight line no longer follows a curved response. Both find fewer wrong breaths.
 
 Why the local band above the moderate domain? The **domains** of exercise are ranges of work rate in which
 V̇O<sub>2</sub> behaves alike.

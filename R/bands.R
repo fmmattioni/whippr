@@ -73,9 +73,9 @@ phase_bands <- function(time, vo2, sd, fit, start_level = mean(utils::head(vo2, 
 #' Bands around a response, from the breaths around each breath
 #'
 #' For each breath, a line is fitted to the breaths around it (the breath
-#' itself is left out). The band is that line plus or minus `sd` standard
-#' deviations of those breaths around their line. No model of the response is
-#' needed, so it suits any test.
+#' itself is left out). The band is the prediction band of that line at the
+#' breath, `sd` standard deviations wide on each side, as for `model_bands()`.
+#' No model of the response is needed, so it suits any test.
 #'
 #' @param time Time in seconds.
 #' @param vo2 The oxygen uptake of each breath.
@@ -96,9 +96,14 @@ local_bands <- function(time, vo2, sd, window = 31) {
     ## a line needs a few breaths to be worth anything
     if (length(around) < 5) next
 
-    line <- stats::lm.fit(cbind(1, time[around]), vo2[around])
+    x <- time[around]
+    n_around <- length(around)
+    line <- stats::lm.fit(cbind(1, x), vo2[around])
     fitted[i] <- sum(line$coefficients * c(1, time[i]))
-    half_width[i] <- sd * sqrt(sum(line$residuals^2) / (length(around) - 2))
+    ## the band for a new breath around the line: the scatter of the breaths and the uncertainty of the line there
+    leverage <- 1 / n_around + (time[i] - mean(x))^2 / sum((x - mean(x))^2)
+    sigma <- sqrt(sum(line$residuals^2) / (n_around - 2))
+    half_width[i] <- stats::qt(stats::pnorm(sd), n_around - 2) * sigma * sqrt(1 + leverage)
   }
 
   data.frame(fitted = fitted, pred_low = fitted - half_width, pred_high = fitted + half_width)

@@ -25,7 +25,7 @@ max_of_step <- function(...) {
 test_that("outliers of the ramp are detected the same", {
   expect_equal(
     as.vector(table(ramp_outliers$protocol_phase, ramp_outliers$outlier)),
-    c(54L, 327L, 1L, 8L)
+    c(54L, 328L, 1L, 7L)
   )
 })
 
@@ -66,7 +66,7 @@ test_that("the average can be in bins or in breaths", {
   expect_equal(breaths$vo2max_absolute, max(vapply(15:length(vo2), function(i) mean(vo2[(i - 14):i]), numeric(1))))
 
   breath_bins <- max_of(ramp_outliers, average_method = "bin", average_unit = "breaths", average_length = 15)
-  expect_equal(breath_bins$vo2max_absolute, 3541.987813)
+  expect_equal(breath_bins$vo2max_absolute, 3525.84259)
   expect_equal(
     breath_bins$vo2max_absolute,
     max(vapply(seq(1, length(vo2) - 14, by = 15), function(i) mean(vo2[i:(i + 14)]), numeric(1)))
@@ -141,7 +141,7 @@ test_that("the plateau of a ramp test is the slope over the final 50 W against t
   res <- max_of(ramp_outliers)
   expect_false(res$plateau)
   expect_equal(res$final_increase, 5.917019463)
-  expect_equal(res$expected_increase, 11.00195897)
+  expect_equal(res$expected_increase, 10.96543905)
 
   # by hand: least squares over the final 50 W, and from 200 to 60 W below the peak
   test <- ramp_outliers[ramp_outliers$protocol_phase == "ramp" & !ramp_outliers$outlier, ]
