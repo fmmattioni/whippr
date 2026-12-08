@@ -542,7 +542,8 @@ ramp_sim_test <- ramp_sim |>
   )
 mrt_sim <- incremental_mrt(ramp_sim_test, vo2_get = vo2_get_sim)
 translated <- incremental_work_rate(
-  ramp_sim_test, vo2 = c(GET = vo2_get_sim, RCP = vo2_rcp_sim), mrt = mrt_sim, vo2_get = vo2_get_sim
+  ramp_sim_test, vo2 = c(GET = vo2_get_sim, RCP = vo2_rcp_sim), mrt = mrt_sim, vo2_get = vo2_get_sim,
+  vo2_rcp = vo2_rcp_sim
 )
 as_table(translated)
 
@@ -661,7 +662,9 @@ twice, the lag of a participant varied by 15% between tests with it, against 56 
 it also corrects for the slow component:
 
 ```{r}
-work_rates <- incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000)
+work_rates <- incremental_work_rate(
+  ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000, vo2_rcp = 2900
+)
 as_table(work_rates)
 ```
 
@@ -714,6 +717,7 @@ incremental_work_rate(
   vo2 = c(GET = 2000, RCP = 2900),
   mrt = mrt_step,
   vo2_get = 2000,
+  vo2_rcp = 2900,
   heavy_step_vo2 = 2700, # mean VO2 of the last 2 minutes of the heavy step
   heavy_step_work_rate = 180
 )

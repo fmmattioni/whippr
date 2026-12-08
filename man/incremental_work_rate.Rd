@@ -9,6 +9,7 @@ incremental_work_rate(
   vo2,
   mrt,
   vo2_get,
+  vo2_rcp = NULL,
   method = NULL,
   heavy_gain = 14.2,
   heavy_step_vo2 = NULL,
@@ -26,6 +27,9 @@ with a work rate.}
 \item{mrt}{The mean response time: the result of \code{\link[=incremental_mrt]{incremental_mrt()}}, or a number of seconds.}
 
 \item{vo2_get}{The VO2 at the gas exchange threshold (lactate threshold), which you have identified.}
+
+\item{vo2_rcp}{The VO2 at the respiratory compensation point, when you have identified it: the line above the
+gas exchange threshold ends there. Default to \code{NULL}.}
 
 \item{method}{What is done above the gas exchange threshold: \code{"step"}, \code{"gap"} or \code{"shift"}. Default to \code{"step"}
 when a heavy bout is given, and to \code{"gap"} otherwise. See \code{Details}.}
@@ -53,7 +57,10 @@ that is not enough, and one of two published corrections is applied.
 }
 \details{
 Two lines are fitted to VO2 against the work rate of the ramp, below and above the gas exchange threshold, and
-the work rate of the ramp at each VO2 is read from them (Caen et al., 2020).
+the work rate of the ramp at each VO2 is read from them (Caen et al., 2020). A plateau of VO2 at the end of the
+test is left out of the line above the threshold, as in Caen et al. (2020): the line ends at the respiratory
+compensation point (\code{vo2_rcp}) when it is given, and before the final 50 W of the ramp when VO2 reached a
+plateau there (see \code{Plateau} in \code{\link[=perform_max]{perform_max()}}).
 
 \strong{Up to the gas exchange threshold}, the mean response time, in watts, is taken off. Caen et al. (2020) found
 this to be right within 0.4 W on average, with a standard deviation of 7.3 W.
@@ -98,7 +105,9 @@ ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 
 ## with thresholds at 2000 and 2900 mL/min, identified elsewhere
 mrt <- incremental_mrt(ramp, vo2_get = 2000)
-incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000)
+incremental_work_rate(
+  ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000, vo2_rcp = 2900
+)
 }
 \references{
 Caen, K., Boone, J., Bourgois, J. G., Colosio, A. L., & Pogliaghi, S. (2020). Translating ramp VO2 into constant

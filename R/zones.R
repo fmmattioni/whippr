@@ -124,8 +124,9 @@ incremental_zones <- function(
     stop("`vo2_rcp` must be a VO2 above `vo2_get`.", call. = FALSE)
   }
   translated <- incremental_work_rate(
-    .data, c(GET = vo2_get, RCP = vo2_rcp), mrt, vo2_get, method, heavy_gain, heavy_step_vo2,
-    heavy_step_work_rate, vo2_column, verbose
+    .data, c(GET = vo2_get, RCP = vo2_rcp), mrt, vo2_get, vo2_rcp = vo2_rcp, method = method, heavy_gain = heavy_gain,
+    heavy_step_vo2 = heavy_step_vo2, heavy_step_work_rate = heavy_step_work_rate, vo2_column = vo2_column,
+    verbose = verbose
   )
   if (is.data.frame(mrt)) mrt <- mrt$mrt
   ramp <- ramp_breaths(.data, vo2_column)

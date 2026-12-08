@@ -458,19 +458,24 @@ GET, and reads the work rate of the ramp at each V̇O<sub>2</sub> from them
 - **up to the GET**, it takes the MRT off;
 - **above it**, it applies one of two published corrections.
 
-Here the respiratory compensation point (RCP, the second threshold) is at 2900 mL/min:
+A plateau of V̇O<sub>2</sub> at the end of the test is left out of the line above the GET, as in Caen et al.: the
+line ends at the respiratory compensation point (RCP, the second threshold) when you give it in `vo2_rcp`, and
+before the final 50 W of the ramp when V̇O<sub>2</sub> reached a plateau there. Here the RCP is at 2900 mL/min:
 
 ```{r}
-work_rates <- incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = linear, vo2_get = 2000)
+work_rates <- incremental_work_rate(
+  ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = linear, vo2_get = 2000, vo2_rcp = 2900
+)
 as_table(work_rates)
 ```
 
 ```{r, include = FALSE}
 shift <- incremental_work_rate(
-  ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = linear, vo2_get = 2000, method = "shift", verbose = FALSE
+  ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = linear, vo2_get = 2000, vo2_rcp = 2900, method = "shift",
+  verbose = FALSE
 )
 gain_low <- incremental_work_rate(
-  ramp, vo2 = c(RCP = 2900), mrt = linear, vo2_get = 2000, heavy_gain = 12.4, verbose = FALSE
+  ramp, vo2 = c(RCP = 2900), mrt = linear, vo2_get = 2000, vo2_rcp = 2900, heavy_gain = 12.4, verbose = FALSE
 )
 rcp <- function(x) round(x$work_rate[x$name == "RCP"])
 ```
@@ -481,9 +486,11 @@ same function, run over a range of V̇O<sub>2</sub> values, shows what each corr
 ```{r translate-lines, echo = FALSE}
 grid <- seq(1200, 2900, by = 50)
 lines <- bind_rows(
-  incremental_work_rate(ramp, vo2 = grid, mrt = linear, vo2_get = 2000, verbose = FALSE) |>
+  incremental_work_rate(ramp, vo2 = grid, mrt = linear, vo2_get = 2000, vo2_rcp = 2900, verbose = FALSE) |>
     mutate(line = "gap"),
-  incremental_work_rate(ramp, vo2 = grid, mrt = linear, vo2_get = 2000, method = "shift", verbose = FALSE) |>
+  incremental_work_rate(
+    ramp, vo2 = grid, mrt = linear, vo2_get = 2000, vo2_rcp = 2900, method = "shift", verbose = FALSE
+  ) |>
     mutate(line = "shift")
 )
 breaths <- ramp |> filter(protocol_phase == "ramp", !outlier, VO2 < 2950)
@@ -742,6 +749,7 @@ srs <- incremental_work_rate(
   vo2 = c(GET = vo2_get_sim, RCP = vo2_rcp_sim),
   mrt = mrt_srs,
   vo2_get = vo2_get_sim,
+  vo2_rcp = vo2_rcp_sim,
   method = "step",
   heavy_step_vo2 = heavy_vo2,
   heavy_step_work_rate = heavy
@@ -856,7 +864,7 @@ get_w <- srs$work_rate[srs$name == "GET"]
 rcp_w <- srs$work_rate[srs$name == "RCP"]
 rcp_ramp <- srs$ramp_work_rate[srs$name == "RCP"]
 gap_srs <- incremental_work_rate(
-  ramp_srs, vo2 = c(RCP = vo2_rcp_sim), mrt = mrt_srs, vo2_get = vo2_get_sim, verbose = FALSE
+  ramp_srs, vo2 = c(RCP = vo2_rcp_sim), mrt = mrt_srs, vo2_get = vo2_get_sim, vo2_rcp = vo2_rcp_sim, verbose = FALSE
 )
 ## the same session without the drift of long exercise: how much the drift lifted the heavy step
 no_drift <- simulate_vo2(

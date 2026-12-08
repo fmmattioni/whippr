@@ -172,8 +172,9 @@ cpet_start <- function(
   if (!is.null(vo2_get)) {
     if (is.null(mrt)) mrt <- incremental_mrt(.data, vo2_get = vo2_get, vo2_column = vo2_column)
     work_rates <- incremental_work_rate(
-      .data, c(GET = vo2_get, RCP = vo2_rcp), mrt, vo2_get, heavy_gain = heavy_gain, heavy_step_vo2 = heavy_step_vo2,
-      heavy_step_work_rate = heavy_step_work_rate, vo2_column = vo2_column, verbose = FALSE
+      .data, c(GET = vo2_get, RCP = vo2_rcp), mrt, vo2_get, vo2_rcp = vo2_rcp, heavy_gain = heavy_gain,
+      heavy_step_vo2 = heavy_step_vo2, heavy_step_work_rate = heavy_step_work_rate, vo2_column = vo2_column,
+      verbose = FALSE
     )
   }
   if (!is.null(vo2_rcp)) {

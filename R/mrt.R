@@ -274,6 +274,8 @@ back_extrapolate <- function(time, vo2, start, level) {
 #' @param vo2 The VO2 values to translate, for example `c(GET = 2000, RCP = 2900)`.
 #' @param mrt The mean response time: the result of [incremental_mrt()], or a number of seconds.
 #' @param vo2_get The VO2 at the gas exchange threshold (lactate threshold), which you have identified.
+#' @param vo2_rcp The VO2 at the respiratory compensation point, when you have identified it: the line above the
+#' gas exchange threshold ends there. Default to `NULL`.
 #' @param method What is done above the gas exchange threshold: `"step"`, `"gap"` or `"shift"`. Default to `"step"`
 #' when a heavy bout is given, and to `"gap"` otherwise. See `Details`.
 #' @param heavy_gain For `method = "gap"`: the rise in VO2 per watt of constant work rate exercise above the gas
@@ -286,7 +288,10 @@ back_extrapolate <- function(time, vo2, start, level) {
 #'
 #' @details
 #' Two lines are fitted to VO2 against the work rate of the ramp, below and above the gas exchange threshold, and
-#' the work rate of the ramp at each VO2 is read from them (Caen et al., 2020).
+#' the work rate of the ramp at each VO2 is read from them (Caen et al., 2020). A plateau of VO2 at the end of the
+#' test is left out of the line above the threshold, as in Caen et al. (2020): the line ends at the respiratory
+#' compensation point (`vo2_rcp`) when it is given, and before the final 50 W of the ramp when VO2 reached a
+#' plateau there (see `Plateau` in [perform_max()]).
 #'
 #' **Up to the gas exchange threshold**, the mean response time, in watts, is taken off. Caen et al. (2020) found
 #' this to be right within 0.4 W on average, with a standard deviation of 7.3 W.
@@ -361,12 +366,15 @@ back_extrapolate <- function(time, vo2, start, level) {
 #'
 #' ## with thresholds at 2000 and 2900 mL/min, identified elsewhere
 #' mrt <- incremental_mrt(ramp, vo2_get = 2000)
-#' incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000)
+#' incremental_work_rate(
+#'   ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000, vo2_rcp = 2900
+#' )
 incremental_work_rate <- function(
   .data,
   vo2,
   mrt,
   vo2_get,
+  vo2_rcp = NULL,
   method = NULL,
   heavy_gain = 14.2,
   heavy_step_vo2 = NULL,
@@ -384,6 +392,9 @@ incremental_work_rate <- function(
   if (!is.numeric(vo2) || !is.numeric(vo2_get) || length(vo2_get) != 1) {
     stop("`vo2` and `vo2_get` must be VO2 values, in the unit of the file.", call. = FALSE)
   }
+  if (!is.null(vo2_rcp) && (!is.numeric(vo2_rcp) || length(vo2_rcp) != 1 || vo2_rcp <= vo2_get)) {
+    stop("`vo2_rcp` must be a VO2 above `vo2_get`.", call. = FALSE)
+  }
   if (method == "step" && (is.null(heavy_step_vo2) || is.null(heavy_step_work_rate) || heavy_step_vo2 <= vo2_get)) {
     stop(
       "`method = \"step\"` needs the VO2 of a bout above the gas exchange threshold (`heavy_step_vo2`) and its work ",
@@ -392,7 +403,17 @@ incremental_work_rate <- function(
   }
 
   breaths <- ramp$breaths
-  lines <- ramp_lines(breaths, vo2_get, mrt)
+  ## the line above the threshold leaves out a plateau at the end of the test (Caen et al., 2020): it ends at the
+  ## RCP, or before the final 50 W when VO2 reached a plateau there
+  on_ramp <- breaths[breaths$time > 0, ]
+  until <- if (!is.null(vo2_rcp)) {
+    time_of_vo2(breaths, vo2_rcp)
+  } else if (isTRUE(vo2_plateau(on_ramp$time, on_ramp$work_rate, on_ramp$vo2, attributes(.data))$plateau)) {
+    max(on_ramp$time[on_ramp$work_rate < max(on_ramp$work_rate) - 50])
+  } else {
+    Inf
+  }
+  lines <- ramp_lines(breaths, vo2_get, mrt, until)
   below <- lines$below
   above <- lines$above
   heavy <- unname(vo2 > vo2_get)
@@ -436,13 +457,13 @@ incremental_work_rate <- function(
 }
 
 ## VO2 against the work rate of the ramp, below and above the gas exchange threshold (Caen et al., 2020); the start
-## of the ramp, when VO2 has not risen yet, is left out
-ramp_lines <- function(breaths, vo2_get, mrt) {
+## of the ramp, when VO2 has not risen yet, is left out, and so is what comes after `until` (a time)
+ramp_lines <- function(breaths, vo2_get, mrt, until = Inf) {
   threshold_time <- time_of_vo2(breaths, vo2_get)
   line <- function(rows) straight_line(breaths$work_rate[rows], breaths$vo2[rows])
   list(
     below = line(breaths$time >= max(mrt, 0) & breaths$time <= threshold_time),
-    above = line(breaths$time > threshold_time)
+    above = line(breaths$time > threshold_time & breaths$time <= until)
   )
 }
 

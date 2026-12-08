@@ -104,7 +104,7 @@ test_that("incremental_report writes one self-contained page with every section 
   expect_match(html, sprintf("(%.0f%% of predicted)", 100 * peak$heart_rate_max / (202 - 0.72 * 30)), fixed = TRUE)
   # the thresholds with the constant work rates of incremental_work_rate()
   mrt <- incremental_mrt(ramp, vo2_get = 2000)
-  rates <- incremental_work_rate(ramp, c(GET = 2000, RCP = 2900), mrt, 2000, verbose = FALSE)
+  rates <- incremental_work_rate(ramp, c(GET = 2000, RCP = 2900), mrt, 2000, vo2_rcp = 2900, verbose = FALSE)
   expect_match(html, sprintf("%.0f W constant", rates$work_rate[1]), fixed = TRUE)
   expect_match(html, sprintf("%.0f W constant", rates$work_rate[2]), fixed = TRUE)
   expect_match(html, sprintf(

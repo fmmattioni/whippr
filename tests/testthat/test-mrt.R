@@ -182,6 +182,36 @@ test_that("VO2 values are translated into constant work rates", {
   expect_message(incremental_work_rate(ramp, vo2 = 9000, mrt = linear, vo2_get = 2000), "above the highest VO2")
 })
 
+test_that("the line above the threshold leaves out a plateau at the end of the test", {
+  # VO2 = 500 + 10 per watt and levels off over the last 50 W: a VO2 of 2500 belongs to 200 W, and with a heavy
+  # gain of 10, as in the simulation, the gap correction takes off the lag only
+  translate <- function(flat, ...) {
+    ramp <- detect_outliers(
+      incremental_normalize(
+        simulate_ramp(flat = flat, noise = 0.02), "ramp", baseline_length = 240, work_rate_magic = TRUE,
+        baseline_intensity = 50, ramp_increase = 30, verbose = FALSE
+      ),
+      test_type = "incremental", verbose = FALSE
+    )
+    incremental_work_rate(ramp, 2500, mrt = 45, vo2_get = 2000, heavy_gain = 10, verbose = FALSE, ...)$work_rate
+  }
+  rising <- translate(0)
+  expect_equal(rising, 200, tolerance = 0.01)
+  # the plateau is found and the final 50 W are left out: the same work rate as without it
+  expect_equal(translate(50), rising, tolerance = 0.005)
+  # with the RCP the line ends there
+  expect_equal(translate(50, vo2_rcp = 3000), 200, tolerance = 0.01)
+  expect_error(translate(0, vo2_rcp = 1900), "`vo2_rcp` must be a VO2 above `vo2_get`")
+
+  # by hand on the example test: the line from the threshold to the RCP
+  breaths <- ramp[ramp$protocol_phase == "ramp" & !ramp$outlier, ]
+  reached <- function(vo2) time_of_vo2(data.frame(time = breaths$t, vo2 = breaths$VO2), vo2)
+  above <- coef(lm(VO2 ~ work_rate, breaths[breaths$t > reached(2000) & breaths$t <= reached(2900), ]))
+  ends_at_rcp <- incremental_work_rate(ramp, 2900, mrt = 40, vo2_get = 2000, vo2_rcp = 2900, method = "shift",
+                                       verbose = FALSE)
+  expect_equal(ends_at_rcp$ramp_work_rate, (2900 - above[[1]]) / above[[2]])
+})
+
 test_that("a heavy bout gives the work rates above the threshold", {
   res <- incremental_work_rate(
     ramp, vo2 = c(GET = 2000, bout = 2600, RCP = 2900), mrt = 40, vo2_get = 2000,
