@@ -14,7 +14,8 @@ label_layers(
   colours,
   hjust = 0,
   bend = -0.2,
-  dot = TRUE
+  dot = TRUE,
+  gap = 2.4
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ label_layers(
 \item{bend}{How far the arrow bows out; the sign sets the side.}
 
 \item{dot}{Whether a green dot marks the value; \code{FALSE} when the arrow points at an area.}
+
+\item{gap}{Where the arrow stops, in mm from \code{x} and \code{y}: clear of the dot by default, smaller to touch a line.}
 }
 \description{
 A dot on the answer, and a two-line label: the value in bold, and a muted line of detail under it. For internal

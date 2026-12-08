@@ -4,7 +4,7 @@
 \alias{pointer_layer}
 \title{A curved arrow that ends on the edge of a dot}
 \usage{
-pointer_layer(from, to, bend, colour, gap = 2.4)
+pointer_layer(from, to, bend, colour, gap = 2.4, value = "", detail = "")
 }
 \arguments{
 \item{from, to}{The label end and the dot center, in data units.}
@@ -14,6 +14,9 @@ pointer_layer(from, to, bend, colour, gap = 2.4)
 \item{colour}{The arrow color.}
 
 \item{gap}{Where the arrow stops, in mm from the dot center.}
+
+\item{value, detail}{The two lines of the label at \code{from}, as \code{\link[=label_layers]{label_layers()}} writes them: the arrow leaves from
+above the value when it points up, and from below the detail when it points down, so that it never crosses them.}
 }
 \description{
 The arrow is laid out in inches when the plot is drawn, so it stops at the edge of the dot and points at its

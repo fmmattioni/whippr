@@ -110,10 +110,12 @@ theme_whippr <- function(
 #' @param hjust 0 for a label that starts at `label_x`, 1 for one that ends there.
 #' @param dot Whether a green dot marks the value; `FALSE` when the arrow points at an area.
 #' @param bend How far the arrow bows out; the sign sets the side.
+#' @param gap Where the arrow stops, in mm from `x` and `y`: clear of the dot by default, smaller to touch a line.
 #' @keywords internal
-label_layers <- function(x, y, label_x, label_y, value, detail, colours, hjust = 0, bend = -0.2, dot = TRUE) {
+label_layers <- function(x, y, label_x, label_y, value, detail, colours, hjust = 0, bend = -0.2, dot = TRUE,
+                         gap = 2.4) {
   list(
-    pointer_layer(c(label_x, label_y), c(x, y), bend, colours[["muted"]]),
+    pointer_layer(c(label_x, label_y), c(x, y), bend, colours[["muted"]], gap, value, detail),
     ## no dot when the arrow points at an area rather than at a value
     if (dot) {
       ggplot2::annotate(
@@ -141,12 +143,14 @@ label_layers <- function(x, y, label_x, label_y, value, detail, colours, hjust =
 #' @param bend How far the middle of the arrow bows out, as a share of its length; the sign sets the side.
 #' @param colour The arrow color.
 #' @param gap Where the arrow stops, in mm from the dot center.
+#' @param value,detail The two lines of the label at `from`, as [label_layers()] writes them: the arrow leaves from
+#'   above the value when it points up, and from below the detail when it points down, so that it never crosses them.
 #' @keywords internal
-pointer_layer <- function(from, to, bend, colour, gap = 2.4) {
+pointer_layer <- function(from, to, bend, colour, gap = 2.4, value = "", detail = "") {
   ## annotation_custom draws in the box between the two points, where 0 and 1 are its edges
   grob <- grid::gTree(
     from = as.numeric(from > to), to = as.numeric(to > from), bend = bend, colour = colour, gap = gap,
-    cl = "whippr_pointer"
+    value = value, detail = detail, cl = "whippr_pointer"
   )
   ggplot2::annotation_custom(
     grob, xmin = min(from[1], to[1]), xmax = max(from[1], to[1]), ymin = min(from[2], to[2]), ymax = max(from[2], to[2])
@@ -160,6 +164,18 @@ makeContent.whippr_pointer <- function(x) {
   }
   start <- inches(x$from)
   center <- inches(x$to)
+  ## the label sits on its start: the value above it (vjust -0.25), the detail below it (vjust 1.25)
+  height <- function(label, size, face) {
+    text <- grid::textGrob(label, gp = grid::gpar(fontsize = size * ggplot2::.pt, fontface = face, lineheight = 1))
+    grid::convertHeight(grid::grobHeight(text), "in", TRUE)
+  }
+  above <- 1.25 * height(x$value, 5, "bold") + 0.03
+  below <- 1.25 * height(x$detail, 3, "plain") + 0.03
+  if (center[2] > start[2] + above) {
+    start[2] <- start[2] + above
+  } else if (center[2] < start[2] - below) {
+    start[2] <- start[2] - below
+  }
   chord <- center - start
   span <- sqrt(sum(chord^2))
   ## a quadratic Bezier whose control point is off the middle of the chord; it ends where the line from the control
@@ -207,6 +223,13 @@ wrap_on_paper <- function(...) {
   patchwork::wrap_plots(...) + patchwork::plot_annotation(
     theme = ggplot2::theme(plot.background = ggplot2::element_rect(fill = whippr_colours()[["paper"]], colour = NA))
   )
+}
+
+## Panels in two columns; an odd panel at the end takes the whole width
+wrap_in_pairs <- function(panels) {
+  n <- length(panels)
+  rows <- vapply(seq(1, n, by = 2), function(i) paste0(LETTERS[i], LETTERS[min(i + 1, n)]), "")
+  wrap_on_paper(panels, design = paste(rows, collapse = "\n"))
 }
 
 ## The symbols of gas exchange as the papers write them: a dot above the V of VO2, VCO2 and VE, and subscripts
