@@ -47,7 +47,7 @@
 #' The labels looked for in 1, the middle of the range in 2 and the whole of 3 are rules of whippr, not of a paper.
 #' Rule 3 is the weakest: VO2 stays high for some seconds after the end of exercise, so the end it finds is an
 #' estimate. In 90 tests simulated with [simulate_vo2()] (three protocols, 30 seeds each), with phase I in the
-#' recovery, it was within 5 s of the true end; in a ramp of 25 W/min, 5 s are 2 W of peak work rate. It needs
+#' recovery, it was within 5 s of the simulated end; in a ramp of 25 W/min, 5 s are 2 W of peak work rate. It needs
 #' about 40 s of recovery in the file. Give `test_end` when you know it. When none of the three is found, the test
 #' ends with the file.
 #'

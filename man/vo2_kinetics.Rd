@@ -230,7 +230,7 @@ Whipp et al. (1982), provided that the data fitted reach the steady state.
 The time constant is the same whether the breaths of all transitions are fitted together, or their ensemble
 average, in bins or not (Keir et al., 2014). The confidence interval is not: interpolation to every second adds
 data points without adding information, which makes the interval too narrow (Francescato et al., 2015; Benson
-et al., 2017). With \code{fit_data = "breaths"} the interval holds the true value as often as it says; with bins of
+et al., 2017). With \code{fit_data = "breaths"} the interval held the simulated value as often as it says; with bins of
 5 seconds, close to the time between breaths, it is slightly narrow. Differences in the time constant below
 about 5 seconds are within the error of the method (Benson et al., 2017).
 }

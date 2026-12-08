@@ -3,9 +3,9 @@
 #' Simulates the breath-by-breath VO2 of cycling for any sequence of loads: a constant load, intervals, repeated
 #' transitions, steps, a ramp, a step-ramp-step, a bout to exhaustion, a recovery. The simulated data hold VO2 and the
 #' work rate, read by the VO2 functions of whippr (kinetics, VO2max, ramp tests, MAOD, EPOC) as a real file would be,
-#' and the true response comes with them, so you can see what an analysis recovers and what it misses. VCO2,
-#' ventilation and heart rate are not simulated. It is a teaching tool: the model is simple, and its parameters are
-#' typical values, not those of one participant.
+#' and the response without the breath-to-breath noise comes with them, so you can see what an analysis recovers and
+#' what it misses. VCO2, ventilation and heart rate are not simulated. It is a teaching tool: the model is simple, and
+#' its parameters are typical values, not those of one participant.
 #'
 #' @param duration The duration of each block of the exercise, in seconds. A block ends earlier, at exhaustion, when
 #'   it is given a duration longer than it can last (see `w_prime` and `drift`).
@@ -137,11 +137,16 @@
 #'   in the moderate domain, VO2 rose by 5.5% with water and by 2.1% with 120 g of carbohydrate per hour, a
 #'   difference that was not significant (16 trained cyclists and triathletes; Norte et al., 2026). The drift also
 #'   differs between participants; the model has one rate for everyone.
+#' * **Priming.** A heavy bout changes the response to the next one: after 10 min of rest the amplitude of phase II
+#'   rose from 2.42 to 2.53 L/min and the slow component fell from 0.44 to 0.21 L/min, with the same time constant,
+#'   and the effect lasted up to 45 to 60 min (9 men; Burnley et al., 2006). The model keeps no memory of earlier
+#'   exercise besides W' and the drift.
 #' * **The thresholds do not move.** In reality the end-test power of a 3-min all-out test, an estimate of the
 #'   critical power, fell by 9% after 2 h in the heavy domain with a placebo drink, but not with 60 g of carbohydrate
 #'   per hour (Clark et al., 2019). The critical power fell by 15% after 3 h in the moderate domain with water and by
-#'   4% with 120 g of carbohydrate per hour (Norte et al., 2026). A long bout can therefore slide into the severe
-#'   domain.
+#'   4% with 120 g of carbohydrate per hour (Norte et al., 2026). The power at the first ventilatory threshold fell
+#'   from 217 to 196 W after 2 h just below it (14 trained cyclists and triathletes; Stevenson et al., 2022). A long
+#'   bout can therefore slide into the next domain.
 #' * **The end of exercise below the critical power.** It comes only when VO2 reaches `vo2max`, later than measured.
 #'   Black et al. (2017) set a heavy bout at 92% of the critical power, 83% of the way from the gas exchange threshold
 #'   to it: it lasted 43.5 min (standard deviation 16.2; 20.5 to 67.4 min), and VO2 at the end was only 87% of
@@ -158,9 +163,10 @@
 #' W/min. VO2 reaches `vo2max` about 2 min before the end of that ramp.
 #'
 #' @return a [tibble][tibble::tibble-package] read as a file would be by [read_data()], with the columns `t` (s),
-#'   `work_rate` (W), `VO2` (the breaths, mL/min) and `VO2_true` (the response without fluctuations, mL/min). Its
-#'   attribute `simulation` holds the parameters, the `protocol` as it was performed, and `exhaustion`: a data frame
-#'   with the `time` (s) and the `work_rate` (W) of each exhaustion, without rows when there was none.
+#'   `work_rate` (W), `VO2` (the breaths, mL/min) and `VO2_noise_free` (the response without the breath-to-breath
+#'   noise, mL/min). Its attribute `simulation` holds the parameters, the `protocol` as it was performed, and
+#'   `exhaustion`: a data frame with the `time` (s) and the `work_rate` (W) of each exhaustion, without rows when there
+#'   was none.
 #'
 #' @references
 #' Benson, A. P., Grassi, B., & Rossiter, H. B. (2013). A validated model of oxygen uptake and circulatory dynamic
@@ -179,6 +185,10 @@
 #' Kelly, J., Sumners, P., Mileva, K. N., Bowtell, J. L., & Vanhatalo, A. (2017). Muscle metabolic and neuromuscular
 #' determinants of fatigue during cycling in different exercise intensity domains. Journal of Applied Physiology,
 #' 122(3), 446-459. \doi{10.1152/japplphysiol.00942.2016}
+#'
+#' Burnley, M., Doust, J. H., & Jones, A. M. (2006). Time required for the restoration of normal heavy exercise VO2
+#' kinetics following prior heavy exercise. Journal of Applied Physiology, 101(5), 1320-1327.
+#' \doi{10.1152/japplphysiol.00475.2006}
 #'
 #' Burnley, M., & Jones, A. M. (2007). Oxygen uptake kinetics as a determinant of sports performance. European
 #' Journal of Sport Science, 7(2), 63-79. \doi{10.1080/17461390701456148}
@@ -420,27 +430,27 @@ simulate_vo2 <- function(
       }
     ))
   }
-  truth <- pmin(vo2, vo2max)
+  noise_free <- pmin(vo2, vo2max)
 
   ## each breath lasts 60 / (8 + 8 * VO2 in L/min) s (Benson et al., 2017)
   ## shortcut: give or take 20% at random, a spread of our own
   breaths <- min(time)
   while (utils::tail(breaths, 1) < max(time)) {
-    now <- stats::approx(time, truth, xout = utils::tail(breaths, 1))$y
+    now <- stats::approx(time, noise_free, xout = utils::tail(breaths, 1))$y
     breaths <- c(breaths, utils::tail(breaths, 1) + 60 / (8 + 8 * now / 1000) * stats::runif(1, 0.8, 1.2))
   }
   breaths <- breaths[breaths > min(time) & breaths <= max(time)]
-  vo2_true <- stats::approx(time, truth, xout = breaths)$y
+  vo2_noise_free <- stats::approx(time, noise_free, xout = breaths)$y
   data <- tibble::tibble(
     t = round(breaths, 1),
     ## the work rate of the second the breath falls in
     work_rate = round(stats::approx(time, watts, xout = breaths, method = "constant")$y),
-    VO2 = round(vo2_true + stats::rnorm(length(breaths), 0, noise)),
-    VO2_true = round(vo2_true, 1)
+    VO2 = round(vo2_noise_free + stats::rnorm(length(breaths), 0, noise)),
+    VO2_noise_free = round(vo2_noise_free, 1)
   )
   new_whippr_tibble(data, list(
     read_data = TRUE, data_status = "raw data", time_column = "t",
-    units = c(t = "s", work_rate = "W", VO2 = "mL/min", VO2_true = "mL/min"),
+    units = c(t = "s", work_rate = "W", VO2 = "mL/min", VO2_noise_free = "mL/min"),
     simulation = list(
       protocol = protocol, body_mass = body_mass, gain = gain, unloaded = unloaded, time_delay = time_delay, tau = tau,
       phase1_fraction = phase1_fraction, phase1_tau = phase1_tau, work_rate_get = work_rate_get,

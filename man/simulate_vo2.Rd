@@ -98,17 +98,18 @@ al. (2017) drew it from a mean of 68 mL/min, from 22 participants (Lamarra et al
 }
 \value{
 a \link[tibble:tibble-package]{tibble} read as a file would be by \code{\link[=read_data]{read_data()}}, with the columns \code{t} (s),
-\code{work_rate} (W), \code{VO2} (the breaths, mL/min) and \code{VO2_true} (the response without fluctuations, mL/min). Its
-attribute \code{simulation} holds the parameters, the \code{protocol} as it was performed, and \code{exhaustion}: a data frame
-with the \code{time} (s) and the \code{work_rate} (W) of each exhaustion, without rows when there was none.
+\code{work_rate} (W), \code{VO2} (the breaths, mL/min) and \code{VO2_noise_free} (the response without the breath-to-breath
+noise, mL/min). Its attribute \code{simulation} holds the parameters, the \code{protocol} as it was performed, and
+\code{exhaustion}: a data frame with the \code{time} (s) and the \code{work_rate} (W) of each exhaustion, without rows when there
+was none.
 }
 \description{
 Simulates the breath-by-breath VO2 of cycling for any sequence of loads: a constant load, intervals, repeated
 transitions, steps, a ramp, a step-ramp-step, a bout to exhaustion, a recovery. The simulated data hold VO2 and the
 work rate, read by the VO2 functions of whippr (kinetics, VO2max, ramp tests, MAOD, EPOC) as a real file would be,
-and the true response comes with them, so you can see what an analysis recovers and what it misses. VCO2,
-ventilation and heart rate are not simulated. It is a teaching tool: the model is simple, and its parameters are
-typical values, not those of one participant.
+and the response without the breath-to-breath noise comes with them, so you can see what an analysis recovers and
+what it misses. VCO2, ventilation and heart rate are not simulated. It is a teaching tool: the model is simple, and
+its parameters are typical values, not those of one participant.
 }
 \details{
 VO2 follows the work rate in two phases (Whipp et al., 1982), modelled as Benson et al. (2017, equation 1) did. A
@@ -187,11 +188,16 @@ et al., 2017), and rose later: the line overstates the first hour and understate
 in the moderate domain, VO2 rose by 5.5\% with water and by 2.1\% with 120 g of carbohydrate per hour, a
 difference that was not significant (16 trained cyclists and triathletes; Norte et al., 2026). The drift also
 differs between participants; the model has one rate for everyone.
+\item \strong{Priming.} A heavy bout changes the response to the next one: after 10 min of rest the amplitude of phase II
+rose from 2.42 to 2.53 L/min and the slow component fell from 0.44 to 0.21 L/min, with the same time constant,
+and the effect lasted up to 45 to 60 min (9 men; Burnley et al., 2006). The model keeps no memory of earlier
+exercise besides W' and the drift.
 \item \strong{The thresholds do not move.} In reality the end-test power of a 3-min all-out test, an estimate of the
 critical power, fell by 9\% after 2 h in the heavy domain with a placebo drink, but not with 60 g of carbohydrate
 per hour (Clark et al., 2019). The critical power fell by 15\% after 3 h in the moderate domain with water and by
-4\% with 120 g of carbohydrate per hour (Norte et al., 2026). A long bout can therefore slide into the severe
-domain.
+4\% with 120 g of carbohydrate per hour (Norte et al., 2026). The power at the first ventilatory threshold fell
+from 217 to 196 W after 2 h just below it (14 trained cyclists and triathletes; Stevenson et al., 2022). A long
+bout can therefore slide into the next domain.
 \item \strong{The end of exercise below the critical power.} It comes only when VO2 reaches \code{vo2max}, later than measured.
 Black et al. (2017) set a heavy bout at 92\% of the critical power, 83\% of the way from the gas exchange threshold
 to it: it lasted 43.5 min (standard deviation 16.2; 20.5 to 67.4 min), and VO2 at the end was only 87\% of
@@ -263,6 +269,10 @@ Black, M. I., Jones, A. M., Blackwell, J. R., Bailey, S. J., Wylie, L. J., McDon
 Kelly, J., Sumners, P., Mileva, K. N., Bowtell, J. L., & Vanhatalo, A. (2017). Muscle metabolic and neuromuscular
 determinants of fatigue during cycling in different exercise intensity domains. Journal of Applied Physiology,
 122(3), 446-459. \doi{10.1152/japplphysiol.00942.2016}
+
+Burnley, M., Doust, J. H., & Jones, A. M. (2006). Time required for the restoration of normal heavy exercise VO2
+kinetics following prior heavy exercise. Journal of Applied Physiology, 101(5), 1320-1327.
+\doi{10.1152/japplphysiol.00475.2006}
 
 Burnley, M., & Jones, A. M. (2007). Oxygen uptake kinetics as a determinant of sports performance. European
 Journal of Sport Science, 7(2), 63-79. \doi{10.1080/17461390701456148}

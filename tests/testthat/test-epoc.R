@@ -7,7 +7,7 @@ recovery_of <- function(work_rate, recovery = 1200, seed = 1, ...) {
 delayed_exponential <- function(work_rate) recovery_of(work_rate, phase1_fraction = 0, time_delay = 15, drift = 0)
 ## the true EPOC: the area of the response without noise above the baseline, in litres
 true_epoc <- function(sim) {
-  sum(stats::approx(sim$t, sim$VO2_true - baseline, seq(960.05, max(sim$t), by = 0.1))$y) * 0.1 / 60 / 1000
+  sum(stats::approx(sim$t, sim$VO2_noise_free - baseline, seq(960.05, max(sim$t), by = 0.1))$y) * 0.1 / 60 / 1000
 }
 
 test_that("after moderate exercise, one exponential describes the recovery", {

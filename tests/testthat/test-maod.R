@@ -7,7 +7,9 @@ maod_of <- function(steady = exact, ...) {
   maod(bout, steady, bout_start = 300, bout_end = 450, bout_work_rate = 350, plot = FALSE, ...)
 }
 ## the true deficit: the demand of 350 W for 150 s minus the area under the response without noise, in litres
-true_uptake <- sum(stats::approx(bout$t, bout$VO2_true, seq(300.05, 449.95, by = 0.1), rule = 2)$y) * 0.1 / 60 / 1000
+true_uptake <- sum(
+  stats::approx(bout$t, bout$VO2_noise_free, seq(300.05, 449.95, by = 0.1), rule = 2)$y
+) * 0.1 / 60 / 1000
 true_maod <- (unloaded + 10 * 350) * 150 / 60 / 1000 - true_uptake
 
 test_that("the line, the demand and the deficit match the simulated response", {
