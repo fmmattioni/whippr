@@ -7,6 +7,15 @@ figures:
 
 template:
   bootstrap: 5
+  includes:
+    # privacy-friendly analytics (no cookies); data-raw/cheatsheet/build.R adds the same lines to the web cheatsheet
+    in_header: |
+      <!-- Privacy-friendly analytics by Plausible -->
+      <script async src="https://plausible.io/js/pa-eLfI1eY0QcvOg6DtRKvY6.js"></script>
+      <script>
+        window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+        plausible.init()
+      </script>
   light-switch: true
   math-rendering: katex
   bslib:

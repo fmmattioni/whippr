@@ -78,4 +78,7 @@ for (image in list.files(dir, pattern = "\\.png$")) {
   page <- gsub(sprintf('src="%s"', image), sprintf('src="%s"', xfun::base64_uri(file.path(dir, image))), page,
                fixed = TRUE)
 }
+## with the analytics of the rest of the site (the PDF has none)
+analytics <- yaml::read_yaml("_pkgdown.yml")$template$includes$in_header
+page <- sub("</head>", paste0(analytics, "</head>"), page, fixed = TRUE)
 writeLines(page, "pkgdown/assets/cheatsheet.html", useBytes = TRUE)
