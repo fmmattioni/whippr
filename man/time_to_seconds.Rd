@@ -19,6 +19,6 @@ a list with \code{seconds} and \code{kind}, the format that was recognised
 \description{
 Times written as a clock (\code{mm:ss}, \code{hh:mm:ss}) are read as such, whatever
 the unit says. Numbers are read from their unit and their size: fractions
-of a day (how Excel stores time), minutes or seconds.
+of a day (how Excel stores time), minutes, milliseconds or seconds.
 }
 \keyword{internal}

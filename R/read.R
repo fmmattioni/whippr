@@ -111,7 +111,9 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
         "the time because its values do. Give `time_column` if it is not the time."
       ))
     }
-    if (length(candidates) == 0) candidates <- if (length(named) > 0) named else 1
+    if (length(candidates) == 0) candidates <- named
+    ## failing that, the first column when its values never go down (a short table without names)
+    if (length(candidates) == 0 && !is.unsorted(as_number(body[, 1]), na.rm = TRUE)) candidates <- 1
   } else {
     candidates <- which(table$names == time_column)
     if (length(candidates) == 0) {
@@ -119,12 +121,22 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
            paste(table$names, collapse = ", "), ".", call. = FALSE)
     }
   }
+  no_time <- paste0("No time column was found in `", basename(path), "`. Give its name in `time_column`.")
+  if (length(candidates) == 0) stop(no_time, call. = FALSE)
   times <- lapply(candidates, function(j) time_to_seconds(body[, j], table$units[j], table$names[j]))
-  resets <- vapply(times, function(x) sum(diff(x$seconds[!is.na(x$seconds)]) < -20), numeric(1))
+  resets <- vapply(times, function(x) sum(restarts(x$seconds[!is.na(x$seconds)])), numeric(1))
   ## with several time columns, take the one that runs through the whole test
   pick <- which.min(resets)
   time_index <- candidates[pick]
   seconds <- times[[pick]]$seconds
+  if (all(is.na(seconds))) {
+    stop(if (is.null(time_column)) no_time else paste0("The column `", time_column, "` holds no times."), call. = FALSE)
+  }
+  ## the time of the breaths and of the events
+  if (resets[pick] > 0) {
+    seconds[!is.na(seconds)] <- cumulative_time(seconds[!is.na(seconds)])
+    notes <- c(notes, "The time restarted during the test and was made cumulative.")
+  }
 
   # rows ---------------------------------------------------------------------
   ## a row with a time and a label but no data is an event, not a breath
@@ -147,10 +159,6 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
     rownames(events) <- NULL
   }
 
-  if (resets[pick] > 0) {
-    seconds[keep] <- cumulative_time(seconds[keep])
-    notes <- c(notes, "The time restarted during the test and was made cumulative.")
-  }
   if (any(!keep & !is_event)) {
     notes <- c(notes, paste(sum(!keep & !is_event), "rows without time or without data were left out."))
   }
@@ -158,7 +166,7 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
   # columns ------------------------------------------------------------------
   body <- body[keep, , drop = FALSE]
   kinds <- kinds[keep, , drop = FALSE]
-  not_read <- character()
+  not_read <- thousands <- character()
   other_times <- integer()
   columns <- vector("list", ncol(body))
 
@@ -179,7 +187,15 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
       other_times <- c(other_times, j)
       columns[[j]] <- round(time_to_seconds(body[, j], table$units[j], table$names[j])$seconds, 3)
     } else {
-      columns[[j]] <- as_number(body[, j])
+      values <- body[, j]
+      ## commas between thousands (1,234) when the column also has values of 100 or more written without one
+      with_comma <- filled & grepl(",", values, fixed = TRUE)
+      if (any(with_comma) && all(grepl("^\\d{1,3}(,\\d{3})+$", values[with_comma])) &&
+            any(as_number(values[filled & !with_comma]) >= 100, na.rm = TRUE)) {
+        values <- gsub(",", "", values, fixed = TRUE)
+        thousands <- c(thousands, table$names[j])
+      }
+      columns[[j]] <- as_number(values)
       not_read <- c(not_read, body[filled & is.na(columns[[j]]), j])
     }
   }
@@ -193,6 +209,9 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
   ## time comes first
   columns <- columns[c(time_name, setdiff(names(columns), time_name))]
 
+  if (length(thousands) > 0) {
+    notes <- c(notes, paste0("Commas read as separators of thousands: ", paste(thousands, collapse = ", "), "."))
+  }
   if (length(not_read) > 0) {
     notes <- c(notes, paste0("Not read as numbers and set to NA: ", paste(unique(not_read), collapse = ", "), "."))
   }
@@ -278,17 +297,28 @@ read_text_grid <- function(path) {
   }
   lines <- strsplit(text, "\r\n|\n|\r")[[1]]
 
-  ## the delimiter is the one that splits the most lines into the same number of fields
+  ## the delimiter is the first, in this order, that splits half of the lines or more into the same number of fields:
+  ## a file split by tabs or semicolons may write its decimals with a comma; what is inside quotes is not counted
   delimiters <- c("\t", ";", ",", "!", "|")
-  score <- vapply(delimiters, function(d) {
-    n <- lengths(regmatches(lines, gregexpr(d, lines, fixed = TRUE)))
+  unquoted <- gsub('"[^"]*"', "", lines)
+  filled <- sum(nzchar(trimws(unquoted)))
+  share <- vapply(delimiters, function(d) {
+    n <- lengths(regmatches(unquoted, gregexpr(d, unquoted, fixed = TRUE)))
     n <- n[n > 0]
-    if (length(n) == 0) return(0)
-    most_common <- sort(table(n), decreasing = TRUE)[1]
-    as.numeric(names(most_common)) * most_common[[1]]
+    if (length(n) == 0) 0 else max(table(n)) / filled
   }, numeric(1))
+  delimiter <- Find(function(d) share[[d]] >= 0.5, delimiters)
+  if (is.null(delimiter) && max(share) > 0) delimiter <- delimiters[which.max(share)]
 
-  fields <- if (max(score) == 0) strsplit(lines, " +") else strsplit(lines, delimiters[which.max(score)], fixed = TRUE)
+  fields <- if (is.null(delimiter)) {
+    strsplit(lines, " +")
+  } else {
+    ## a delimiter inside quotes is part of the field
+    split <- strsplit(lines, delimiter, fixed = TRUE)
+    quoted <- grepl('"', lines, fixed = TRUE)
+    split[quoted] <- strsplit(lines[quoted], paste0("\\Q", delimiter, '\\E(?=(?:[^"]*"[^"]*")*[^"]*$)'), perl = TRUE)
+    split
+  }
   n_columns <- max(lengths(fields), 1)
   grid <- t(vapply(fields, function(x) c(x, rep(NA_character_, n_columns - length(x))), character(n_columns)))
   if (n_columns == 1) grid <- matrix(grid, ncol = 1)
@@ -445,7 +475,8 @@ unit_word <- paste0(
   "(---|-|%|#|s|sec|min|h|hh:mm:ss(\\.z|[.,]ms)?|h:mm:ss[.,]ms|min:sec|m?l|mg|g|kg|w|watt|bpm|lpm|kmh|km/h|m/s|m|",
   "mmhg|kpa|mbar|hpa|c|kcal|kj|vol ?%|mmol|deg|ms|mv|db|beat|bt/st|1|b|kp|rpm|d|day|m2|lean|cm|mm|in|lbs?|yrs?|years?)"
 )
-unit_pattern <- paste0("^#?\\(?", unit_word, "\\)?([ /*.^(]+\\(?", unit_word, "\\)?\\)?)*$")
+## a unit may be written in parentheses or brackets: (ml/min), [s]
+unit_pattern <- paste0("^#?[([]?", unit_word, "[])]?([ /*.^(]+[([]?", unit_word, "[])]?[])]?)*$")
 
 is_unit <- function(x) {
   ## characters outside ASCII (the degree sign) are left out, so that it works the same in any locale
@@ -469,7 +500,9 @@ read_header <- function(header, n_columns) {
   if (!is.na(unit_row)) name_rows <- name_rows[name_rows < unit_row]
   if (length(name_rows) == 0) name_rows <- 1
 
+  ## the unit without the parentheses or brackets around it
   units <- if (is.na(unit_row)) rep(NA_character_, n_columns) else unname(header[unit_row, ])
+  units <- sub("^[([](.*)[])]$", "\\1", units)
 
   ## STPD and BTPS say how a volume is expressed: they go with the unit, not with the name
   parts <- header[name_rows, , drop = FALSE]
@@ -498,7 +531,7 @@ unique_names <- function(names, units) {
 
 is_time_name <- function(names) {
   grepl(
-    "^(t|time|tempo|zeit|temps|tiempo|tijd|tid|sec|t-ph|hh:mm:ss|t ?\\(.*\\)|time ?\\(.*\\)|.* time)$",
+    "^(t|time|tempo|zeit|temps|tiempo|tijd|tid|sec|t-ph|hh:mm:ss|t ?[([].*[])]|time ?[([].*[])]|.* time)$",
     tolower(trimws(names))
   )
 }
@@ -507,7 +540,7 @@ is_time_name <- function(names) {
 #'
 #' Times written as a clock (`mm:ss`, `hh:mm:ss`) are read as such, whatever
 #' the unit says. Numbers are read from their unit and their size: fractions
-#' of a day (how Excel stores time), minutes or seconds.
+#' of a day (how Excel stores time), minutes, milliseconds or seconds.
 #'
 #' @param x The time column, as character.
 #' @param unit The unit written in the file for this column, or `NA`.
@@ -531,6 +564,7 @@ time_to_seconds <- function(x, unit, name) {
   }
 
   value <- as_number(x)
+  if (all(is.na(value))) return(list(seconds = value, kind = "not a time"))
   largest <- max(value, na.rm = TRUE)
   has_decimals <- any(value %% 1 != 0, na.rm = TRUE)
 
@@ -539,9 +573,12 @@ time_to_seconds <- function(x, unit, name) {
     list(seconds = value * 1440, kind = "fraction of a day, read as mm:ss")
   } else if (largest < 0.5) {
     list(seconds = value * 86400, kind = "fraction of a day")
-  } else if (grepl("^#?min$", unit) || grepl("\\(min", tolower(name))) {
+  } else if (grepl("^#?(min|mins|minutes?)\\.?$", unit) || grepl("[([] ?min", tolower(name))) {
     list(seconds = value * 60, kind = "minutes")
-  } else if (unit == "" && has_decimals && stats::median(diff(value[!is.na(value)])) < 1 && largest < 180) {
+  } else if (unit == "ms" || grepl("[([] ?ms[])]", tolower(name))) {
+    list(seconds = value / 1000, kind = "milliseconds")
+  } else if (unit == "" && has_decimals && stats::median(diff(value[!is.na(value)])) <= 0.5 && largest < 180) {
+    ## breaths half a unit apart or closer are not breaths in seconds
     list(seconds = value * 60, kind = "minutes (guessed from the values)")
   } else {
     list(seconds = value, kind = "seconds")
@@ -559,11 +596,15 @@ rises <- function(x, unit, name, strict = FALSE) {
   length(steps) >= 10 && mean(steps >= 0) >= 0.98 && sum(steps) > 0 && (!strict || mean(steps > 0) >= 0.9)
 }
 
-cumulative_time <- function(seconds) {
-  ## the time restarts when it drops by more than half and by more than 20 s
+## The time restarts when it drops by more than half and by more than 20 s
+restarts <- function(seconds) {
   previous <- c(NA, seconds[-length(seconds)])
-  restarts <- !is.na(previous) & seconds < previous * 0.5 & previous - seconds > 20
-  seconds + cumsum(ifelse(restarts, previous, 0))
+  !is.na(previous) & seconds < previous * 0.5 & previous - seconds > 20
+}
+
+cumulative_time <- function(seconds) {
+  previous <- c(NA, seconds[-length(seconds)])
+  seconds + cumsum(ifelse(restarts(seconds), previous, 0))
 }
 
 # events ----------------------------------------------------------------------

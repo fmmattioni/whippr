@@ -327,3 +327,89 @@ test_that("a clock in whole seconds that repeats seconds with fast breathing sta
   expect_equal(attr(df, "time_column"), "t")
   expect_equal(df$EEtot, breaths$EEtot)
 })
+
+test_that("a decimal comma in every field does not make the comma the delimiter", {
+  values <- c("2,50", "1,36", "1,09")
+  for (delimiter in c(";", "\t")) {
+    rows <- vapply(0:9, function(i) {
+      paste(sprintf("%.2f", c(2.5 + 3 * i, 1.36 + i / 100, 1.09)), collapse = delimiter)
+    }, character(1))
+    df <- read_data(write_file(c(paste("t", "VO2", "VCO2", sep = delimiter), chartr(".", ",", rows)), ".txt"))
+    expect_named(df, c("t", "VO2", "VCO2"))
+    expect_equal(df$t, 2.5 + 3 * 0:9)
+    expect_equal(df$VO2[1:2], c(1.36, 1.37))
+  }
+})
+
+test_that("a delimiter inside quotes does not split the field", {
+  path <- tempfile(fileext = ".csv")
+  breaths <- data.frame(t = seq(5, 50, 5), Marker = "", VO2 = 1001:1010, VCO2 = 901:910)
+  breaths$Marker[3] <- "Load, 100 W"
+  names(breaths)[3] <- "VO2 (ml/min, STPD)"
+  utils::write.csv(breaths, path, row.names = FALSE)
+  df <- read_data(path)
+
+  expect_named(df, c("t", "Marker", "VO2 (ml/min, STPD)", "VCO2"))
+  expect_equal(df$Marker[3], "Load, 100 W")
+  expect_equal(df[["VO2 (ml/min, STPD)"]], 1001:1010)
+  expect_equal(df$VCO2, 901:910)
+})
+
+test_that("commas between thousands are not read as decimal commas", {
+  vo2 <- round(seq(600, 2400, length.out = 10))
+  rows <- paste(seq(5, 50, 5), formatC(vo2, format = "d", big.mark = ","), 800, sep = "\t")
+  df <- read_data(write_file(c("t\tVO2\tVCO2", rows), ".txt"))
+  expect_equal(df$VO2, vo2)
+  expect_match(attr(df, "read_report")$notes, "thousands: VO2", all = FALSE)
+})
+
+test_that("units in parentheses or brackets are read, and times in minutes or milliseconds become seconds", {
+  minutes <- seq(0.25, 2.5, 0.25)
+  table <- function(units, time = minutes) c("Time,VO2,VCO2,HR", units, paste(time, 1.2, 1.0, 120, sep = ","))
+
+  df <- read_data(write_file(table("(min),(l/min),(l/min),(bpm)")))
+  expect_equal(df$Time, minutes * 60)
+  expect_equal(attr(df, "units")[["VO2"]], "l/min")
+  expect_true(in_litres(df, "VO2"))
+
+  expect_equal(read_data(write_file(table("[min],[l/min],[l/min],[bpm]")))$Time, minutes * 60)
+  for (unit in c("mins", "min.", "minutes")) {
+    expect_equal(read_data(write_file(table(paste0(unit, ",l/min,l/min,bpm"))))$Time, minutes * 60)
+  }
+  expect_equal(read_data(write_file(table("ms,l/min,l/min,bpm", time = minutes * 60000)))$Time, minutes * 60)
+})
+
+test_that("events after a restart of the time are in the cumulative time", {
+  times <- sprintf("00:%02d", rep(seq(10, 60, 10), 2))
+  rows <- append(paste(times, 501:512, 400, 80, sep = "\t"), "00:30\tRPE 15", after = 9)
+  df <- read_data(write_file(c("t-ph\tVO2\tVCO2\tHR", "min\tml/min\tml/min\t1/min", rows), ".txt"))
+
+  expect_equal(df[["t-ph"]], seq(10, 120, 10))
+  expect_equal(attr(df, "events"), data.frame(time = 90, label = "RPE 15"))
+
+  # a drop that is not a restart leaves the time as it is
+  dropped <- c(seq(100, 600, 50), seq(570, 900, 50))
+  df <- read_data(write_file(c("t,VO2,VCO2", paste(dropped, 1000, 800, sep = ","))))
+  expect_equal(df$t, dropped)
+  expect_false(any(grepl("restarted", attr(df, "read_report")$notes)))
+})
+
+test_that("a file without a time column gives a clear error", {
+  rows <- paste("rest", rep(c(301, 305, 299, 310), 5), rep(c(251, 260, 249, 255), 5), 70, sep = ",")
+  expect_error(read_data(write_file(c("Phase,VO2,VCO2,HR", rows))), "No time column")
+  expect_error(read_data(write_file(c("Phase,VO2,VCO2,HR", rows)), time_column = "Phase"), "holds no time")
+  # numbers that do not rise are not taken as the time
+  expect_error(read_data(write_file(c("VO2,VCO2,HR", sub("^rest,", "", rows)))), "No time column")
+})
+
+test_that("a time without a unit is read as minutes only when breaths are less than half a unit apart", {
+  set.seed(3)
+  seconds <- round(cumsum(stats::runif(150, 0.6, 1.1)), 2)
+  rows <- paste(seconds, 3000, 3100, sep = ",")
+  expect_equal(read_data(write_file(c("t,VO2,VCO2", rows)))$t, seconds)
+
+  minutes <- round(seconds / 60, 4)
+  df <- read_data(write_file(c("t,VO2,VCO2", paste(minutes, 3000, 3100, sep = ","))))
+  expect_equal(df$t, round(minutes * 60, 3))
+  expect_equal(attr(df, "read_report")$time, "minutes (guessed from the values)")
+})

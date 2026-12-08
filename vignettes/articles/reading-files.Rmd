@@ -45,9 +45,12 @@ barometric pressure. The time always comes first, in seconds. The other columns 
 spreadsheet, and applies the same rules to every file:
 
 1. **The format** is taken from the first bytes of the file, not from its extension: a `.txt` file that is really an
-   Excel file is read as Excel. In a text file, the delimiter (tab, semicolon, comma or another) is the one that
-   splits the most lines into the same number of fields.
+   Excel file is read as Excel. In a text file, the delimiter is the first of tab, semicolon, comma, `!` and `|`
+   that splits at least half of the lines into the same number of fields. A delimiter inside quotes is part of the
+   text.
 2. **Each cell** is a number (with a decimal point or a decimal comma), a clock time such as `01:35`, text, or empty.
+   Commas between thousands (`1,234`) are read as such when the column also has numbers of 100 or more written
+   without one, and a note in the read report says so.
 3. **The table** is the largest block of rows that hold mostly numbers and that has a time column.
 4. **The header** is the rows of text right above the table: the column names, and the units when there is a row
    of them.
@@ -184,14 +187,17 @@ are written as a clock, such as `01:35` or `00:01:35`.
 
 **Its values rise through the test.** Time only goes forward. So from one row to the next, the value must go up (in
 at least 9 rows in 10) and almost never go down (in fewer than 2 rows in 100). Some devices restart the time at
-each phase of the test (rest, warm-up, exercise). Such a time still passes the test: each restart is added to the
-time before it, so that the time runs through the whole test, and a note in the read report says so.
+each phase of the test (rest, warm-up, exercise). Such a time still passes the test: each restart (a drop to less
+than half of the time before it, by more than 20 s) is added to the time before it, so that the time of the breaths
+and of the events runs through the whole test, and a note in the read report says so.
 
 When a file has several columns that pass both tests, the one that restarts the fewest times (ideally never) is
 taken. The others are also given in seconds.
 
 When no column passes both tests, `read_data()` takes the first column whose values rise through the test, and says
-so in the read report. Here is a file whose time column has a name that is not on the list:
+so in the read report. When no column is named as a time and none rises, the first column is taken only if its
+values never go down; otherwise `read_data()` stops and asks for `time_column`. Here is a file whose time column has a
+name that is not on the list:
 
 ```{r}
 set.seed(3)
@@ -223,11 +229,12 @@ Once the time column is found, it is turned into seconds:
 * A number is read from its **unit and its size**:
   * Excel stores a time as a fraction of a day, so a column whose values all stay below 0.5 (half a day) is read as
     such.
-  * A unit of minutes (or `(min` in the column name) gives minutes.
+  * A unit of minutes (`min`, `mins`, `minutes`, or `(min` in the column name) gives minutes, and a unit of
+    milliseconds (`ms`) gives milliseconds.
   * Some files label the time `min:sec` but store it in Excel as hours and minutes: 1 min 30 s is stored as
     1 h 30 min. So a `min:sec` column whose values are small numbers with decimals (below 5) is read back as minutes
     and seconds.
-  * A column with no unit, whose values have decimals, step by less than 1 and stay below 180, is taken as minutes.
+  * A column with no unit, whose values have decimals, step by 0.5 or less and stay below 180, is taken as minutes.
   * Anything else is taken as seconds.
 
 `read_report$time` says which reading was used. For the made-up export:
@@ -241,7 +248,7 @@ attr(test, "read_report")$time
 What the file says outside the table is kept as **attributes** of the result: extra information that travels with
 the table. `attr()` gets each one.
 
-`units` holds the unit of each column, as written in the file:
+`units` holds the unit of each column, as written in the file, without the parentheses or brackets around it:
 
 ```{r}
 attr(test, "units")
