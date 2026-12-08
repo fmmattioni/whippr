@@ -40,6 +40,10 @@ derived_values(
 a data frame with the columns \code{term}, \code{estimate} and \code{unit}
 }
 \description{
-Values derived from the fit
+The mean response time is the area between the response and the level it is heading to, over the amplitude: TD +
+tau for one exponential, each exponential weighted by its amplitude when there are more (Bell et al., 2001). The
+time to steady state is when the response has covered 1 - exp(-4), 98\%, of the amplitude: TD + 4 tau for one
+exponential. The response is phase II, with phase I when it is in the model, and with the second exponential in
+recovery, where both lead to the final level.
 }
 \keyword{internal}

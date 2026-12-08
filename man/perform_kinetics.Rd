@@ -77,11 +77,13 @@ See \code{?vo2_kinetics} for the models and how the end of phase II is found.
 The values derived from the parameters (\code{model_derived}) are given with their \code{unit}: seconds, the unit of VO2,
 its volume for the O2 deficit (mL when VO2 is in mL/min), per watt for the gain, or \%. They are:
 \itemize{
-\item \code{mean_response_time}: the time delay plus the time constant, the time at which the fitted curve covers 63\%
-of its rise, counted from the onset of the transition (Bell et al., 2001).
-\item \code{time_to_steady_state}: the time delay plus four time constants, when 98\% of the rise that phase II is
-heading to is covered. Keir et al. (2014) took the steady state from this time on; there is no agreed
-definition.
+\item \code{mean_response_time}: the area between the fitted response and the level it is heading to, over the
+amplitude, counted from the onset of the transition (Bell et al., 2001). For one exponential it is the time delay
+plus the time constant, when the curve covers 63\% of its rise. With three exponentials phase I and phase II are
+weighted by their amplitudes, and so are the two exponentials in recovery.
+\item \code{time_to_steady_state}: when the fitted response has covered 98\% (1 - exp(-4)) of the rise that phase II is
+heading to: the time delay plus four time constants for one exponential. Keir et al. (2014) took the steady state
+from this time on; there is no agreed definition.
 \item \code{o2_deficit} (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state
 (Whipp et al., 1982): the area between the level that phase II is heading to and the data that were fitted (the
 bins, or the breaths), from the onset to the end of the fit, by the trapezoidal rule. In the heavy and severe

@@ -101,8 +101,8 @@ give. Fewer runs than chance explains (p < 0.05) gives a warning. The next secti
 ### Fit window
 
 *"`r said[["Fit window"]]`"* In the moderate domain and in recovery, the data that were
-fitted should reach the steady state, here taken as four time constants after the time delay, when 98% of the rise is
-done ([Bell et al. 2001](https://doi.org/10.1113/eph8602150)). If the fit stops earlier, the amplitude rests on where
+fitted should reach the steady state, here taken as `time_to_steady_state`, when 98% of the rise is done: four time
+constants after the time delay for one exponential ([Bell et al. 2001](https://doi.org/10.1113/eph8602150)). If the fit stops earlier, the amplitude rests on where
 the curve is heading rather than on data, and the check gives a note.
 
 ### Slow component
@@ -166,8 +166,8 @@ tribble(
   "Fewer runs than random noise gives (p < 0.05): a warning",
   "Residuals that stay on one side of the curve mean the model misses the shape of the data ([Motulsky and Ransnas
   1987](https://doi.org/10.1096/fasebj.1.5.3315805))",
-  "Fit window", "Where the fit ends, against four time constants after the time delay (moderate domain and
-  recovery)", "The fit ends before",
+  "Fit window", "Where the fit ends, against the time to steady state, four time constants after the time delay for
+  one exponential (moderate domain and recovery)", "The fit ends before",
   "The data fitted should reach the steady state ([Bell et al. 2001](https://doi.org/10.1113/eph8602150))",
   "Slow component", "Moderate: whether two exponentials describe the transition better than one. Heavy and severe:
   whether a slow component was found", "Moderate: F test p < 0.05, a warning. Heavy and severe: none found",

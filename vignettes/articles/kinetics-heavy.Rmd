@@ -616,8 +616,8 @@ tri <- vo2_kinetics(
 tri$model_summary[[1]]
 ```
 
-In `model_derived`, `primary_amplitude` is the rise of phase II, `slow_component` is measured from the data as with
-one exponential, and `slow_component_model` is what the second exponential adds by the end of exercise.
+In `model_derived`, `primary_amplitude` is the rise that phase II is heading to: the amplitude of phase II, and with
+three exponentials the rise of phase I as well. `slow_component` is measured from the data as with one exponential, and `slow_component_model` is what the second exponential adds by the end of exercise.
 
 ```{r models-table, echo = FALSE}
 row <- function(name, result) {

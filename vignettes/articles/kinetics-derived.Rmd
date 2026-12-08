@@ -83,6 +83,11 @@ the onset of exercise, at which the model has covered 63% of its rise. Here it i
 `r round(value(derived_on, "mean_response_time"), 1)` s. It is one number for the speed of the whole response, from
 the onset, where the time constant describes phase II alone.
 
+In general the mean response time is the area between the model and the level it is heading to, divided by the rise.
+For one exponential that is TD + tau. With three exponentials (`fit_model = "tri"`) phase I is part of the model, and
+each phase counts by its share of the rise, as in the simulated deficit [below](#o2-deficit); in recovery with two
+exponentials, both count by their share of the fall.
+
 There is a catch. In the model, V̇O<sub>2</sub> stays at the baseline through phase I, but the measured V̇O<sub>2</sub>
 already rises then. So TD + tau of a phase II fit can be longer than the time the measured response takes. [Whipp et
 al. (1982)](https://doi.org/10.1152/jappl.1982.52.6.1506) fitted both kinds of model to transitions from 0 to 100 W:
@@ -134,8 +139,8 @@ with `fit_time_delay = FALSE`. The example file has no heart rate.
 
 ## Time to steady state
 
-`time_to_steady_state` is TD + 4 tau. After four time constants the exponential has covered
-`r round(100 * (1 - exp(-4)), 1)`% of its rise (see [what the time constant
+`time_to_steady_state` is when the model has covered `r round(100 * (1 - exp(-4)), 1)`% of its rise: TD + 4 tau for
+one exponential, since after four time constants the exponential has covered that much (see [what the time constant
 means](kinetics-moderate.html#what-the-time-constant-means)), so [Bell et al.
 (2001)](https://doi.org/10.1113/eph8602150) fitted at least that far, and [Keir et al.
 (2014)](https://doi.org/10.1113/expphysiol.2014.080812) took the steady state from that time on. It is a convention, not
@@ -645,7 +650,7 @@ tribble(
   2003](https://doi.org/10.1007/s00421-003-0870-y)).",
   "Single studies, n = 6 and 10",
   "Time to steady state",
-  "Report it as a convention, TD + 4 tau.",
+  "Report it as a convention: 98% of the rise, TD + 4 tau for one exponential.",
   "Four time constants cover 98% of the rise ([Bell et al. 2001](https://doi.org/10.1113/eph8602150); [Keir et al.
   2014](https://doi.org/10.1113/expphysiol.2014.080812)).",
   "None found",

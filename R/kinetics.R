@@ -348,11 +348,13 @@ vo2_kinetics <- function(
 #' The values derived from the parameters (`model_derived`) are given with their `unit`: seconds, the unit of VO2,
 #' its volume for the O2 deficit (mL when VO2 is in mL/min), per watt for the gain, or %. They are:
 #'
-#' * `mean_response_time`: the time delay plus the time constant, the time at which the fitted curve covers 63%
-#' of its rise, counted from the onset of the transition (Bell et al., 2001).
-#' * `time_to_steady_state`: the time delay plus four time constants, when 98% of the rise that phase II is
-#' heading to is covered. Keir et al. (2014) took the steady state from this time on; there is no agreed
-#' definition.
+#' * `mean_response_time`: the area between the fitted response and the level it is heading to, over the
+#' amplitude, counted from the onset of the transition (Bell et al., 2001). For one exponential it is the time delay
+#' plus the time constant, when the curve covers 63% of its rise. With three exponentials phase I and phase II are
+#' weighted by their amplitudes, and so are the two exponentials in recovery.
+#' * `time_to_steady_state`: when the fitted response has covered 98% (1 - exp(-4)) of the rise that phase II is
+#' heading to: the time delay plus four time constants for one exponential. Keir et al. (2014) took the steady state
+#' from this time on; there is no agreed definition.
 #' * `o2_deficit` (moderate domain): the oxygen that was not taken up while VO2 lagged behind its steady state
 #' (Whipp et al., 1982): the area between the level that phase II is heading to and the data that were fitted (the
 #' bins, or the breaths), from the onset to the end of the fit, by the trapezoidal rule. In the heavy and severe
@@ -568,6 +570,14 @@ perform_kinetics <- function(
   tibble::new_tibble(out, nrow = 1L, class = "whippr_kinetics", kinetics = settings)
 }
 
+## The level that phase II is heading to: with phase I in the model, phase I is part of it; in recovery, the level at
+## the end of the fall
+kinetics_level <- function(estimate, derived) {
+  if ("recovery_vo2" %in% names(derived)) return(derived[["recovery_vo2"]])
+  if ("primary_amplitude" %in% names(derived)) return(estimate[["baseline"]] + derived[["primary_amplitude"]])
+  estimate[["baseline"]] + estimate[["Amp"]]
+}
+
 ## The fitted model over the data, with its residuals
 plot_kinetics <- function(object) {
   settings <- attr(object, "kinetics")
@@ -598,18 +608,18 @@ plot_kinetics <- function(object) {
   tau <- model_summary[model_summary$term == "tau", ]
   derived <- stats::setNames(object$model_derived[[1]]$estimate, object$model_derived[[1]]$term)
 
-  ## the answer: the curve at the mean response time, 63% of the way to where it is heading
+  ## the answer: the curve at the mean response time, and how much of the response it has covered there
   response_time <- derived[["mean_response_time"]]
   at <- c(response_time, as.vector(stats::predict(model, newdata = data.frame(t = response_time))))
   width <- diff(range(data$x))
   rise <- diff(range(data$y))
-  heading <- estimate[["baseline"]] + 0.35 * (at[2] - estimate[["baseline"]]) / 0.632
+  amplitude <- kinetics_level(estimate, derived) - estimate[["baseline"]]
   label <- label_layers(
-    at[1], at[2], label_x = at[1] + 0.16 * width, label_y = heading,
+    at[1], at[2], label_x = at[1] + 0.16 * width, label_y = estimate[["baseline"]] + 0.35 * amplitude,
     value = sprintf("\u03c4 %.1f s", tau$estimate),
     detail = sprintf(
-      "%g%% CI %.1f to %.1f s\n63%% of the response at %.0f s", 100 * fit_level,
-      tau$conf_low, tau$conf_high, response_time
+      "%g%% CI %.1f to %.1f s\n%.0f%% of the response at %.0f s", 100 * settings$fit_level,
+      tau$conf_low, tau$conf_high, 100 * (at[2] - estimate[["baseline"]]) / amplitude, response_time
     ),
     colours = colours, bend = if (transient == "on") 0.25 else -0.25
   )

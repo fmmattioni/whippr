@@ -237,6 +237,12 @@ phase2_hinge <- function(windows) {
 
 #' Values derived from the fit
 #'
+#' The mean response time is the area between the response and the level it is heading to, over the amplitude: TD +
+#' tau for one exponential, each exponential weighted by its amplitude when there are more (Bell et al., 2001). The
+#' time to steady state is when the response has covered 1 - exp(-4), 98%, of the amplitude: TD + 4 tau for one
+#' exponential. The response is phase II, with phase I when it is in the model, and with the second exponential in
+#' recovery, where both lead to the final level.
+#'
 #' @param fit The result of `fit_summary()`, with the baseline.
 #' @param amplitude The rise above baseline that phase II is heading to.
 #' @param time,vo2 The transition that was analysed.
@@ -257,11 +263,32 @@ derived_values <- function(
   ## the level that phase II is heading to
   primary <- estimate[["baseline"]] + amplitude
   time_delay <- if ("TD" %in% fit$term) estimate[["TD"]] else 0
-  response_time <- time_delay + estimate[["tau"]]
+  tau <- estimate[["tau"]]
+  phase_1 <- "Amp_p1" %in% fit$term
+  together <- transient == "off" && "Amp_sc" %in% fit$term
+
+  ## the response, and the area between it and its level
+  rise <- function(amplitude, tau, t) amplitude * (t > time_delay) * (1 - exp(-(t - time_delay) / tau))
+  response <- function(t) {
+    out <- rise(estimate[["Amp"]], tau, t)
+    if (phase_1) out <- out + estimate[["Amp_p1"]] * (1 - exp(-pmin(t, time_delay) / estimate[["tau_p1"]]))
+    if (together) out <- out + rise(estimate[["Amp_sc"]], estimate[["tau_sc"]], t)
+    out
+  }
+  area <- estimate[["Amp"]] * (time_delay + tau)
+  if (phase_1) {
+    stops <- exp(-time_delay / estimate[["tau_p1"]])
+    area <- area + estimate[["Amp_p1"]] * (estimate[["tau_p1"]] * (1 - stops) - time_delay * stops)
+  }
+  if (together) area <- area + estimate[["Amp_sc"]] * (time_delay + estimate[["tau_sc"]])
+  slowest <- max(tau, if (together) estimate[["tau_sc"]])
+  steady_state <- stats::uniroot(
+    function(t) response(t) / amplitude - (1 - exp(-4)), c(min(0, time_delay), time_delay + 5 * slowest), tol = 1e-9
+  )$root
 
   out <- data.frame(
     term = c("mean_response_time", "time_to_steady_state"),
-    estimate = c(response_time, time_delay + 4 * estimate[["tau"]]),
+    estimate = c(area / amplitude, steady_state),
     unit = "s"
   )
   add <- function(term, estimate, unit) rbind(out, data.frame(term = term, estimate = estimate, unit = unit))

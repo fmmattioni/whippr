@@ -16,8 +16,9 @@
 #'   misses the shape of the data, the residuals stay on one side for long stretches, so there are fewer runs than
 #'   random noise gives (Motulsky and Ransnas, 1987). It is run on the breaths, see `Details` of
 #'   [kinetics_diagnostics()].
-#' * **Fit window** (moderate domain and recovery): the data that were fitted should reach the steady state, four
-#'   time constants after the time delay (Bell et al., 2001).
+#' * **Fit window** (moderate domain and recovery): the data that were fitted should reach the steady state,
+#'   `time_to_steady_state` in `model_derived`: four time constants after the time delay for one exponential (Bell et
+#'   al., 2001).
 #' * **Slow component**: in the moderate domain, whether a second exponential describes the transition better
 #'   than one (the F test of Bell et al., 2001, see [kinetics_fit_quality()]). In the heavy and severe domains,
 #'   whether a slow component was found at all.
@@ -76,7 +77,6 @@
 kinetics_checks <- function(x) {
   info <- kinetics_info(x)
   fit <- x$model_summary[[1]]
-  estimate <- stats::setNames(fit$estimate, fit$term)
   tau <- fit[fit$term == "tau", ]
   tau_interval <- (tau$conf_high - tau$conf_low) / 2
   n <- length(info$protocol_onsets)
@@ -89,7 +89,8 @@ kinetics_checks <- function(x) {
   runs <- runs_test(breath_residuals(
     clean_breaths(x), x$model[[1]], info$fit_start, info$fit_end, info$fit_bin_average
   )$residual)
-  steady_state <- (if ("TD" %in% fit$term) estimate[["TD"]] else 0) + 4 * estimate[["tau"]]
+  derived <- x$model_derived[[1]]
+  steady_state <- derived$estimate[derived$term == "time_to_steady_state"]
   same <- reached_best(attr(x$model[[1]], "starts"))
   transitions <- kinetics_transitions(x)
   flagged <- transitions[transitions$flags != "", ]
@@ -164,8 +165,8 @@ kinetics_checks <- function(x) {
         "Fit window", info$fit_end >= steady_state,
         sprintf(
           paste(
-            "The fit ends at %.0f s, before the steady state (%.0f s, four time constants after the time delay):",
-            "the amplitude rests on where the curve is heading. Give a longer `fit_transition_length`."
+            "The fit ends at %.0f s, before the steady state (%.0f s, when the model has covered 98%% of its",
+            "change): the amplitude rests on where the curve is heading. Give a longer `fit_transition_length`."
           ),
           info$fit_end, steady_state
         ),

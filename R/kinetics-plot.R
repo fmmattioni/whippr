@@ -74,17 +74,16 @@ autoplot.whippr_kinetics <- function(object, type = c("fit", "derived", "outlier
   units <- stats::setNames(object$model_derived[[1]]$unit, object$model_derived[[1]]$term)
   on <- settings$protocol_transient == "on"
   baseline <- estimate[["baseline"]]
-  ## the level that phase II is heading to
-  level <- if (!on) {
-    derived[["recovery_vo2"]]
-  } else if ("primary_amplitude" %in% names(derived)) {
-    baseline + derived[["primary_amplitude"]]
-  } else {
-    baseline + estimate[["Amp"]]
-  }
+  level <- kinetics_level(estimate, derived)
   rise <- level - baseline
   change <- if (on) "rise" else "fall"
   model_at <- function(t) as.vector(stats::predict(model, newdata = data.frame(t = t)))
+  ## one exponential, or two at the onset where the second is the slow component: TD + tau and TD + 4 tau
+  parts <- if (settings$fit_model == "tri") {
+    "phase I and phase II"
+  } else if (!on && settings$fit_model == "bi") {
+    "both exponentials"
+  }
 
   ## the data from a minute before the onset, and the model where it was fitted: the baseline until the time delay
   points <- data.frame(x = time, y = vo2)[time >= -60, ]
@@ -131,17 +130,29 @@ autoplot.whippr_kinetics <- function(object, type = c("fit", "derived", "outlier
 
   response_time <- read_off(
     derived[["mean_response_time"]], "Mean response time",
-    paste("TD + \u03c4, when the model has covered 63% of its", change),
+    sprintf(
+      "When the model has covered %.0f%% of its %s",
+      100 * (model_at(derived[["mean_response_time"]]) - baseline) / rise, change
+    ),
     value = sprintf("%.1f s", derived[["mean_response_time"]]),
-    detail = sprintf("TD %.1f s + \u03c4 %.1f s", td, estimate[["tau"]]), label_rise = 0.35
+    detail = if (is.null(parts)) {
+      sprintf("TD %.1f s + \u03c4 %.1f s", td, estimate[["tau"]])
+    } else {
+      sprintf("%s, weighted\nby their amplitudes", parts)
+    },
+    label_rise = 0.35
   )
 
   steady_state <- read_off(
     derived[["time_to_steady_state"]], "Time to steady state",
-    paste("TD + 4 \u03c4, when the model has covered 98% of its", change),
+    paste("When the model has covered 98% of its", change),
     value = sprintf("%.0f s", derived[["time_to_steady_state"]]),
-    detail = sprintf("TD %.1f s + 4 \u00d7 \u03c4 %.1f s", td, estimate[["tau"]]), label_rise = 0.45,
-    across = FALSE
+    detail = if (is.null(parts)) {
+      sprintf("TD %.1f s + 4 \u00d7 \u03c4 %.1f s", td, estimate[["tau"]])
+    } else {
+      paste(parts, "together")
+    },
+    label_rise = 0.45, across = FALSE
   ) +
     dashed(x = -60, xend = max(time), y = level, yend = level) +
     ggplot2::annotate(
@@ -205,7 +216,9 @@ autoplot.whippr_kinetics <- function(object, type = c("fit", "derived", "outlier
       label_layers(
         rates[1] + 0.22 * step, baseline + 0.22 * rise, label_x = rates[1] + 0.35 * step,
         label_y = baseline + 0.18 * rise, value = per_watt(derived[["gain"]]),
-        detail = sprintf("the rise of phase II, %s,\nover the step of %g W", trimws(paste(number(rise), unit)), step),
+        detail = sprintf(
+          "the rise to the level of phase II,\n%s, over the step of %g W", trimws(paste(number(rise), unit)), step
+        ),
         colours = colours, bend = 0.25, dot = FALSE, gap = 0.6
       ) +
       ggplot2::scale_x_continuous(breaks = rates, expand = ggplot2::expansion(mult = 0.08)) +

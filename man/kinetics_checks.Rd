@@ -29,8 +29,9 @@ smallest difference that matters.
 misses the shape of the data, the residuals stay on one side for long stretches, so there are fewer runs than
 random noise gives (Motulsky and Ransnas, 1987). It is run on the breaths, see \code{Details} of
 \code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
-\item \strong{Fit window} (moderate domain and recovery): the data that were fitted should reach the steady state, four
-time constants after the time delay (Bell et al., 2001).
+\item \strong{Fit window} (moderate domain and recovery): the data that were fitted should reach the steady state,
+\code{time_to_steady_state} in \code{model_derived}: four time constants after the time delay for one exponential (Bell et
+al., 2001).
 \item \strong{Slow component}: in the moderate domain, whether a second exponential describes the transition better
 than one (the F test of Bell et al., 2001, see \code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}). In the heavy and severe domains,
 whether a slow component was found at all.

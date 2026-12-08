@@ -178,6 +178,15 @@ test_that("phase I can be part of the model", {
   )
   expect_equal(values[["gain"]], values[["primary_amplitude"]] / 180)
   expect_equal(values[["primary_amplitude"]], 1500, tolerance = 0.06)
+
+  # the mean response time weighs phase I and phase II by their amplitudes: 25% x 5 s + 75% x (20 + 25) s = 35 s,
+  # and the time to steady state is when 98% of both is covered, 112.8 s
+  noise_free <- vo2_kinetics(
+    simulate_vo2(c(360, 600), c(20, 200), noise = 0, drift = 0, seed = 1), "heavy", protocol_onsets = 360,
+    protocol_baseline_length = 240, protocol_transition_length = 600, fit_model = "tri", verbose = FALSE
+  )
+  expect_equal(derived(noise_free)[["mean_response_time"]], 35, tolerance = 0.03)
+  expect_equal(derived(noise_free)[["time_to_steady_state"]], 112.8, tolerance = 0.03)
 })
 
 test_that("the recovery from exercise is analysed", {
@@ -217,6 +226,13 @@ test_that("the recovery from exercise is analysed", {
   expect_equal(fit[["tau"]], 35, tolerance = 0.15)
   expect_equal(fit[["Amp_sc"]], -300, tolerance = 0.15)
   expect_equal(derived(two)[["recovery_vo2"]], 1000, tolerance = 0.03)
+  # both exponentials are part of the fall: the mean response time weighs them by their amplitudes, 129 s, and the time
+  # to steady state is when the model has covered 98% of the whole fall
+  expect_equal(derived(two)[["mean_response_time"]], 10 + (1000 * 35 + 300 * 400) / 1300, tolerance = 0.1)
+  covered <- function(t) {
+    (predict(two$model[[1]], newdata = data.frame(t = t)) - fit[["baseline"]]) / (fit[["Amp"]] + fit[["Amp_sc"]])
+  }
+  expect_equal(covered(derived(two)[["time_to_steady_state"]]), 1 - exp(-4), tolerance = 1e-6)
 
   processed <- result$data_processed[[1]]
   expect_error(perform_kinetics(processed, protocol_transient = "off", fit_model = "tri"), "onset of exercise")
