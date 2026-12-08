@@ -168,15 +168,16 @@ incremental_normalize <- function(
     ## step k covers (k - 1, k] step lengths, as baseline covers time <= 0;
     ## without baseline, a breath at time zero belongs to the first step
     step_index <- pmax(ceiling(time / step_length), ifelse(baseline, -Inf, 1))
-    step_label <- paste0("step_", step_index)
+    ## the baseline and the recovery are not steps
+    step_label <- ifelse(baseline | recovery, NA, paste0("step_", step_index))
 
     ## linearisation: the work rate at the end of each step is the step work rate
     out$work_rate <- ifelse(
       baseline, baseline_intensity, first_step - step_increase + step_increase / step_length * time
     )
     out$step_work_rate <- ifelse(baseline, baseline_intensity, first_step + (step_index - 1) * step_increase)
-    out$step <- factor(step_label, levels = unique(step_label))
-    out$work_rate[recovery] <- out$step_work_rate[recovery] <- out$step[recovery] <- NA
+    out$step <- factor(step_label, levels = unique(step_label[!is.na(step_label)]))
+    out$work_rate[recovery] <- out$step_work_rate[recovery] <- NA
   }
 
   metadata$data_status <- paste0("raw data - ", incremental_type, " normalized")

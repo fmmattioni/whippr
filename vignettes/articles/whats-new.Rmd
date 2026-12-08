@@ -77,7 +77,7 @@ Two changes move the results of a test that 0.1.4 already analysed.
 * **The breaths removed.** 0.1.4 removed the breaths outside the 95% prediction band of the response. 1.0 removes
   those more than three standard deviations away. Fewer breaths are removed, so the confidence interval can widen.
 * **V̇O<sub>2max</sub>.** The default is now the highest 30 consecutive seconds (a rolling average), not the highest
-  30-s bin, and the end of the test is no longer cut into a short last bin.
+  30-s bin.
 
 ### One kinetics test, with the breaths of each version removed
 
@@ -124,9 +124,9 @@ tibble(
 
 The two rows share the code, so they differ only by the breaths removed.
 
-### One ramp test in both versions
+### One ramp test, in bins and over the highest 30 s
 
-And the ramp test of `ramp_cosmed.xlsx`:
+And the ramp test of `ramp_cosmed.xlsx`, with the two averages of 1.0:
 
 ```{r}
 ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
@@ -140,18 +140,17 @@ max_test <- function(average_method) {
 bin <- max_test("bin")
 rolling <- max_test("rolling")
 
-## the first row is typed by hand: 0.1.4 run on the same file (average_method = "bin", average_length = 30)
 tibble(
-  version = c("0.1.4", "1.0, 30-s bins", "1.0, highest 30 s (default)"),
-  VO2max = c(3513.6, bin$vo2max_absolute, rolling$vo2max_absolute),
-  work_rate_peak = c(303, bin$work_rate_peak, rolling$work_rate_peak),
-  rer_max = c(1.128, bin$rer_max, rolling$rer_max)
+  average = c("30-s bins", "highest 30 s (default)"),
+  VO2max = c(bin$vo2max_absolute, rolling$vo2max_absolute),
+  work_rate_peak = c(bin$work_rate_peak, rolling$work_rate_peak),
+  rer_max = c(bin$rer_max, rolling$rer_max)
 ) |>
   gt() |>
   fmt_number(c(VO2max, work_rate_peak), decimals = 1, use_seps = FALSE) |>
   fmt_number(rer_max, decimals = 3) |>
   cols_label(
-    version = "Version", VO2max = md("Highest V̇O<sub>2</sub> (mL/min)"), work_rate_peak = "Peak work rate (W)",
+    average = "Average", VO2max = md("Highest V̇O<sub>2</sub> (mL/min)"), work_rate_peak = "Peak work rate (W)",
     rer_max = "Highest RER"
   ) |>
   gt_whippr()

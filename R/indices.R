@@ -12,7 +12,8 @@
 #' in the data, or has no values (a heart rate of 0 counts as missing).
 #' @param vo2_get,vo2_rcp The VO2 at the gas exchange threshold and at the respiratory compensation point, which
 #' you have identified, in the unit of the file. Default to `NULL`.
-#' @param age,sex,height The age (years), sex (`"male"` or `"female"`) and height (cm), for the predicted values.
+#' @param age,sex,height The age (years), sex (`"male"` or `"female"`, in any case) and height (cm), for the predicted
+#' values.
 #' @param heart_rate_rest The heart rate at rest, for the heart rate reserve.
 #' @param mvv The maximal voluntary ventilation, in L/min, for the breathing reserve.
 #'
@@ -130,8 +131,9 @@ incremental_indices <- function(
   mvv = NULL
 ) {
   check_normalized(.data)
+  check_breaths(.data)
   check_columns(.data, c(vo2_column, vco2_column, ve_column))
-  if (!is.null(sex)) sex <- match.arg(sex, c("male", "female"))
+  if (!is.null(sex)) sex <- check_sex(sex)
 
   ## the breaths with VO2 in mL/min and VCO2 and VE in L/min, as in the papers
   kept <- kept_rows(.data)
@@ -483,3 +485,10 @@ ve_litres <- function(.data, ve_column) {
   .data[[ve_column]] / if (grepl("^ml", tolower(unit_of(.data, ve_column)))) 1000 else 1
 }
 
+## `"male"` or `"female"`, in any case
+check_sex <- function(sex) {
+  if (!is.character(sex) || length(sex) != 1 || !tolower(sex) %in% c("male", "female")) {
+    stop("`sex` must be \"male\" or \"female\".", call. = FALSE)
+  }
+  tolower(sex)
+}

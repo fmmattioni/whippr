@@ -40,7 +40,7 @@ Default to \code{3}.}
 \code{cleaning_method = "model"} only. How each baseline is fitted: \code{"linear"}
 (a flat line) or \code{"exponential"} (for a baseline that is the recovery of
 the transition before it). Either one value for all the transitions, or
-one value per transition.}
+one value per transition, in the order of \code{protocol_onsets}.}
 
 \item{cleaning_keep_early}{For \strong{kinetics} tests with
 \code{cleaning_method = "model"} only. For how many seconds after each onset no

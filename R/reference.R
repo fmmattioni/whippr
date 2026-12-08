@@ -59,7 +59,7 @@
 #' @param vo2max The VO2max relative to body mass, in mL/kg/min: numbers, or the result of [vo2_max()] (its
 #' `vo2max_relative` column).
 #' @param age The age, in years.
-#' @param sex `"male"` or `"female"`.
+#' @param sex `"male"` or `"female"`, in any case.
 #' @param mode `"treadmill"` or `"cycle"`: the mode of the test.
 #'
 #' @details
@@ -104,8 +104,9 @@
 #' placed <- vo2max_percentile(30, age = 52, sex = "female", mode = "cycle")
 #' placed
 #' autoplot(placed)
-vo2max_percentile <- function(vo2max, age, sex = c("male", "female"), mode = c("treadmill", "cycle")) {
-  sex <- match.arg(sex)
+vo2max_percentile <- function(vo2max, age, sex, mode = c("treadmill", "cycle")) {
+  if (missing(sex)) stop("`sex` must be \"male\" or \"female\".", call. = FALSE)
+  sex <- check_sex(sex)
   mode <- match.arg(mode)
   if (is.data.frame(vo2max)) vo2max <- vo2max$vo2max_relative
   if (!is.numeric(vo2max) || !is.numeric(age) || length(age) != 1) {

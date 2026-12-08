@@ -7,7 +7,8 @@
 #'
 #' @param mode `"walking"`, `"running"`, `"leg_cycling"`, `"arm_cycling"` or `"stepping"`.
 #' @param speed The speed of walking or running, in m/min (km/h times 1000 / 60).
-#' @param grade The grade of the treadmill, as a fraction: 0.05 for 5%. Default to `0`.
+#' @param grade The grade of the treadmill, as a fraction: 0.05 for 5%. Default to `0`. The equations are for level
+#'   and uphill walking and running: a downhill (negative) grade gives an error.
 #' @param work_rate The work rate of cycling, in W.
 #' @param step_rate The stepping rate, in complete four-cycle steps per minute (Swain, 2000).
 #' @param step_height The height of the bench, in m.
@@ -122,6 +123,9 @@ acsm_vo2 <- function(
     stop("The ", mode, " equation needs `", paste(missing, collapse = "` and `"), "`.", call. = FALSE)
   }
   if (any(inputs$grade > 1, na.rm = TRUE)) stop("`grade` is a fraction: 0.05 for a 5% grade.", call. = FALSE)
+  if (any(inputs$grade < 0, na.rm = TRUE)) {
+    stop("`grade` must be 0 or more: the equations are for level and uphill walking and running.", call. = FALSE)
+  }
   inputs$body_mass <- body_mass
   out <- tibble::as_tibble(inputs)
 

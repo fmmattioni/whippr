@@ -80,10 +80,11 @@ split_file <- function(.data, onsets, baseline_length, transition_length, transi
 #' @param onsets The onsets as they were given: a vector for one file; for
 #'   several files, a list with the onsets of each file, or one onset per file.
 #' @param .data The data of one file, or a list with the data of each file.
+#' @param sorted Whether the onsets of each file are put in the order of time.
 #'
-#' @return a list with the onsets of each file, in the order of time
+#' @return a list with the onsets of each file
 #' @keywords internal
-onsets_by_file <- function(onsets, .data) {
+onsets_by_file <- function(onsets, .data, sorted = TRUE) {
   n_files <- if (is.data.frame(.data)) 1L else length(.data)
   if (!is.list(onsets)) onsets <- if (n_files == 1) list(onsets) else as.list(onsets)
 
@@ -95,5 +96,5 @@ onsets_by_file <- function(onsets, .data) {
       ".", call. = FALSE
     )
   }
-  lapply(onsets, sort)
+  if (sorted) lapply(onsets, sort) else onsets
 }

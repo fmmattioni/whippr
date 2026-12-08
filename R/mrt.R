@@ -43,7 +43,9 @@
 #' VO2(t) = baseline + S * (t - tau' * (1 - exp(-t / tau')))}
 #' is fitted from 180 seconds before the ramp to the end of the test, with `t` counted from the start of the ramp.
 #' `S` is the rise in VO2 per second and \eqn{\tau'} the effective time constant, which is the lag (Keir et al.,
-#' 2016; Iannetta et al., 2019a).
+#' 2016; Iannetta et al., 2019a). Iannetta et al. (2019a) fitted it from the start of the ramp (`t = 0`) on; whippr
+#' also fits the last 3 minutes of the baseline, as a flat line, so that the baseline is measured rather than
+#' estimated from the ramp.
 #'
 #' The lag is not a constant of the participant. It grows with the slope of the ramp when it is counted in watts: 1, 2,
 #' 5, 10 and 15 W in ramps of 5, 10, 15, 25 and 30 W/min, or 7, 14, 21, 24 and 29 seconds (Iannetta et al., 2019b).

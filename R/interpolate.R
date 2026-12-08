@@ -26,6 +26,12 @@
 interpolate <- function(.data) {
   numeric <- numeric_columns(.data)
   time <- numeric[[1]]
+  if (sum(!is.na(time)) < 2) {
+    stop("There must be at least two breaths to interpolate.", call. = FALSE)
+  }
+  if (ceiling(min(time, na.rm = TRUE)) > floor(max(time, na.rm = TRUE))) {
+    stop("The breaths must span a whole second to be interpolated.", call. = FALSE)
+  }
   seconds <- seq(ceiling(min(time, na.rm = TRUE)), floor(max(time, na.rm = TRUE)), by = 1)
 
   enough_values <- vapply(numeric, function(values) sum(!is.na(values) & !is.na(time)) >= 2, logical(1))

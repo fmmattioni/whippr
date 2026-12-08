@@ -171,6 +171,10 @@ test_that("a plateau is found when VO2 levels off, and not when it does not", {
   expect_true(level$plateau)
   expect_lt(abs(level$final_increase), 3)
   expect_message(analyse_ramp(simulate_ramp(flat = 50), verbose = TRUE), "^VO2max: ")
+  # breaths without VO2 are left out of the lines
+  gaps <- simulate_ramp(flat = 50)
+  gaps$VO2[c(100, 200, 300)] <- NA
+  expect_true(analyse_ramp(gaps)$plateau)
 
   # a test too short for the definition, and a slow ramp
   short <- vo2_plateau(
@@ -262,6 +266,26 @@ test_that("autoplot draws the result of perform_max", {
   expect_equal(autoplot(no_work_rate)$labels$x, "Time (s)")
 })
 
+test_that("the label of the highest bin of breaths points at its time", {
+  # without a work rate the x-axis is time: the label points at the mean time of the breaths of the highest bin
+  binned <- suppressWarnings(max_of(normalize_ramp(), average_method = "bin", average_unit = "breaths"))
+  peak_x <- attr(binned, "behind")$peak_x
+  # by hand: the bins of 30 breaths of the ramp, each at the mean time of its breaths
+  test <- normalize_ramp()
+  test <- test[test$protocol_phase == "ramp", ]
+  bins <- ceiling(seq_len(nrow(test)) / 30)
+  full <- bins < max(bins)
+  top <- which.max(tapply(test$VO2[full], bins[full], mean))
+  expect_equal(peak_x, mean(test$t[bins == top]))
+  # near the end of the ramp, not at the number of a breath
+  expect_gt(peak_x, 600)
+})
+
+test_that("averaged data are refused with a clear message", {
+  averaged <- perform_average(interpolate(ramp_outliers), type = "bin", bins = 10)
+  expect_error(max_of(averaged), "needs the breaths of the test")
+})
+
 test_that("a verification bout is compared with the incremental test", {
   # the last three minutes of the file stand in for a bout
   res <- vo2_verification(ramp, vo2max = 3500, bout_start = 740, verbose = FALSE)
@@ -291,6 +315,19 @@ test_that("a verification bout is compared with the incremental test", {
   expect_error(vo2_verification(data.frame(t = 1), 3000, bout_start = 1), "read your data")
   expect_error(vo2_verification(ramp, "3000", bout_start = 740), "one positive number")
   expect_error(vo2_verification(ramp, 3000, bout_start = 900, verbose = FALSE), "fewer than `average_length` seconds")
+})
+
+test_that("breaths without a band or without a VO2 do not break the verification", {
+  # a missing VO2 in the bout is left out, and the result does not change
+  gap <- ramp
+  gap$VO2[which(gap$t >= 760)[1]] <- NA
+  expect_equal(vo2_verification(gap, 3500, bout_start = 740, verbose = FALSE)$vo2_verification, 3541.43528)
+  # four breaths have no band around them: they are kept, and the bout is too short for a 30-s average
+  four <- sort(ramp$t[ramp$t >= 740])[1:4]
+  expect_error(
+    vo2_verification(ramp, 3500, bout_start = four[1], bout_end = four[4], verbose = FALSE),
+    "fewer than `average_length` seconds"
+  )
 })
 
 test_that("a bout shorter than 2 minutes that stays below the test neither confirms nor refutes it", {

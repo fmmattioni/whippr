@@ -316,7 +316,8 @@ Each transition lasts 6 minutes, and the next baseline starts right after it. So
 transitions start with the fall of V̇O<sub>2</sub> after the bout before: the **recovery**. A flat line does not
 describe that fall. The breaths of the recovery lie far from the flat line, so they widen the band, and the first ones
 can fall outside it. `cleaning_baseline_fit = "exponential"` fits the baseline with an exponential instead, which
-follows the recovery. Give one value for all the transitions, or one per transition:
+follows the recovery. Give one value for all the transitions, or one per transition, in the order of
+`protocol_onsets`:
 
 ```{r}
 df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))

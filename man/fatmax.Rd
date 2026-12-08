@@ -37,8 +37,8 @@ too: no percentage.}
 
 \item{average_last}{How many seconds at the end of each step are averaged. Default to \code{60}.}
 
-\item{zone}{The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum.
-Default to \code{0.1}.}
+\item{zone}{The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum, between
+0 and 1. Default to \code{0.1}.}
 
 \item{crossover}{The percentage of the energy from carbohydrate that defines the crossover point. Default to
 \code{50}. See \code{Details}.}
@@ -63,8 +63,8 @@ with the Fatmax zone, Fatmin and the crossover point.
 \details{
 VO2 and VCO2 are averaged over the last minute of each completed step (\code{average_last}), and the fat and
 carbohydrate oxidation of each step are calculated from them (\code{\link[=substrate_oxidation]{substrate_oxidation()}}). Steps with a respiratory
-exchange ratio above 1 are left out: there fat oxidation is taken as zero, and Achten et al. (2002) shortened the
-steps to 2 minutes once it reached 1.0, to reach exhaustion.
+exchange ratio above 1 are left out: there fat oxidation is zero, and Achten et al. (2002) shortened the steps to 2
+minutes once it reached 1.0, to reach exhaustion.
 
 \strong{Maximal fat oxidation and Fatmax.} A third-order polynomial through zero is fitted to fat oxidation against
 VO2, and its highest point within the steps of the test gives both (Cheneviere et al., 2009; Croci et al.,

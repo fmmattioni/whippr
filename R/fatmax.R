@@ -12,8 +12,8 @@
 #' percentage of it: a number, or the result of `vo2_max()` or `perform_max()`. Default to `NULL`, and `NA` is taken
 #' too: no percentage.
 #' @param average_last How many seconds at the end of each step are averaged. Default to `60`.
-#' @param zone The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum.
-#' Default to `0.1`.
+#' @param zone The Fatmax zone: the intensities at which fat oxidation is within this fraction of the maximum, between
+#' 0 and 1. Default to `0.1`.
 #' @param crossover The percentage of the energy from carbohydrate that defines the crossover point. Default to
 #' `50`. See `Details`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
@@ -22,8 +22,8 @@
 #' @details
 #' VO2 and VCO2 are averaged over the last minute of each completed step (`average_last`), and the fat and
 #' carbohydrate oxidation of each step are calculated from them ([substrate_oxidation()]). Steps with a respiratory
-#' exchange ratio above 1 are left out: there fat oxidation is taken as zero, and Achten et al. (2002) shortened the
-#' steps to 2 minutes once it reached 1.0, to reach exhaustion.
+#' exchange ratio above 1 are left out: there fat oxidation is zero, and Achten et al. (2002) shortened the steps to 2
+#' minutes once it reached 1.0, to reach exhaustion.
 #'
 #' **Maximal fat oxidation and Fatmax.** A third-order polynomial through zero is fitted to fat oxidation against
 #' VO2, and its highest point within the steps of the test gives both (Cheneviere et al., 2009; Croci et al.,
@@ -134,6 +134,9 @@ fatmax <- function(
   equation <- match.arg(equation)
   if (!is.numeric(crossover) || length(crossover) != 1 || is.na(crossover) || crossover <= 0 || crossover >= 100) {
     stop("`crossover` must be a percentage between 0 and 100.", call. = FALSE)
+  }
+  if (!is.numeric(zone) || length(zone) != 1 || is.na(zone) || zone <= 0 || zone >= 1) {
+    stop("`zone` must be a fraction between 0 and 1: 0.1 for within 10% of the maximum.", call. = FALSE)
   }
   if (is.null(attr(.data, "normalized")) || !identical(attr(.data, "incremental_type"), "step")) {
     stop(

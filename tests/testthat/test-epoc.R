@@ -31,6 +31,15 @@ test_that("after moderate exercise, one exponential describes the recovery", {
   expect_true(is.na(res$volume_slow))
 })
 
+test_that("with a negative time delay, the volume is the part of the exponential after the end of exercise", {
+  # without a time delay in the simulation, this fit puts VO2 falling 11 s before the end of exercise
+  sim <- recovery_of(100, seed = 5, phase1_fraction = 0, time_delay = 0, drift = 0)
+  res <- epoc(sim, exercise_end = 960, baseline_vo2 = baseline, verbose = FALSE)
+  expect_lt(res$time_delay, 0)
+  curve <- function(t) res$amplitude_fast * exp(-(t - res$time_delay) / res$tau_fast)
+  expect_equal(res$volume_fast, integrate(curve, 0, Inf)$value / 60 / 1000)
+})
+
 test_that("the volumes are in litres and the rates in the unit of the file, and the result says so", {
   moderate <- delayed_exponential(100)
   expect_message(

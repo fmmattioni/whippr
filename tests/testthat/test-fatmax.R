@@ -256,6 +256,9 @@ test_that("Fatmax says what it cannot do and what to keep in mind", {
   )
   expect_error(fatmax(ramp), "found from a step test")
   expect_error(fatmax(simulate_fatmax(), vco2_column = "CO2"), "column CO2 does not exist")
+  # a zone is a fraction of the maximum, and VO2max is in the unit of VO2
+  expect_error(fatmax(simulate_fatmax(), zone = -0.1), "between 0 and 1")
+  expect_error(fatmax(simulate_fatmax(), zone = 10), "between 0 and 1")
   expect_error(fatmax(simulate_fatmax(), vo2max = 3600), "unit of `VO2` \\(L/min\\)")
   expect_error(fatmax(simulate_fatmax(), vo2max = c(3.5, 3.6)), "one positive number")
   per_kg <- simulate_fatmax()

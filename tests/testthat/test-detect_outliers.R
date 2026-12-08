@@ -67,3 +67,15 @@ test_that("a breath without VO2 gets no band and is not an outlier", {
   expect_equal(sum(outliers$outlier), 6)
 })
 
+test_that("each transition gets its baseline fit, whatever the order of the onsets", {
+  kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  detect <- function(onsets, fits) {
+    detect_outliers(
+      kin, test_type = "kinetics", protocol_onsets = onsets, protocol_baseline_length = 360,
+      protocol_transition_length = 360, cleaning_baseline_fit = fits, verbose = FALSE
+    )
+  }
+  in_order <- detect(c(360, 1080, 1800), c("linear", "exponential", "exponential"))
+  reversed <- detect(c(1800, 1080, 360), c("exponential", "exponential", "linear"))
+  expect_equal(reversed$fitted, in_order$fitted)
+})

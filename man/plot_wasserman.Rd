@@ -49,8 +49,8 @@ read against them:
 \itemize{
 \item Panel 1: the work rate axis is scaled at 10 mL/min of VO2 per W, from the VO2 and the work rate of the last
 minute before the test. A VO2 that rises parallel to the grey work rate line rises by 10 mL/min per W. In a
-ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the work rate over the ramp, as in
-\code{\link[=incremental_indices]{incremental_indices()}}), is written in the panel.
+ramp test, the rise that was measured, the VO2 per watt (dVO2/dWR, the slope of VO2 against the work rate over
+the ramp, as in \code{\link[=incremental_indices]{incremental_indices()}}), is written in the panel.
 \item Panel 2: the predicted maximal heart rate, 202 - 0.72 age, when \code{age} is given: the equation of Jones et al.
 (1985) for cycle ergometry, which the ATS/ACCP (2003, Table 14) lists. Glaab and Taube (2022) give no equation.
 \item Panel 3: the band of 50 to 65\% of the peak VO2, where the gas exchange threshold usually lies.
@@ -59,7 +59,8 @@ ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the wo
 that the work rate line is the expected VE; and the MVV and 85\% of it (a breathing reserve of 15\%), when \code{mvv}
 is given.
 \item Panel 6: lines of slopes 25 to 30 (normal) and 35 (steep), from the last minute before the test.
-\item Panel 7: 40 mmHg, the PETCO2 during exercise, and 90 mmHg, the PETO2 at rest.
+\item Panel 7: 40 mmHg, the PETCO2 during exercise, and 90 mmHg, the PETO2 at rest. Pressures in kPa are drawn in
+mmHg.
 \item Panel 8: an RER of 1.0 and 1.1.
 \item Panel 9: breathing frequencies of 20 and 50 per minute.
 }

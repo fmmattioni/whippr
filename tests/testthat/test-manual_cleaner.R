@@ -91,6 +91,8 @@ test_that("the window is built for the column asked for", {
   expect_s3_class(manual_cleaner_app(breaths), "shiny.appobj")
   expect_s3_class(manual_cleaner_app(breaths, y_column = "HR"), "shiny.appobj")
   expect_error(manual_cleaner_app(breaths, y_column = "Power"), "numeric column")
-  expect_equal(deparse_rows(c(3L, 7L)), "c(3, 7)")
-  expect_equal(deparse_rows(integer()), "integer()")
+  expect_equal(cleaning_call("df", c(3L, 7L)), "df_cleaned <- set_outliers(df, rows = c(3, 7))")
+  expect_equal(cleaning_call("df", integer()), "df_cleaned <- set_outliers(df, rows = integer())")
+  # the name of what is assigned is a name, whatever the data were given as
+  expect_equal(cleaning_call("head(df)", 1), "head.df._cleaned <- set_outliers(head(df), rows = c(1))")
 })

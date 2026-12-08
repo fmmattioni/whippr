@@ -22,8 +22,8 @@
 #'
 #' * Panel 1: the work rate axis is scaled at 10 mL/min of VO2 per W, from the VO2 and the work rate of the last
 #'   minute before the test. A VO2 that rises parallel to the grey work rate line rises by 10 mL/min per W. In a
-#'   ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the work rate over the ramp, as in
-#'   [incremental_indices()]), is written in the panel.
+#'   ramp test, the rise that was measured, the VO2 per watt (dVO2/dWR, the slope of VO2 against the work rate over
+#'   the ramp, as in [incremental_indices()]), is written in the panel.
 #' * Panel 2: the predicted maximal heart rate, 202 - 0.72 age, when `age` is given: the equation of Jones et al.
 #'   (1985) for cycle ergometry, which the ATS/ACCP (2003, Table 14) lists. Glaab and Taube (2022) give no equation.
 #' * Panel 3: the band of 50 to 65% of the peak VO2, where the gas exchange threshold usually lies.
@@ -32,7 +32,8 @@
 #'   that the work rate line is the expected VE; and the MVV and 85% of it (a breathing reserve of 15%), when `mvv`
 #'   is given.
 #' * Panel 6: lines of slopes 25 to 30 (normal) and 35 (steep), from the last minute before the test.
-#' * Panel 7: 40 mmHg, the PETCO2 during exercise, and 90 mmHg, the PETO2 at rest.
+#' * Panel 7: 40 mmHg, the PETCO2 during exercise, and 90 mmHg, the PETO2 at rest. Pressures in kPa are drawn in
+#'   mmHg.
 #' * Panel 8: an RER of 1.0 and 1.1.
 #' * Panel 9: breathing frequencies of 20 and 50 per minute.
 #'
@@ -153,7 +154,7 @@ plot_wasserman <- function(
     )
   }
 
-  ## VO2 and VCO2 in L/min, as in the papers
+  ## VO2, VCO2 and VE in L/min, as in the papers, and the end-tidal pressures in mmHg
   per_litre <- if (in_litres(.data, vo2_column)) 1 else 1000
   kept <- kept_rows(.data)
   breaths <- data.frame(time = .data[[attr(.data, "time_column")]])
@@ -163,6 +164,9 @@ plot_wasserman <- function(
   breaths$ve <- ve_litres(.data, ve_column)
   if (!is.null(heart_rate)) breaths$hr <- heart_rate
   if ("vt" %in% names(breaths) && grepl("^ml", tolower(unit_of(.data, vt_column)))) breaths$vt <- breaths$vt / 1000
+  for (name in intersect(c("peto2", "petco2"), names(breaths))) {
+    if (grepl("kpa", tolower(unit_of(.data, present[[name]])))) breaths[[name]] <- breaths[[name]] * 7.50062
+  }
   if ("work_rate" %in% names(.data)) breaths$work_rate <- .data$work_rate
   ## averaged data have no protocol phase: all their rows are the test
   in_test <- if ("protocol_phase" %in% names(.data)) .data$protocol_phase %in% c("ramp", "step") else TRUE
@@ -291,8 +295,8 @@ plot_wasserman <- function(
         at <- max(0, min(data$minute)) + 0.02 * diff(range(data$minute))
         list(
           ggplot2::annotate(
-            "text", x = at, y = Inf, hjust = 0, vjust = 1.4, size = 2.8, fontface = "bold",
-            colour = colours[["ink"]], label = sprintf("dVO2/dWR %.1f", gain)
+            "text", x = at, y = Inf, hjust = 0, vjust = 1.4, size = 2.8, colour = colours[["ink"]], parse = TRUE,
+            label = gas_code(sprintf("VO2 per watt %.1f", gain), bold = TRUE)
           ),
           ggplot2::annotate(
             "text", x = at, y = Inf, hjust = 0, vjust = c(3, 4.5), size = 2.6, colour = colours[["muted"]],
@@ -360,7 +364,7 @@ plot_wasserman <- function(
     if (has("peto2", "petco2")) {
       panel(
         7, "End-tidal pressures", "minute", target(40, "40", right = TRUE), target(90, "90", right = TRUE),
-        pair("peto2", "petco2", c("PETO2", "PETCO2")), y_label = "mmHg"
+        pair("peto2", "petco2", c("PETO2", "PETCO2")), y_label = "Pressure (mmHg)"
       )
     },
     panel(

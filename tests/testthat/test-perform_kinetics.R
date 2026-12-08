@@ -35,4 +35,10 @@ test_that("core vo2 kinetics function works", {
     object = data_kinetics,
     class = "tbl"
   )
+
+  # settings that cannot work are stopped
+  expect_error(perform_kinetics(data_processed, fit_level = 95), "`fit_level`")
+  expect_error(perform_kinetics(data_processed, fit_baseline_length = 3), "`fit_baseline_length`")
+  expect_error(process_data(data_outliers, fit_bin_average = 0), "`fit_bin_average`")
+  expect_error(process_data(data_outliers, fit_bin_average = -5), "`fit_bin_average`")
 })

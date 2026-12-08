@@ -20,7 +20,8 @@ a data frame with the mean \code{time}, the mean \code{residual} and the number 
 }
 \description{
 Breath-to-breath fluctuations are independent of each other (Lamarra et al., 1987) and no breath is in two
-bins, so these residuals are independent too. The residuals of a fit to an interpolated response are not:
+bins, so these residuals are independent too. The bins are those of \code{process_data()}: with 5-s bins, the breaths
+after 0 s and up to 5 s are in one bin. The residuals of a fit to an interpolated response are not:
 interpolation ties each second to the next.
 }
 \keyword{internal}

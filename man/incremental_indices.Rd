@@ -37,7 +37,8 @@ in the data, or has no values (a heart rate of 0 counts as missing).}
 \item{vo2_get, vo2_rcp}{The VO2 at the gas exchange threshold and at the respiratory compensation point, which
 you have identified, in the unit of the file. Default to \code{NULL}.}
 
-\item{age, sex, height}{The age (years), sex (\code{"male"} or \code{"female"}) and height (cm), for the predicted values.}
+\item{age, sex, height}{The age (years), sex (\code{"male"} or \code{"female"}, in any case) and height (cm), for the predicted
+values.}
 
 \item{heart_rate_rest}{The heart rate at rest, for the heart rate reserve.}
 

@@ -122,7 +122,7 @@ incremental_report <- function(
 
 ## The VO2max of a cycle ergometer test predicted by Jones et al. (1985), in L/min
 predicted_vo2max <- function(age, sex, height) {
-  female <- match.arg(sex, c("male", "female")) == "female"
+  female <- check_sex(sex) == "female"
   0.046 * height - 0.021 * age - 0.62 * female - 4.31
 }
 

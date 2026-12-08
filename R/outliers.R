@@ -20,7 +20,7 @@
 #'   `cleaning_method = "model"` only. How each baseline is fitted: `"linear"`
 #'   (a flat line) or `"exponential"` (for a baseline that is the recovery of
 #'   the transition before it). Either one value for all the transitions, or
-#'   one value per transition.
+#'   one value per transition, in the order of `protocol_onsets`.
 #' @param cleaning_keep_early For **kinetics** tests with
 #'   `cleaning_method = "model"` only. For how many seconds after each onset no
 #'   breath is flagged. Default to `20`. See `Details`.
@@ -201,7 +201,10 @@ detect_outliers <- function(
         call. = FALSE
       )
     }
-    baseline_fit <- rep_len(cleaning_baseline_fit, length(series))
+    ## the fits follow the onsets as they were given; the transitions are numbered in the order of time
+    given <- onsets_by_file(protocol_onsets, .data, sorted = FALSE)
+    in_time <- order(rep(seq_along(given), lengths(given)), unlist(given))
+    baseline_fit <- rep_len(cleaning_baseline_fit, length(series))[in_time]
     series_of_row <- data$transition
   } else {
     check_normalized(.data)

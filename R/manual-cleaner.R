@@ -88,15 +88,14 @@ run_manual_cleaner <- function(.data, y_column = NULL, width = 1200, height = 90
     return(invisible(.data))
   }
 
-  message(
-    "To repeat this cleaning without the window:\n",
-    data_name, "_cleaned <- set_outliers(", data_name, ", rows = ", deparse_rows(rows), ")"
-  )
+  message("To repeat this cleaning without the window:\n", cleaning_call(data_name, rows))
   invisible(set_outliers(.data, rows))
 }
 
-deparse_rows <- function(rows) {
-  if (length(rows) == 0) "integer()" else paste0("c(", paste(rows, collapse = ", "), ")")
+## The call to `set_outliers()` that repeats a cleaning by hand; what it assigns to is a valid name
+cleaning_call <- function(data_name, rows) {
+  rows <- if (length(rows) == 0) "integer()" else paste0("c(", paste(rows, collapse = ", "), ")")
+  paste0(make.names(data_name), "_cleaned <- set_outliers(", data_name, ", rows = ", rows, ")")
 }
 
 #' The window of the manual cleaner

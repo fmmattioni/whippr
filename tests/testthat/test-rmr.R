@@ -121,7 +121,9 @@ test_that("the predicted resting metabolic rate is that of Mifflin et al. (1990)
   expect_true(any(grepl("104% of predicted", plot_text(drawn))))
   woman <- predicted_for("female")
   expect_equal(man$predicted - woman$predicted, 166)
-  expect_error(resting_metabolic_rate(rest, sex = "other"), "should be one of")
+  # the sex in any case
+  expect_equal(predicted_for("Female")$predicted, woman$predicted)
+  expect_error(resting_metabolic_rate(rest, sex = "other"), "`sex` must be \"male\" or \"female\"")
 })
 
 test_that("the measurement is checked", {

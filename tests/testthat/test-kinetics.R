@@ -58,6 +58,9 @@ test_that("the end of the fit can be set by hand, and a message says what was do
   processed <- by_hand$data_processed[[1]]
   expect_message(perform_kinetics(processed, intensity_domain = "heavy"), "Phase II was fitted up to")
   expect_error(perform_kinetics(processed, fit_transition_length = 10), "longer than `fit_phase_1_length`")
+  # an end past the data is where the data end
+  past <- perform_kinetics(processed, fit_transition_length = 1000, verbose = FALSE)
+  expect_equal(attr(past, "kinetics")$fit_end, max(processed$t))
   expect_error(perform_kinetics(processed, protocol_work_rates = c(200, 20)), "higher work rate")
 })
 
@@ -71,6 +74,10 @@ test_that("a second exponential describes the slow component", {
   expect_equal(fit[["Amp_sc"]], 500, tolerance = 0.3)
   # the whole transition is fitted
   expect_gt(max(result$data_fitted[[1]]$t), 470)
+
+  # the whole transition is fitted, so an end given for the fit is not used
+  expect_warning(analyse_heavy(fit_model = "bi", fit_transition_length = 120), "whole transition is fitted")
+  expect_error(analyse_heavy(fit_model = "bi", fit_transition_length = "nonsense"), "or \"auto\"")
 
   values <- derived(result)
   expect_equal(
@@ -346,10 +353,10 @@ test_that("the plot of the model names VO2 with its symbol, and keeps the slow c
 
 test_that("transitions in several files give the analysis of one file", {
   kin <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
-  analyse <- function(data, onsets) {
+  analyse <- function(data, onsets, fits = c("linear", "exponential", "exponential")) {
     vo2_kinetics(
       data, "moderate", protocol_onsets = onsets, protocol_baseline_length = 360, protocol_transition_length = 360,
-      cleaning_baseline_fit = c("linear", "exponential", "exponential"), verbose = FALSE
+      cleaning_baseline_fit = fits, verbose = FALSE
     )
   }
   # the example file cut after 12 and 24 minutes, each part with its own clock
@@ -362,7 +369,8 @@ test_that("transitions in several files give the analysis of one file", {
   }
   one_file <- analyse(kin, c(360, 1080, 1800))
   three_files <- analyse(cut_file(c(0, 720, 1440)), c(360, 360, 360))
-  two_files <- analyse(cut_file(c(0, 1440)), list(c(1080, 360), 360))
+  # the onsets of a file in any order, with the baseline fits in the same order
+  two_files <- analyse(cut_file(c(0, 1440)), list(c(1080, 360), 360), c("exponential", "linear", "exponential"))
 
   for (several in list(three_files, two_files)) {
     expect_equal(several$model_summary[[1]], one_file$model_summary[[1]])

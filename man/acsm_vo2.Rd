@@ -19,7 +19,8 @@ acsm_vo2(
 
 \item{speed}{The speed of walking or running, in m/min (km/h times 1000 / 60).}
 
-\item{grade}{The grade of the treadmill, as a fraction: 0.05 for 5\%. Default to \code{0}.}
+\item{grade}{The grade of the treadmill, as a fraction: 0.05 for 5\%. Default to \code{0}. The equations are for level
+and uphill walking and running: a downhill (negative) grade gives an error.}
 
 \item{work_rate}{The work rate of cycling, in W.}
 

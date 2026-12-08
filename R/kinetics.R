@@ -29,7 +29,7 @@
 #' @param cleaning_sd Half the width of that band, in standard deviations. Breaths outside the band are excluded.
 #' Default to `3`.
 #' @param cleaning_baseline_fit How each baseline is fitted during the data cleaning: `"linear"` or `"exponential"`.
-#' Either one value for all the transitions, or one value per transition.
+#' Either one value for all the transitions, or one value per transition, in the order of `protocol_onsets`.
 #' @param cleaning_keep_early For how many seconds after each onset no breath is flagged as an outlier. Default to
 #' `20`. See `?detect_outliers`.
 #' @param fit_level A numeric scalar between 0 and 1 giving the confidence level for the parameter estimates in the
@@ -114,10 +114,11 @@
 #' give `fit_transition_length` in seconds if you read the curves differently.
 #'
 #' With `fit_model = "bi"` a second exponential with its own time delay is fitted for the slow component, over
-#' the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
-#' its value at the end of exercise. With `fit_model = "tri"` phase I is not left out: it is fitted with an
-#' exponential of its own, which starts at the onset and stops where phase II starts (Barstow et al., 1996). The
-#' rise that phase II is heading to is then the rise of phase I plus the amplitude of phase II.
+#' the whole transition (Barstow and Mole, 1991; Bell et al., 2001), so `fit_transition_length` is not used. The
+#' amplitude of the slow component is then its value at the end of exercise. With `fit_model = "tri"` phase I is not
+#' left out: it is fitted with an exponential of its own, which starts at the onset and stops where phase II starts
+#' (Barstow et al., 1996). The rise that phase II is heading to is then the rise of phase I plus the amplitude of phase
+#' II.
 #'
 #' @details # Several files
 #'
@@ -408,6 +409,24 @@ perform_kinetics <- function(
   if (any(c(fit_phase_1_length, fit_baseline_length) < 0)) {
     stop("All the `fit_*` arguments must be positive values.", call. = FALSE)
   }
+  if (!is.numeric(fit_level) || length(fit_level) != 1 || !isTRUE(fit_level > 0 && fit_level < 1)) {
+    stop("`fit_level` must be a confidence level between 0 and 1, such as 0.95.", call. = FALSE)
+  }
+  seconds <- is.numeric(fit_transition_length) && length(fit_transition_length) == 1
+  is_end <- is.null(fit_transition_length) || identical(fit_transition_length, "auto") ||
+    (seconds && isTRUE(fit_transition_length > fit_phase_1_length))
+  if (!is_end) {
+    stop(
+      "`fit_transition_length` must be a number of seconds longer than `fit_phase_1_length`, or \"auto\".",
+      call. = FALSE
+    )
+  }
+  if (fit_model != "mono" && !is.null(fit_transition_length)) {
+    warning(
+      "`fit_transition_length` is not used with `fit_model = \"", fit_model, "\"`: the whole transition is fitted.",
+      call. = FALSE
+    )
+  }
   if (
     !is.null(protocol_work_rates) &&
       (!is.numeric(protocol_work_rates) || length(protocol_work_rates) != 2 || diff(protocol_work_rates) <= 0)
@@ -442,6 +461,12 @@ perform_kinetics <- function(
 
   # baseline -----------------------------------------------------------------
   in_baseline <- is_baseline(time, fit_baseline_length)
+  if (sum(in_baseline) < 2) {
+    stop(
+      "The last ", fit_baseline_length, " s before the onset hold fewer than two data points: make ",
+      "`fit_baseline_length` longer.", call. = FALSE
+    )
+  }
   baseline <- mean(vo2[in_baseline])
   baseline_error <- stats::sd(vo2[in_baseline]) / sqrt(sum(in_baseline))
   baseline_half_width <- stats::qt((1 + fit_level) / 2, sum(in_baseline) - 1) * baseline_error
@@ -487,17 +512,11 @@ perform_kinetics <- function(
     } else if (verbose) {
       message("Phase II was fitted up to ", round(fit_end), " s. See `autoplot()` with `type = \"window\"`.")
     }
-  } else if (
-    is.numeric(fit_transition_length) && length(fit_transition_length) == 1 &&
-      fit_transition_length > fit_phase_1_length
-  ) {
-    fit_end <- fit_transition_length
   } else {
-    stop(
-      "`fit_transition_length` must be a number of seconds longer than `fit_phase_1_length`, or \"auto\".",
-      call. = FALSE
-    )
+    fit_end <- fit_transition_length
   }
+  ## the fit ends with the data
+  fit_end <- min(fit_end, max(time))
 
   # fit ------------------------------------------------------------------------
   ## phase I is left out, unless the model describes it or has no time delay
@@ -762,6 +781,9 @@ process_data <- function(.data, fit_bin_average = 5, fit_data = c("bins", "breat
   fit_data <- match.arg(fit_data)
   if (!"transition" %in% names(.data)) {
     stop("The data have no `transition` column: use `detect_outliers()` first.", call. = FALSE)
+  }
+  if (!is.numeric(fit_bin_average) || length(fit_bin_average) != 1 || !isTRUE(fit_bin_average > 0)) {
+    stop("`fit_bin_average` must be one positive number of seconds.", call. = FALSE)
   }
   ## numeric_columns(), also through interpolate(), leaves out the outliers and the band
   clean <- .data[!is.na(.data[[attr(.data, "vo2_column")]]), setdiff(names(.data), "phase")]

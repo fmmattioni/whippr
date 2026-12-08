@@ -81,9 +81,15 @@ test_that("the residuals of the breaths are averaged in bins", {
   expect_equal(sum(residuals$breaths), sum(breaths$time >= 20 & breaths$time <= 240))
   expect_true(all(diff(residuals$time) > 0))
   # one bin, by hand
-  in_bin <- breaths$time >= 100 & breaths$time < 105
+  in_bin <- breaths$time > 100 & breaths$time <= 105
   by_hand <- mean(breaths$vo2[in_bin] - predict(moderate$model[[1]], newdata = data.frame(t = breaths$time[in_bin])))
-  expect_equal(residuals$residual[residuals$time >= 100 & residuals$time < 105], by_hand)
+  expect_equal(residuals$residual[residuals$time > 100 & residuals$time <= 105], by_hand)
+
+  # the bins of `process_data()`: a breath at 5 s is in the bin from 1 to 5 s
+  flat <- stats::lm(vo2 ~ 1, data.frame(vo2 = 0))
+  binned <- breath_residuals(data.frame(time = c(1, 5, 6, 10), vo2 = c(1, 1, 3, 3)), flat, 0, 10, 5)
+  expect_equal(binned$breaths, c(2, 2))
+  expect_equal(binned$residual, c(1, 3))
 })
 
 test_that("an analysis without problems passes every check", {

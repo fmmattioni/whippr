@@ -225,3 +225,19 @@ test_that("a `test_end` that is given is used as it is", {
   expect_silent(normalized <- normalize_simulated(sim, test_end = 800))
   expect_equal(attr(normalized, "test_end"), 560)
 })
+
+test_that("only the steps are labelled as steps", {
+  step <- read_data(system.file("step_cortex.xlsx", package = "whippr"))
+  normalize_step <- function(baseline_length) {
+    incremental_normalize(
+      step, "step", baseline_length = baseline_length, work_rate_magic = TRUE, baseline_intensity = 0,
+      step_start = 50, step_increase = 25, step_length = 180, verbose = FALSE
+    )
+  }
+  # a baseline of 120 s, and one longer than a step: no step 0 or below
+  for (baseline_length in c(120, 400)) {
+    normalized <- normalize_step(baseline_length)
+    expect_true(all(is.na(normalized$step[normalized$protocol_phase == "baseline"])))
+    expect_equal(levels(normalized$step)[1], "step_1")
+  }
+})

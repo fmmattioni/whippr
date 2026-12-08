@@ -18,6 +18,7 @@ test_that("the predicted VO2max is that of Jones et al. (1985)", {
   # 0.046 * 180 - 0.021 * 30 - 4.31 for a man; 0.62 L/min less for a woman
   expect_equal(predicted_vo2max(30, "male", 180), 3.34)
   expect_equal(predicted_vo2max(30, "female", 180), 3.34 - 0.62)
+  expect_equal(predicted_vo2max(30, "Male", 180), 3.34)
   expect_error(predicted_vo2max(30, "other", 180))
 })
 

@@ -4,12 +4,7 @@
 \alias{vo2max_percentile}
 \title{Where a VO2max lies among the FRIEND reference values}
 \usage{
-vo2max_percentile(
-  vo2max,
-  age,
-  sex = c("male", "female"),
-  mode = c("treadmill", "cycle")
-)
+vo2max_percentile(vo2max, age, sex, mode = c("treadmill", "cycle"))
 }
 \arguments{
 \item{vo2max}{The VO2max relative to body mass, in mL/kg/min: numbers, or the result of \code{\link[=vo2_max]{vo2_max()}} (its
@@ -17,7 +12,7 @@ vo2max_percentile(
 
 \item{age}{The age, in years.}
 
-\item{sex}{\code{"male"} or \code{"female"}.}
+\item{sex}{\code{"male"} or \code{"female"}, in any case.}
 
 \item{mode}{\code{"treadmill"} or \code{"cycle"}: the mode of the test.}
 }

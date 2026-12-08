@@ -62,7 +62,7 @@ where one exponential does not describe the transition. See \code{?detect_outlie
 Default to \code{3}.}
 
 \item{cleaning_baseline_fit}{How each baseline is fitted during the data cleaning: \code{"linear"} or \code{"exponential"}.
-Either one value for all the transitions, or one value per transition.}
+Either one value for all the transitions, or one value per transition, in the order of \code{protocol_onsets}.}
 
 \item{cleaning_keep_early}{For how many seconds after each onset no breath is flagged as an outlier. Default to
 \code{20}. See \code{?detect_outliers}.}
@@ -183,10 +183,11 @@ at \code{autoplot(x, type = "window")}, which draws the level line and the risin
 give \code{fit_transition_length} in seconds if you read the curves differently.
 
 With \code{fit_model = "bi"} a second exponential with its own time delay is fitted for the slow component, over
-the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
-its value at the end of exercise. With \code{fit_model = "tri"} phase I is not left out: it is fitted with an
-exponential of its own, which starts at the onset and stops where phase II starts (Barstow et al., 1996). The
-rise that phase II is heading to is then the rise of phase I plus the amplitude of phase II.
+the whole transition (Barstow and Mole, 1991; Bell et al., 2001), so \code{fit_transition_length} is not used. The
+amplitude of the slow component is then its value at the end of exercise. With \code{fit_model = "tri"} phase I is not
+left out: it is fitted with an exponential of its own, which starts at the onset and stops where phase II starts
+(Barstow et al., 1996). The rise that phase II is heading to is then the rise of phase I plus the amplitude of phase
+II.
 }
 }
 

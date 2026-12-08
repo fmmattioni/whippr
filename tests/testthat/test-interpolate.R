@@ -22,3 +22,7 @@ test_that("the breaths flagged as outliers and the band are left out", {
   expect_equal(interpolated$VO2[3], 1020)
 })
 
+test_that("too few breaths give a clear error", {
+  expect_error(interpolate(tibble::tibble(t = 2.5, VO2 = 1000)), "at least two breaths")
+  expect_error(interpolate(tibble::tibble(t = c(2.2, 2.8), VO2 = c(1000, 1100))), "whole second")
+})

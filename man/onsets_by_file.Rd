@@ -4,16 +4,18 @@
 \alias{onsets_by_file}
 \title{The onsets of each file}
 \usage{
-onsets_by_file(onsets, .data)
+onsets_by_file(onsets, .data, sorted = TRUE)
 }
 \arguments{
 \item{onsets}{The onsets as they were given: a vector for one file; for
 several files, a list with the onsets of each file, or one onset per file.}
 
 \item{.data}{The data of one file, or a list with the data of each file.}
+
+\item{sorted}{Whether the onsets of each file are put in the order of time.}
 }
 \value{
-a list with the onsets of each file, in the order of time
+a list with the onsets of each file
 }
 \description{
 The onsets of each file

@@ -339,6 +339,7 @@ perform_max <- function(
   average_method <- match.arg(average_method)
   average_unit <- match.arg(average_unit)
   check_normalized(.data)
+  check_breaths(.data)
   check_columns(.data, c(vo2_column, vo2_relative_column))
   heart_rate <- heart_rate_values(.data, heart_rate_column)
   if (!isTRUE(rer_column %in% names(.data))) rer_column <- NULL
@@ -450,6 +451,16 @@ autoplot.whippr_max <- function(object, ...) {
   )
 }
 
+## The breaths of the test, with the phases of `incremental_normalize()`: averaged data have lost them
+check_breaths <- function(.data) {
+  if (!"protocol_phase" %in% names(.data)) {
+    stop(
+      "This needs the breaths of the test, with the `protocol_phase` column of `incremental_normalize()`. Averaged ",
+      "data have lost it: give the breaths, which are averaged inside.", call. = FALSE
+    )
+  }
+}
+
 #' The secondary criteria of a maximal test
 #'
 #' See `Secondary criteria` in `?perform_max`.
@@ -540,10 +551,14 @@ average_rows <- function(breaths, method, length, unit) {
 
   ## bins are counted from the start of the test, in seconds or in breaths; a shorter bin
   ## at the end is noisier and could be picked as the maximum
+  time <- rows[[1]]
   if (unit == "breaths") rows[[1]] <- seq_len(nrow(rows))
   bin <- ceiling(rows[[1]] / length)
   full <- bin %in% names(which(table(bin) == max(table(bin))))
-  as.data.frame(perform_average(rows[full, , drop = FALSE], type = "bin", bins = length))
+  out <- as.data.frame(perform_average(rows[full, , drop = FALSE], type = "bin", bins = length))
+  ## a bin of breaths is placed at the mean time of its breaths
+  if (unit == "breaths") out[[1]] <- as.vector(tapply(time[full], bin[full], mean))
+  out
 }
 
 #' Whether VO2 reached a plateau at the end of an incremental test
@@ -580,7 +595,7 @@ vo2_plateau <- function(time, work_rate, vo2, protocol, interval = 50, cutoff = 
       )))
     }
     line <- function(from, to) {
-      rows <- work_rate >= from & work_rate <= to
+      rows <- work_rate >= from & work_rate <= to & !is.na(vo2)
       fit <- straight_line(work_rate[rows], vo2[rows])
       data.frame(from = from, to = to, intercept = fit[["intercept"]], slope = fit[["slope"]])
     }
@@ -804,7 +819,7 @@ vo2_verification <- function(
   check_columns(.data, vo2_column)
   time <- .data[[attr(.data, "time_column")]]
   if (is.null(bout_end)) bout_end <- max(time, na.rm = TRUE)
-  in_bout <- !is.na(time) & time >= bout_start & time <= bout_end
+  in_bout <- !is.na(time) & !is.na(.data[[vo2_column]]) & time >= bout_start & time <= bout_end
   if (sum(in_bout) < 3) {
     stop(
       "There are no breaths between `bout_start` and `bout_end`. The data go from ", round(min(time)), " to ",
@@ -827,7 +842,9 @@ vo2_verification <- function(
 
   breaths <- data.frame(time = time[in_bout], vo2 = .data[[vo2_column]][in_bout])
   band <- local_bands(breaths$time, breaths$vo2, cleaning_sd)
-  breaths <- breaths[breaths$vo2 >= band$pred_low & breaths$vo2 <= band$pred_high, ]
+  ## a breath without a band (too few breaths around it) is kept, as in `detect_outliers()`
+  keep <- is.na(band$pred_low) | (breaths$vo2 >= band$pred_low & breaths$vo2 <= band$pred_high)
+  breaths <- breaths[keep, ]
   bout <- highest_value(average_rows(breaths, average_method, average_length, average_unit)$vo2)
 
   out <- tibble::tibble(

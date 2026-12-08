@@ -26,8 +26,11 @@
 #' The EPOC is the area between the breaths and `baseline_vo2`, from `exercise_end` to `recovery_end`, the breaths
 #' joined by straight lines. An area of VO2 over time is a volume of oxygen: 300 mL/min above the baseline for 10 min
 #' are 3000 mL, an EPOC of 3 L. Every breath counts, and stretches below the baseline count against it, so that the
-#' noise of the breaths cancels out. Bahr and Sejersted (1991) instead stopped where VO2 first fell to the control
-#' level; with breath-by-breath noise that happens by chance long before VO2 has recovered.
+#' noise of the breaths partly cancels out. Partly: in 30 recoveries of 20 min after 10 min of moderate cycling,
+#' simulated with the noise of breaths ([simulate_vo2()]), an EPOC of about 0.49 L came out with an error of 0.07 L
+#' (one standard deviation). An error in `baseline_vo2` counts for every minute of the recovery: 10 mL/min too high
+#' takes 0.2 L off 20 min. Bahr and Sejersted (1991) instead stopped where VO2 first fell to the control level; with
+#' breath-by-breath noise that happens by chance long before VO2 has recovered.
 #'
 #' **The baseline.** Studies define it differently (Børsheim and Bahr, 2003). The most careful is a control day:
 #' the same hours at rest without exercise, so that the time of day cancels out (Bahr and Sejersted, 1991; LaForgia
@@ -64,7 +67,9 @@
 #'
 #' The volume of each exponential (`volume_fast`, `volume_slow`) is the area under it from the end of exercise: its
 #' amplitude times the sum of the time delay and its time constant, since the curve holds at the level of the end of
-#' exercise until the time delay. Without a time delay it is the amplitude times the time constant. With the amplitude
+#' exercise until the time delay. Without a time delay it is the amplitude times the time constant. With a negative
+#' time delay, when VO2 began to fall before the end of exercise, it is the part of the curve after the end of
+#' exercise: the amplitude times the time constant times `exp(time delay / time constant)`. With the amplitude
 #' in mL/min and the times in seconds, it is divided by 60 and by 1000 to give litres. Their sum is the EPOC above the
 #' level the fit heads to; the measured `epoc` also counts the gap between that level and the baseline.
 #'

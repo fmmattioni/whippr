@@ -29,8 +29,8 @@ resting_metabolic_rate(
 \item{vo2_column, vco2_column}{The names (quoted) of the columns containing the oxygen uptake and the carbon
 dioxide output, both in L/min or both in mL/min. Default to \code{"VO2"} and \code{"VCO2"}.}
 
-\item{body_mass, height, age, sex}{The body mass (kg), height (cm), age (years) and sex (\code{"female"} or \code{"male"}) of
-the participant, for the predicted RMR. Default to \code{NULL}: no prediction.}
+\item{body_mass, height, age, sex}{The body mass (kg), height (cm), age (years) and sex (\code{"female"} or \code{"male"}, in
+any case) of the participant, for the predicted RMR. Default to \code{NULL}: no prediction.}
 
 \item{urinary_nitrogen}{The urinary nitrogen excretion, in g/day, to take the oxidation of protein into account:
 one number from 1 to 50. Default to \code{NULL}. See \code{Details}.}

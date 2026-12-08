@@ -397,10 +397,15 @@ html_page <- function(report) {
         tags$section(class = gsub(" ", "-", attr(draw, "part")), draw(report))
       })),
       tags$footer(sprintf(
-        "Made with whippr %s on %s.", utils::packageVersion("whippr"), trimws(format(Sys.Date(), "%e %B %Y"))
+        "Made with whippr %s on %s.", utils::packageVersion("whippr"), english_date(Sys.Date())
       ))
     )
   ))
+}
+
+## A date in English, whatever the language of the session: 8 December 2026
+english_date <- function(date) {
+  paste(as.integer(format(date, "%d")), month.name[as.integer(format(date, "%m"))], format(date, "%Y"))
 }
 
 #' @rdname report_internals

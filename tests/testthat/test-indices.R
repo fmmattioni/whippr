@@ -61,11 +61,15 @@ test_that("a VO2max is placed among the FRIEND values", {
   # women, on a cycle ergometer: the 30th percentile at 50 to 59 years is 15.2
   expect_equal(vo2max_percentile(15.2, age = 59, sex = "female", mode = "cycle")$percentile, 30)
   # the result of vo2_max()
-  expect_equal(vo2max_percentile(data.frame(vo2max_relative = 39.7), age = 30)$percentile, 50)
+  expect_equal(vo2max_percentile(data.frame(vo2max_relative = 39.7), age = 30, sex = "male")$percentile, 50)
+  # the sex in any case, and never assumed
+  expect_equal(vo2max_percentile(39.7, age = 30, sex = "Male")$percentile, 50)
+  expect_error(vo2max_percentile(39.7, age = 30), "`sex` must be \"male\" or \"female\"")
+  expect_error(vo2max_percentile(39.7, age = 30, sex = "m"), "`sex` must be \"male\" or \"female\"")
 
-  expect_error(vo2max_percentile(40, age = 18), "ages 20 to 89")
-  expect_error(vo2max_percentile(3500, age = 30), "relative to body mass")
-  expect_error(vo2max_percentile("40", age = 30), "must be numbers")
+  expect_error(vo2max_percentile(40, age = 18, sex = "male"), "ages 20 to 89")
+  expect_error(vo2max_percentile(3500, age = 30, sex = "male"), "relative to body mass")
+  expect_error(vo2max_percentile("40", age = 30, sex = "male"), "must be numbers")
 })
 
 test_that("the indices of a test with known gas exchange are recovered", {
@@ -130,10 +134,16 @@ test_that("only the indices whose data and inputs are there are given", {
   no_heart_rate$HR <- 0
   expect_equal(incremental_indices(no_heart_rate)$index, basic$index)
   expect_equal(incremental_indices(simulate_gas(), heart_rate_column = "FC")$index, basic$index)
+  expect_equal(incremental_indices(simulate_gas(), sex = "Female", age = 40, height = 170)$predicted[4],
+               27.94 + 0.108 * 40 + 0.97 - 0.0376 * 170)
+  expect_error(incremental_indices(simulate_gas(), sex = "f"), "`sex` must be")
 
   expect_error(incremental_indices(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
   expect_error(incremental_indices(simulate_gas(), ve_column = "V'E"), "column V'E does not exist")
   expect_error(incremental_indices(simulate_gas(), vo2_rcp = 9000), "is not reached during the ramp")
+  # averaged data have no protocol phase
+  averaged <- perform_average(interpolate(simulate_gas()), type = "bin", bins = 10)
+  expect_error(incremental_indices(averaged), "needs the breaths of the test")
 })
 
 test_that("a heart rate of 0 is a missing heart rate", {
@@ -275,12 +285,25 @@ test_that("the nine-panel plot of Wasserman is drawn", {
   # Jones et al. (1985): 202 - 0.72 * 40 = 173.2
   expect_true("202 - 0.72 age: 173" %in% panels_text(plot_wasserman(simulate_gas(), age = 40)))
   # panel 1: the measured rise of VO2 per watt of a ramp, against the grey line of 10 mL/min per W
-  expect_true(all(c("dVO2/dWR 10.0", "mL/min per W", "grey line: 10") %in% plot_text(first)))
+  expect_true(all(
+    c(gas_code("VO2 per watt 10.0", bold = TRUE), "mL/min per W", "grey line: 10") %in% plot_text(first)
+  ))
   steps <- simulate_gas()
   attr(steps, "incremental_type") <- "step"
-  expect_false(any(grepl("dVO2/dWR", plot_text(plot_wasserman(steps)$patches$plots[[1]]))))
+  expect_false(any(grepl("per watt", plot_text(plot_wasserman(steps)$patches$plots[[1]]))))
 
   expect_error(plot_wasserman(simulate_gas(), ve_column = "V'E"), "needs at least VO2, VCO2 and VE")
+
+  # end-tidal pressures in kPa are drawn in mmHg, and VE in mL/min in L/min
+  kpa <- simulate_gas()
+  kpa$PetO2 <- kpa$PetO2 / 7.50062
+  kpa$VE <- 1000 * kpa$VE
+  attr(kpa, "units")[c("PetO2", "VE")] <- c("kPa", "mL/min")
+  converted <- plot_wasserman(kpa)
+  pressures <- converted$patches$plots[[7]]
+  expect_equal(pressures$labels$y, "Pressure (mmHg)")
+  expect_equal(pressures$data$peto2, plot$patches$plots[[7]]$data$peto2)
+  expect_equal(converted$patches$plots[[1]]$data$ve, first$data$ve)
   expect_error(plot_wasserman(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
 })
 

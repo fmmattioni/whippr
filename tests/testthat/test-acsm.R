@@ -38,4 +38,7 @@ test_that("missing inputs and a grade in percent give a clear error", {
   expect_error(acsm_vo2("leg_cycling", work_rate = 100), "needs `body_mass`")
   expect_error(acsm_vo2("stepping", step_rate = 20), "needs `step_height`")
   expect_error(acsm_vo2("walking", speed = 80, grade = 5), "fraction")
+  # downhill, the grade term would take oxygen off: 80 m/min at -20% would need less than nothing
+  expect_error(acsm_vo2("walking", speed = 80, grade = -0.2), "0 or more")
+  expect_error(acsm_vo2("running", speed = 160, grade = c(0, -0.05)), "0 or more")
 })
