@@ -375,5 +375,10 @@ test_that("the threshold plot draws each variable against VO2, without the start
   averaged <- plot_thresholds(binned)
   expect_equal(nrow(averaged$patches$plots[[1]]$data), sum(binned$t >= 60))
   expect_error(plot_thresholds(test, ve_column = "V'E"), "needs VO2, VCO2 and VE")
+  # VE in mL/min gives the same ventilatory equivalents, in L/min
+  in_ml <- test
+  in_ml$VE <- 1000 * in_ml$VE
+  attr(in_ml, "units")[["VE"]] <- "mL/min"
+  expect_equal(plot_thresholds(in_ml)$patches$plots[[1]]$data, plot_thresholds(test)$patches$plots[[1]]$data)
   expect_error(plot_thresholds(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
 })

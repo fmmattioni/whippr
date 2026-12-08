@@ -32,8 +32,8 @@
 #'
 #' @return a `kinetics_diagnostics` object: a list with `fit` (the data points that were fitted and the curve:
 #' `time`, `vo2`, `fitted`), `residuals` (one row per bin: `time`, `residual`, `breaths`, `standardized`), `runs`
-#' (the runs test), `parameters`, `starts` (the time constant and the residual sum of squares that each start ended
-#' at), `models` ([kinetics_fit_quality()]), `curves` (the two models over the whole transition), `transitions`
+#' (the runs test), `parameters`, `starts` (the parameters and the residual sum of squares, `deviance`, that each start
+#' ended at), `models` ([kinetics_fit_quality()]), `curves` (the two models over the whole transition), `transitions`
 #' ([kinetics_transitions()]) and `windows` (the time constant for each end of the fitted window, when it applies).
 #'
 #' @references
@@ -130,7 +130,7 @@ print.kinetics_diagnostics <- function(x, ...) {
   info <- x$info
   n <- nrow(x$transitions)
   tau <- x$parameters[x$parameters$term == "tau", ]
-  same <- !is.na(x$starts$deviance) & x$starts$deviance <= min(x$starts$deviance, na.rm = TRUE) * (1 + 1e-4)
+  same <- reached_best(x$starts)
   second <- x$models[x$models$model == "bi", ]
 
   cat(sprintf(

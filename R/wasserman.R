@@ -131,12 +131,7 @@ plot_wasserman <- function(
   age = NULL,
   bins = 10
 ) {
-  if (is.null(attr(.data, "normalized"))) {
-    stop(
-      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
-      call. = FALSE
-    )
-  }
+  check_normalized(.data)
   wanted <- c(
     vo2 = vo2_column, vco2 = vco2_column, ve = ve_column, hr = heart_rate_column, vt = vt_column,
     peto2 = peto2_column, petco2 = petco2_column
@@ -151,11 +146,12 @@ plot_wasserman <- function(
 
   ## VO2 and VCO2 in L/min, as in the papers
   per_litre <- if (in_litres(.data, vo2_column)) 1 else 1000
-  kept <- if ("outlier" %in% names(.data)) !.data$outlier else rep(TRUE, nrow(.data))
+  kept <- kept_rows(.data)
   breaths <- data.frame(time = .data[[attr(.data, "time_column")]])
   for (name in names(present)) breaths[[name]] <- .data[[present[[name]]]]
   breaths$vo2 <- breaths$vo2 / per_litre
   breaths$vco2 <- breaths$vco2 / per_litre
+  breaths$ve <- ve_litres(.data, ve_column)
   if ("vt" %in% names(breaths) && grepl("^ml", tolower(unit_of(.data, vt_column)))) breaths$vt <- breaths$vt / 1000
   if ("work_rate" %in% names(.data)) breaths$work_rate <- .data$work_rate
   ## averaged data have no protocol phase: all their rows are the test
@@ -265,11 +261,7 @@ plot_wasserman <- function(
   if (has("vo2", "hr")) data$o2_pulse <- 1000 * data$vo2 / data$hr
   work_rate <- has("work_rate")
   ## the rise of VO2 per watt over a ramp, in mL/min per W, as in incremental_indices()
-  gain <- NULL
-  if (work_rate && identical(attr(.data, "incremental_type"), "ramp")) {
-    ramp <- in_test & kept & stats::complete.cases(breaths[c("work_rate", "vo2")])
-    gain <- straight_line(breaths$work_rate[ramp], 1000 * breaths$vo2[ramp])[["slope"]]
-  }
+  gain <- ramp_gain(.data, vo2_column)$slope
   peak <- max(data$vo2, na.rm = TRUE)
   end_vco2 <- max(data$vco2, na.rm = TRUE)
   slope_end <- function(slope) start[["ve"]] + slope * (end_vco2 - start[["vco2"]])

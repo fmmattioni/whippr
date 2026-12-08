@@ -19,8 +19,8 @@ kinetics_diagnostics(x)
 \value{
 a \code{kinetics_diagnostics} object: a list with \code{fit} (the data points that were fitted and the curve:
 \code{time}, \code{vo2}, \code{fitted}), \code{residuals} (one row per bin: \code{time}, \code{residual}, \code{breaths}, \code{standardized}), \code{runs}
-(the runs test), \code{parameters}, \code{starts} (the time constant and the residual sum of squares that each start ended
-at), \code{models} (\code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}), \code{curves} (the two models over the whole transition), \code{transitions}
+(the runs test), \code{parameters}, \code{starts} (the parameters and the residual sum of squares, \code{deviance}, that each start
+ended at), \code{models} (\code{\link[=kinetics_fit_quality]{kinetics_fit_quality()}}), \code{curves} (the two models over the whole transition), \code{transitions}
 (\code{\link[=kinetics_transitions]{kinetics_transitions()}}) and \code{windows} (the time constant for each end of the fitted window, when it applies).
 }
 \description{

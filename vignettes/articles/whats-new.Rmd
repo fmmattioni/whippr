@@ -65,10 +65,10 @@ end. Some numbers change a little, for the reasons given below.
 
 ## Faster and lighter
 
-whippr now needs 7 packages instead of 18: dplyr, tidyr, stringr, glue, cli, magrittr, purrr, zoo, broom, nlstools
-and lubridate are gone. On the example files, reading the ramp test takes about 0.15 s instead of 0.5 s, the
-kinetics analysis of the three transitions 0.26 s instead of 0.6 s, and `vo2_max()` without the plot 0.02 s instead
-of 0.15 s (medians of five runs of each version on the same laptop; your numbers will differ, the ratio less so).
+whippr now needs 6 packages instead of 18: dplyr, tidyr, stringr, glue, cli, magrittr, purrr, zoo, broom, nlstools,
+lubridate and rlang are gone. On the example files, reading the ramp test takes about 0.15 s instead of 0.5 s, the
+kinetics analysis of the three transitions 0.26 s instead of 0.6 s, and `vo2_max()` 0.02 s instead
+of 0.15 s without its plot (medians of five runs of each version on the same laptop; your numbers will differ, the ratio less so).
 
 ## Why some numbers change, and an example
 

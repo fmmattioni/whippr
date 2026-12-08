@@ -200,9 +200,7 @@ read_data <- function(path, sheet = NULL, time_column = NULL, work_rate_column =
   out <- tibble::as_tibble(columns, .name_repair = "minimal")
 
   if (!is.null(work_rate_column)) {
-    if (!work_rate_column %in% names(out)) {
-      stop("It looks like the work rate column you chose does not exist.", call. = FALSE)
-    }
+    check_columns(out, work_rate_column)
     names(out)[names(out) == work_rate_column] <- "work_rate"
     names(units)[names(units) == work_rate_column] <- "work_rate"
   }

@@ -18,6 +18,13 @@ test_that("the end of each completed step of a step test calibrates the line", {
   expect_equal(c(line$heart_rate_min, line$heart_rate_max, line$n_stages), c(92, 188, 9))
   expect_equal(res$vo2_estimated, 2.1)
   expect_equal(attr(res, "vo2_unit"), "L/min")
+
+  # the breaths flagged as outliers are left out, and a flag that is missing counts as kept
+  step_test$outlier <- FALSE
+  step_test$outlier[c(5, 200)] <- NA
+  step_test$VO2[201] <- 10
+  step_test$outlier[201] <- TRUE
+  expect_equal(attr(vo2_from_heart_rate(step_test, 140, verbose = FALSE), "calibration"), line)
 })
 
 test_that("heart rates outside the stages are extrapolated with a warning, and a session keeps its columns", {

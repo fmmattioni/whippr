@@ -102,7 +102,7 @@ test_that("vo2_max wraps the same steps", {
 })
 
 test_that("perform_max works without outlier detection", {
-  expect_warning(res <- max_of(ramp_normalized), "did not identify any outliers")
+  expect_warning(res <- max_of(ramp_normalized), "did not identify any outliers prior to using `perform_max\\(\\)`")
   # all breaths are used
   expect_equal(res$vo2max_absolute, 3493.312966)
 })

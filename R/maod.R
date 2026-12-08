@@ -114,9 +114,7 @@ maod <- function(
   plot = TRUE,
   verbose = TRUE
 ) {
-  if (is.null(attr(.data, "read_data"))) {
-    stop("You need to read your data with `read_data()` first.", call. = FALSE)
-  }
+  check_read_data(.data)
   check_vo2_column(.data, vo2_column)
   one_number <- function(x) is.null(x) || (is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0)
   if (is.null(bout_work_rate) || !one_number(bout_work_rate) || !one_number(vo2_rest) || !one_number(body_mass)) {
@@ -218,18 +216,6 @@ area_under <- function(time, rate, from, to) {
   x <- c(from, time[inside], to)
   y <- c(edges[1], rate[inside], edges[2])
   sum(diff(x) * (y[-1] + y[-length(y)]) / 2) / 60
-}
-
-## A column with the breaths flagged as outliers (by `detect_outliers()`) set to missing
-without_outliers <- function(.data, column) {
-  values <- .data[[column]]
-  if ("outlier" %in% names(.data)) values[.data$outlier %in% TRUE] <- NA
-  values
-}
-
-## A value of VO2 for a label, without decimals in mL/min
-vo2_with_unit <- function(x, unit) {
-  trimws(paste(formatC(x, format = "f", digits = if (abs(x) < 20) 2 else 0, big.mark = ","), unit))
 }
 
 ## The line through the steady states extended to the bout, and the bout against its demand

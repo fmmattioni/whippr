@@ -154,13 +154,8 @@ detect_outliers <- function(
   }
   ## a kinetics test can be in several files: the checks look at each of them
   files <- if (is.data.frame(.data)) list(.data) else .data
-  in_every_file <- function(check) all(vapply(files, check, logical(1)))
-  if (!is.list(.data) || length(files) == 0 || !in_every_file(function(file) !is.null(attr(file, "read_data")))) {
-    stop(
-      "It looks like you did not read your data with the `read_data()` function. Make sure you use it before ",
-      "continuing.", call. = FALSE
-    )
-  }
+  if (!is.list(files) || length(files) == 0) files <- list(NULL)
+  for (file in files) check_read_data(file)
   if (missing(test_type)) {
     stop(
       "You must specify the type of test these data are related to. See ?detect_outliers for more information.",
@@ -168,10 +163,8 @@ detect_outliers <- function(
     )
   }
   test_type <- match.arg(test_type)
-  if (!in_every_file(function(file) vo2_column %in% colnames(file))) {
-    stop("It looks like the name of the VO2 column you chose does not exist.", call. = FALSE)
-  }
-  if (!in_every_file(function(file) !"outlier" %in% colnames(file))) {
+  for (file in files) check_columns(file, vo2_column)
+  if (any(vapply(files, function(file) "outlier" %in% colnames(file), logical(1)))) {
     stop(
       "These data already have their outliers. `detect_outliers()` starts from data without outliers.", call. = FALSE
     )
@@ -208,10 +201,7 @@ detect_outliers <- function(
     baseline_fit <- rep_len(cleaning_baseline_fit, length(series))
     series_of_row <- data$transition
   } else {
-    if (is.null(attr(.data, "normalized"))) {
-      stop("It looks like the data passed to this function did not come from the `incremental_normalize()` function.
-         Please, make sure you use this function before.", call. = FALSE)
-    }
+    check_normalized(.data)
     if (cleaning_method == "model") {
       stop("`cleaning_method = \"model\"` is for kinetics tests. Use \"local\" for an incremental test.", call. = FALSE)
     }
@@ -284,8 +274,8 @@ plot_outliers <- function(.data) {
   vo2_label <- gas_label(axis_label(vo2_column, unit_of(.data, vo2_column)))
 
   band_plot <- function(data, title) {
-    kept <- data[!data$outlier, ]
-    out <- data[data$outlier, ]
+    kept <- data[kept_rows(data), ]
+    out <- data[!kept_rows(data), ]
     ggplot2::ggplot(data, ggplot2::aes(x, y)) +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = pred_low, ymax = pred_high), fill = colours[["faint"]], alpha = 0.35) +
       ggplot2::geom_line(ggplot2::aes(y = fitted), colour = colours[["curve"]], linewidth = 0.6) +

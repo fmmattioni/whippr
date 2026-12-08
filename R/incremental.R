@@ -112,12 +112,7 @@ incremental_normalize <- function(
   if (missing(.data)) {
     stop("No data, no fun. Please, pass the data retrieved from 'read_data()' to the function.", call. = FALSE)
   }
-  if (is.null(attr(.data, "read_data"))) {
-    stop(
-      "It looks like you did not read your data with the `read_data()` function. Make sure you use it before ",
-      "continuing.", call. = FALSE
-    )
-  }
+  check_read_data(.data)
   incremental_type <- match.arg(incremental_type)
   if (incremental_type == "step" && (is.null(step_increase) || is.null(step_length))) {
     stop("You need to specify the `step_increase` and `step_length` arguments for the step test.", call. = FALSE)
@@ -290,12 +285,6 @@ find_test_end <- function(data, time_column, metadata, start) {
 #' @return a ggplot object
 #' @keywords internal
 plot_incremental <- function(.data) {
-  if (is.null(attr(.data, "normalized"))) {
-    stop(
-      "It looks like you did not normalized your incremental data yet with the `incremental_normalize()` function. ",
-      "Make sure you use it before continuing.", call. = FALSE
-    )
-  }
   if (!"work_rate" %in% names(.data)) {
     stop("There is no work rate to plot: use `work_rate_magic = TRUE` in `incremental_normalize()`.", call. = FALSE)
   }

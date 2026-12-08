@@ -450,10 +450,8 @@ ramp_breaths <- function(.data, vo2_column) {
       "`incremental_normalize()`.", call. = FALSE
     )
   }
-  if (!vo2_column %in% names(.data)) {
-    stop("It looks like the column ", vo2_column, " does not exist.", call. = FALSE)
-  }
-  keep <- .data$protocol_phase %in% c("baseline", "ramp") & if ("outlier" %in% names(.data)) !.data$outlier else TRUE
+  check_columns(.data, vo2_column)
+  keep <- .data$protocol_phase %in% c("baseline", "ramp") & kept_rows(.data)
   breaths <- data.frame(
     time = .data[[attr(.data, "time_column")]], vo2 = .data[[vo2_column]], work_rate = .data$work_rate
   )[keep, ]
@@ -513,21 +511,11 @@ fit_ramp <- function(time, vo2, model = c("linear", "exponential")) {
     vo2 ~ baseline + slope * (pmax(t, 0) - mrt * (1 - exp(-pmax(t, 0) / mrt)))
   }
 
-  fits <- lapply(c(30, 10, 60), function(start) {
-    tryCatch(
-      minpack.lm::nlsLM(
-        formula, data = data, start = list(baseline = baseline, slope = slope, mrt = start),
-        ## a time constant is positive; the meeting point of two lines can be anywhere
-        lower = c(-Inf, 0, if (model == "linear") -Inf else 1), control = minpack.lm::nls.lm.control(maxiter = 200)
-      ),
-      error = function(e) NULL
-    )
-  })
-  fits <- fits[!vapply(fits, is.null, logical(1))]
-  if (length(fits) == 0) {
-    stop("The ", model, " model of the ramp could not be fitted to these data.", call. = FALSE)
-  }
-  fits[[which.min(vapply(fits, stats::deviance, numeric(1)))]]
+  best_fit(
+    formula, data, lapply(c(30, 10, 60), function(start) list(baseline = baseline, slope = slope, mrt = start)),
+    ## a time constant is positive; the meeting point of two lines can be anywhere
+    lower = c(-Inf, 0, if (model == "linear") -Inf else 1), name = paste("The", model, "model of the ramp")
+  )
 }
 
 ## Whether the VO2 of the file is in litres: from its unit, or from its size when the unit is not known

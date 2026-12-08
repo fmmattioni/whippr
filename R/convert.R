@@ -104,7 +104,7 @@ vo2_to_energy <- function(
 
   litres <- if (unit == "L/min") vo2 else vo2 / 1000
   kcal_per_litre <- if (equation == "weir") {
-    3.9 + 1.1 * rer
+    weir_kcal[["vo2"]] + weir_kcal[["vco2"]] * rer
   } else {
     ## the energy that substrate_oxidation() gives for 1 L/min of VO2 at this RER
     set <- if (equation == "jeukendrup" && intensity == "low") "jeukendrup_low" else equation
@@ -171,6 +171,9 @@ convert_vo2 <- function(vo2, from, to, body_mass = NULL) {
     "mL/min" = millilitres, "L/min" = millilitres / 1000, "mL/kg/min" = millilitres, "MET" = millilitres / ml_per_met
   )
 }
+
+## The kcal of a litre of oxygen and of a litre of CO2, with protein 1/8 of the energy (Weir, 1949, equation 12)
+weir_kcal <- c(vo2 = 3.9, vco2 = 1.1)
 
 ## 1 kcal in kJ: the thermochemical calorie (Thompson and Taylor, 2008; FAO, 2003)
 kj_per_kcal <- 4.184

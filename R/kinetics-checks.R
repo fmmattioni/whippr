@@ -90,8 +90,7 @@ kinetics_checks <- function(x) {
     clean_breaths(x), x$model[[1]], info$fit_start, info$fit_end, info$fit_bin_average
   )$residual)
   steady_state <- (if ("TD" %in% fit$term) estimate[["TD"]] else 0) + 4 * estimate[["tau"]]
-  starts <- attr(x$model[[1]], "starts")
-  same <- !is.na(starts$deviance) & starts$deviance <= min(starts$deviance, na.rm = TRUE) * (1 + 1e-4)
+  same <- reached_best(attr(x$model[[1]], "starts"))
   transitions <- kinetics_transitions(x)
   flagged <- transitions[transitions$flags != "", ]
 
@@ -272,6 +271,11 @@ slow_component_check <- function(x, info, check) {
     "No slow component was found: the work rate may be in the moderate domain.",
     fine = "A slow component was found."
   )
+}
+
+## The starts of `fit_exponential()` that reached the curve that is reported: its residual sum of squares, to a hair
+reached_best <- function(starts) {
+  !is.na(starts$deviance) & starts$deviance <= min(starts$deviance, na.rm = TRUE) * (1 + 1e-4)
 }
 
 #' @export

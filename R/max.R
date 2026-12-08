@@ -54,10 +54,6 @@ vo2_max <- function(
   verbose = TRUE,
   ...
 ) {
-  if (is.null(attr(.data, "read_data"))) {
-    stop("You need to read your data with `read_data()` first.", call. = FALSE)
-  }
-
   data_normalized <- incremental_normalize(.data = .data, ..., verbose = verbose)
 
   if (detect_outliers) {
@@ -354,33 +350,25 @@ perform_max <- function(
 ) {
   average_method <- match.arg(average_method)
   average_unit <- match.arg(average_unit)
-  if (is.null(attr(.data, "normalized"))) {
-    stop(
-      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
-      call. = FALSE
-    )
-  }
+  check_normalized(.data)
   columns <- c(vo2_column, vo2_relative_column, heart_rate_column, rer_column)
   unknown <- setdiff(columns, names(.data))
   if (length(unknown) > 0) {
     stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
   }
 
-  clean <- if (is.null(attr(.data, "outliers_detected"))) {
+  if (is.null(attr(.data, "outliers_detected"))) {
     warning(
-      "You did not identify any outliers prior to using this function. You should consider using `detect_outliers()` ",
-      "before.", call. = FALSE
+      "You did not identify any outliers prior to using `perform_max()`. You should consider using ",
+      "`detect_outliers()` before.", call. = FALSE
     )
-    TRUE
-  } else {
-    !.data$outlier
   }
 
   ## the test itself: the baseline and the recovery are left out
   time_column <- attr(.data, "time_column")
   exercise <- .data$protocol_phase %in% c("ramp", "step")
   has_work_rate <- "work_rate" %in% names(.data)
-  breaths <- as.data.frame(.data)[exercise & clean, c(
+  breaths <- as.data.frame(.data)[exercise & kept_rows(.data), c(
     time_column, columns, if (has_work_rate) "work_rate"
   ), drop = FALSE]
 
@@ -654,7 +642,6 @@ plot_max <- function(breaths, vo2_column, result, lines, unit, peak_x, cutoff = 
   data <- data.frame(x = if (has_work_rate) breaths$work_rate else breaths[[1]], y = breaths[[vo2_column]])
   width <- diff(range(data$x))
   height <- diff(range(data$y))
-  digits <- if (result$vo2max_absolute < 20) 2 else 0
   values <- c(
     if (!is.na(result$work_rate_peak)) sprintf("peak work rate %.0f W", result$work_rate_peak),
     if (!is.na(result$heart_rate_max)) sprintf("highest heart rate %.0f", result$heart_rate_max),
@@ -722,7 +709,7 @@ plot_max <- function(breaths, vo2_column, result, lines, unit, peak_x, cutoff = 
   out +
     label_layers(
       peak_x, result$vo2max_absolute, label_x = label_x, label_y = label_y,
-      value = trimws(paste(formatC(result$vo2max_absolute, format = "f", digits = digits, big.mark = ","), unit)),
+      value = vo2_with_unit(result$vo2max_absolute, unit),
       detail = paste0(result$averaging, "\n", plateau), colours = colours, hjust = 1, bend = -0.25
     ) +
     ## room for the value, which sits above `label_y`
@@ -809,12 +796,8 @@ vo2_verification <- function(
 ) {
   average_method <- match.arg(average_method)
   average_unit <- match.arg(average_unit)
-  if (is.null(attr(.data, "read_data"))) {
-    stop("You need to read your data with `read_data()` first.", call. = FALSE)
-  }
-  if (!vo2_column %in% names(.data)) {
-    stop("It looks like the column ", vo2_column, " does not exist.", call. = FALSE)
-  }
+  check_read_data(.data)
+  check_columns(.data, vo2_column)
   time <- .data[[attr(.data, "time_column")]]
   if (is.null(bout_end)) bout_end <- max(time, na.rm = TRUE)
   in_bout <- !is.na(time) & time >= bout_start & time <= bout_end

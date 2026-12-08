@@ -716,7 +716,7 @@ html_indices <- function(r, with_table = TRUE, with_plot = TRUE) {
     gt::cols_label(.list = c(list(index = "", value = "Value"), if (with_predicted) list(predicted = "Predicted")))
   figure <- if (with_plot) {
     panels <- autoplot(r$indices)
-    rows <- ceiling((length(panels$patches$plots) + 1) / 2)
+    rows <- ceiling(length(panels) / 2)
     html_plot(panels, "Each index drawn on the data it comes from.", height = 3 * rows, width = 9)
   }
   htmltools::tagList(

@@ -126,18 +126,20 @@ predicted_vo2max <- function(age, sex, height) {
   0.046 * height - 0.021 * age - 0.62 * female - 4.31
 }
 
-## The protocol of a normalized test in words
+## The protocol of a normalized test in words, as printed above the data and written in the report
 protocol_text <- function(.data) {
-  if (identical(attr(.data, "incremental_type"), "ramp")) {
-    sprintf(
-      "%s W/min ramp%s", attr(.data, "ramp_increase"),
-      if (isTRUE(attr(.data, "has_baseline"))) {
-        sprintf(" after %s s at %s W", attr(.data, "baseline_length"), attr(.data, "baseline_intensity"))
-      } else {
-        ""
-      }
-    )
+  baseline <- if (isTRUE(attr(.data, "has_baseline"))) {
+    sprintf("%s-s baseline at %s W", attr(.data, "baseline_length"), attr(.data, "baseline_intensity"))
   } else {
-    sprintf("%s-s steps of %s W", attr(.data, "step_length"), attr(.data, "step_increase"))
+    "no baseline"
   }
+  exercise <- if (identical(attr(.data, "incremental_type"), "ramp")) {
+    sprintf("a %s-W/min ramp", attr(.data, "ramp_increase"))
+  } else {
+    paste0(
+      sprintf("%s-s steps of %s W", attr(.data, "step_length"), attr(.data, "step_increase")),
+      if (!is.null(attr(.data, "step_start"))) sprintf(" starting at %s W", attr(.data, "step_start"))
+    )
+  }
+  paste(baseline, "and", exercise)
 }

@@ -132,9 +132,7 @@ epoc <- function(
   plot = TRUE,
   verbose = TRUE
 ) {
-  if (is.null(attr(.data, "read_data"))) {
-    stop("You need to read your data with `read_data()` first.", call. = FALSE)
-  }
+  check_read_data(.data)
   check_vo2_column(.data, vo2_column)
   if (!is.numeric(baseline_vo2) || length(baseline_vo2) != 1 || is.na(baseline_vo2) || baseline_vo2 <= 0) {
     stop("`baseline_vo2` must be one positive number, in the unit of VO2.", call. = FALSE)

@@ -90,12 +90,7 @@ plot_thresholds <- function(
   vo2_rcp = NULL,
   exclude_start = 60
 ) {
-  if (is.null(attr(.data, "normalized"))) {
-    stop(
-      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
-      call. = FALSE
-    )
-  }
+  check_normalized(.data)
   needed <- c(vo2_column, vco2_column, ve_column)
   if (!all(needed %in% names(.data))) {
     stop(
@@ -107,19 +102,20 @@ plot_thresholds <- function(
   time <- .data[[attr(.data, "time_column")]]
   ## averaged data have no protocol phase: all their rows are the test
   in_test <- if ("protocol_phase" %in% names(.data)) .data$protocol_phase %in% c("ramp", "step") else TRUE
-  kept <- in_test & time >= exclude_start
-  if ("outlier" %in% names(.data)) kept <- kept & !.data$outlier
   ## a breath with no VO2 or VCO2 (0) has no ratio
-  kept <- kept & (.data[[vo2_column]] > 0 & .data[[vco2_column]] > 0) %in% TRUE
+  kept <- in_test & time >= exclude_start & kept_rows(.data) &
+    (.data[[vo2_column]] > 0 & .data[[vco2_column]] > 0) %in% TRUE
   breaths <- as.data.frame(.data)[kept, , drop = FALSE]
   per_litre <- if (in_litres(.data, vo2_column)) 1 else 1000
+  ## VE in L/min
+  ve <- ve_litres(.data, ve_column)[kept]
   data <- data.frame(
     vo2 = breaths[[vo2_column]],
     vco2 = breaths[[vco2_column]],
-    ve = breaths[[ve_column]],
+    ve = ve,
     rer = breaths[[vco2_column]] / breaths[[vo2_column]],
-    eq_o2 = breaths[[ve_column]] / (breaths[[vo2_column]] / per_litre),
-    eq_co2 = breaths[[ve_column]] / (breaths[[vco2_column]] / per_litre)
+    eq_o2 = ve / (breaths[[vo2_column]] / per_litre),
+    eq_co2 = ve / (breaths[[vco2_column]] / per_litre)
   )
   optional <- c(peto2 = peto2_column, petco2 = petco2_column, lactate = lactate_column)
   optional <- optional[optional %in% names(breaths)]
@@ -176,7 +172,7 @@ plot_thresholds <- function(
 
   has <- function(column) column %in% names(data)
   vco2_label <- axis_label("VCO2", unit_of(.data, vco2_column))
-  ve_label <- axis_label("VE", unit_of(.data, ve_column))
+  ve_label <- axis_label("VE", "L/min")
   panels <- list(
     panel("ve", "VE", "Rises faster at GET, and again at RCP", ve_label, first = TRUE),
     panel("vco2", "VCO2", "GET: rises faster than VO2", vco2_label, first = TRUE),

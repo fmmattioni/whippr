@@ -83,7 +83,7 @@ test_that("incremental_report writes one self-contained page with every section 
   expect_true(all(at > 0))
   expect_false(is.unsorted(at))
   # the header: what the data and the call say
-  expect_match(html, "25 W/min ramp after 240 s at 20 W", fixed = TRUE)
+  expect_match(html, "240-s baseline at 20 W and a 25-W/min ramp", fixed = TRUE)
   expect_match(html, "<dt>Body mass</dt>", fixed = TRUE)
   # the highest values are those of perform_max()
   peak <- perform_max(ramp, heart_rate_column = "HR", rer_column = "R", plot = FALSE, verbose = FALSE)

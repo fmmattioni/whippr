@@ -276,15 +276,8 @@ step_energy <- function(.data, vo2_column, vco2_column, equation, average_last) 
       call. = FALSE
     )
   }
-  unknown <- setdiff(c(vo2_column, vco2_column), names(.data))
-  if (length(unknown) > 0) {
-    stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
-  }
-  in_test <- .data$protocol_phase == "step" & if ("outlier" %in% names(.data)) !.data$outlier else TRUE
-  breaths <- data.frame(
-    time = .data[[attr(.data, "time_column")]], vo2 = .data[[vo2_column]], vco2 = .data[[vco2_column]],
-    work_rate = .data$step_work_rate
-  )[in_test, ]
+  check_columns(.data, c(vo2_column, vco2_column))
+  breaths <- step_breaths(.data, c(vo2 = vo2_column, vco2 = vco2_column))
   steps <- step_values(breaths, attr(.data, "step_length"), average_last)
   if (nrow(steps) == 0) {
     stop("No step of the test was completed.", call. = FALSE)

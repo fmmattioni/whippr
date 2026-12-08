@@ -152,10 +152,10 @@ vo2_from_heart_rate <- function(
       )
     }
     ## the end of each completed step, from the breaths of the test that were kept
-    in_test <- calibration$protocol_phase == "step" &
-      if ("outlier" %in% names(calibration)) !calibration$outlier else TRUE
-    stages$time <- calibration[[attr(calibration, "time_column")]]
-    stages <- step_values(stages[in_test, , drop = FALSE], attr(calibration, "step_length"), average_last)
+    stages <- step_values(
+      step_breaths(calibration, c(heart_rate = heart_rate_column, vo2 = vo2_column)), attr(calibration, "step_length"),
+      average_last
+    )
   }
   stages <- stages[stats::complete.cases(stages[c("heart_rate", "vo2")]), c("heart_rate", "vo2")]
   ## shortcut: at least three heart rates, our own minimum; a line through two points always fits

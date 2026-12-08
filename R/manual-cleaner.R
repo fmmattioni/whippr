@@ -71,7 +71,7 @@ set_outliers <- function(.data, rows) {
 #' df_cleaned <- run_manual_cleaner(df)
 #' }
 run_manual_cleaner <- function(.data, y_column = NULL, width = 1200, height = 900) {
-  rlang::check_installed("shiny")
+  need_package("shiny", "for the manual cleaner")
 
   if (missing(.data) || !is.data.frame(.data)) {
     stop("`.data` must be a data frame.", call. = FALSE)
@@ -157,7 +157,7 @@ manual_cleaner_app <- function(data, y_column = NULL) {
 #' @keywords internal
 manual_cleaner_server <- function(id, data, time_column) {
   shiny::moduleServer(id, function(input, output, session) {
-    start <- if ("outlier" %in% names(data)) data$outlier %in% TRUE else rep(FALSE, nrow(data))
+    start <- !kept_rows(data)
     excluded <- shiny::reactiveVal(start)
     ## every state before the current one, to step back
     history <- shiny::reactiveVal(list())

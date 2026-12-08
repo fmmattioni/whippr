@@ -62,7 +62,6 @@ autoplot.whippr_kinetics <- function(object, type = c("fit", "derived"), ...) {
   }
   rise <- level - baseline
   change <- if (on) "rise" else "fall"
-  number <- function(x) trimws(formatC(x, digits = 3, format = "fg"))
   model_at <- function(t) as.vector(stats::predict(model, newdata = data.frame(t = t)))
 
   ## the data from a minute before the onset, and the model where it was fitted: the baseline until the time delay

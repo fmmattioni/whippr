@@ -146,14 +146,13 @@ fatmax <- function(
   step_length <- attr(.data, "step_length")
 
   ## the values of each completed step, from the breaths of the test that were kept
-  in_test <- .data$protocol_phase == "step" & if ("outlier" %in% names(.data)) !.data$outlier else TRUE
-  breaths <- data.frame(time = .data[[attr(.data, "time_column")]], as.data.frame(.data)[columns], check.names = FALSE)
-  if ("step_work_rate" %in% names(.data)) breaths$work_rate <- .data$step_work_rate
-  steps <- step_values(breaths[in_test, , drop = FALSE], step_length, average_last)
-  steps <- substrate_oxidation(steps, vo2_column, vco2_column, equation = equation)
-  names(steps)[match(
-    c(vo2_column, heart_rate_column), names(steps)
-  )] <- c("vo2", if (!is.null(heart_rate_column)) "heart_rate")
+  breaths <- step_breaths(
+    .data, c(vo2 = vo2_column, vco2 = vco2_column, heart_rate = if (!is.null(heart_rate)) heart_rate_column)
+  )
+  steps <- step_values(breaths, step_length, average_last)
+  ## the unit of VO2 travels with the columns, so that L/min or mL/min are recognised
+  attr(steps, "units") <- c(vo2 = unit_of(.data, vo2_column), vco2 = unit_of(.data, vco2_column))
+  steps <- substrate_oxidation(steps, "vo2", "vco2", equation = equation)
   for (missing in setdiff(c("work_rate", "heart_rate"), names(steps))) steps[[missing]] <- NA_real_
   steps <- steps[c(
     "step", "time", "vo2", "work_rate", "heart_rate", "rer", "fat_oxidation", "carbohydrate_oxidation", "fat_energy"
@@ -185,9 +184,9 @@ fatmax <- function(
     marker = c("Fatmax", "Fatmax zone, lower", "Fatmax zone, upper", "Fatmax (measured)", "Fatmin", "Crossover"),
     vo2 = c(
       curve$vo2[top], in_zone, fitted$vo2[highest],
-      first_crossing(steps$vo2, steps$rer, 1, rising = TRUE),
+      first_crossing(steps$vo2, steps$rer, 1),
       ## shortcut: a straight line between the two steps, whippr's choice; no source gives a method
-      first_crossing(steps$vo2, 100 - steps$fat_energy, crossover, rising = TRUE)
+      first_crossing(steps$vo2, 100 - steps$fat_energy, crossover)
     )
   )
   ## the work rate and the heart rate that go with each VO2 in the test
@@ -244,11 +243,10 @@ fatmax <- function(
   )
 }
 
-## The x at which y first reaches `level`, read between the points on either side; missing when it never does,
-## or does from the first point on
-first_crossing <- function(x, y, level, rising) {
-  beyond <- if (rising) y >= level else y <= level
-  first <- which(beyond)[1]
+## The x at which y first reaches `level` from below, read between the points on either side; missing when it never
+## does, or does from the first point on
+first_crossing <- function(x, y, level) {
+  first <- which(y >= level)[1]
   if (is.na(first) || first == 1) return(NA_real_)
   x[first - 1] + (level - y[first - 1]) / (y[first] - y[first - 1]) * (x[first] - x[first - 1])
 }

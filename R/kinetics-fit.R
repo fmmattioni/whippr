@@ -78,30 +78,39 @@ fit_exponential <- function(
     }
   }
 
+  best_fit(formula, data, starts, lower, upper, paste0("The ", model, "-exponential model"))
+}
+
+#' Fit a model from several first values, and keep the best
+#'
+#' @param formula,data The model and the data, as for [minpack.lm::nlsLM()].
+#' @param starts A list of first values of the parameters, one set per start.
+#' @param lower,upper The bounds of the parameters, or `NULL`.
+#' @param name What is fitted, for the error when no start can be fitted.
+#'
+#' @return the `nls` object with the smallest residual sum of squares. Its `starts` attribute holds, for each start,
+#'   the parameters and the residual sum of squares (`deviance`) it ended at, missing where the fit failed.
+#' @keywords internal
+best_fit <- function(formula, data, starts, lower = NULL, upper = NULL, name = "The model") {
   fits <- lapply(starts, function(start) {
     tryCatch(
-      if (is.null(lower)) {
-        minpack.lm::nlsLM(formula, data = data, start = start, control = minpack.lm::nls.lm.control(maxiter = 200))
-      } else {
-        minpack.lm::nlsLM(
-          formula, data = data, start = start, lower = lower, upper = upper,
-          control = minpack.lm::nls.lm.control(maxiter = 200)
-        )
-      },
+      minpack.lm::nlsLM(
+        formula, data = data, start = start, lower = lower, upper = upper,
+        control = minpack.lm::nls.lm.control(maxiter = 200)
+      ),
       error = function(e) NULL
     )
   })
-  solved <- !vapply(fits, is.null, logical(1))
-  if (!any(solved)) {
-    stop("The ", model, "-exponential model could not be fitted to these data.", call. = FALSE)
-  }
+  if (all(vapply(fits, is.null, logical(1)))) stop(name, " could not be fitted to these data.", call. = FALSE)
 
-  starts <- data.frame(tau = rep(NA_real_, length(fits)), deviance = NA_real_)
-  starts$tau[solved] <- vapply(fits[solved], function(fit) stats::coef(fit)[["tau"]], numeric(1))
-  starts$deviance[solved] <- vapply(fits[solved], stats::deviance, numeric(1))
+  ended <- t(vapply(fits, function(fit) {
+    if (is.null(fit)) rep(NA_real_, length(starts[[1]]) + 1) else c(stats::coef(fit), stats::deviance(fit))
+  }, numeric(length(starts[[1]]) + 1)))
+  colnames(ended) <- c(names(starts[[1]]), "deviance")
+  ended <- as.data.frame(ended)
 
-  best <- fits[[which.min(starts$deviance)]]
-  attr(best, "starts") <- starts
+  best <- fits[[which.min(ended$deviance)]]
+  attr(best, "starts") <- ended
   best
 }
 

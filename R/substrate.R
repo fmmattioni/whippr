@@ -152,8 +152,7 @@ substrate_totals <- function(.data, from = NULL, to = NULL) {
     stop("`.data` must be the result of `substrate_oxidation()` on data read by `read_data()`.", call. = FALSE)
   }
   time <- .data[[time_column]]
-  usable <- !is.na(time) & stats::complete.cases(as.data.frame(.data)[rates])
-  if ("outlier" %in% names(.data)) usable <- usable & !(.data$outlier %in% TRUE)
+  usable <- !is.na(time) & stats::complete.cases(as.data.frame(.data)[rates]) & kept_rows(.data)
   from <- max(if (is.null(from)) -Inf else from, min(time[usable]))
   to <- min(if (is.null(to)) Inf else to, max(time[usable]))
   if (sum(usable & time >= from & time <= to) < 2) {

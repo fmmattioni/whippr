@@ -253,3 +253,14 @@ test_that("the label of the Fatmax zone says the zone that was asked for", {
   expect_true(any(grepl("^Crossover at 1.73 L/min", labels)))
   expect_false(any(grepl("VO2", labels)))
 })
+
+test_that("Fatmax leaves out the breaths flagged as outliers, and takes a flag that is missing as kept", {
+  test <- simulate_fatmax()
+  test$outlier <- FALSE
+  test$outlier[c(5, 200)] <- NA
+  expect_equal(fatmax(test, verbose = FALSE)$vo2, fatmax(simulate_fatmax(), verbose = FALSE)$vo2)
+  # a breath flagged as an outlier is not averaged
+  test$VO2[200] <- 10
+  test$outlier[200] <- TRUE
+  expect_equal(fatmax(test, verbose = FALSE)$vo2, fatmax(simulate_fatmax(), verbose = FALSE)$vo2)
+})

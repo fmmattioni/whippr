@@ -104,9 +104,7 @@ resting_metabolic_rate <- function(
   plot = TRUE,
   verbose = TRUE
 ) {
-  if (is.null(attr(.data, "read_data"))) {
-    stop("You need to read your data with `read_data()` first.", call. = FALSE)
-  }
+  check_read_data(.data)
   check_vo2_column(.data, vo2_column)
   check_vo2_column(.data, vco2_column)
   if (discard < 0 || discard != round(discard) || window < 2 || window != round(window)) {
@@ -119,7 +117,7 @@ resting_metabolic_rate <- function(
   time <- .data[[attr(.data, "time_column")]]
   start <- floor(min(time, na.rm = TRUE) / 60) * 60
   breaths <- data.frame(time = time - start, vo2 = .data[[vo2_column]], vco2 = .data[[vco2_column]])
-  if ("outlier" %in% names(.data)) breaths <- breaths[!(.data$outlier %in% TRUE), ]
+  breaths <- breaths[kept_rows(.data), ]
   all_minutes <- step_values(breaths, step_length = 60)
   ## a minute without values breaks the runs of minutes, as a gap does
   all_minutes <- all_minutes[stats::complete.cases(all_minutes), ]
@@ -147,7 +145,7 @@ resting_metabolic_rate <- function(
   ## Weir (1949): equation 10 with the urinary nitrogen, equation 12 (protein 1/8 of the energy) without
   litres <- c(vo2, vco2) / if (in_litres(.data, vo2_column)) 1 else 1000
   rmr <- if (is.null(urinary_nitrogen)) {
-    1440 * (3.9 * litres[1] + 1.1 * litres[2])
+    1440 * sum(weir_kcal * litres)
   } else {
     1440 * (3.941 * litres[1] + 1.106 * litres[2]) - 2.17 * urinary_nitrogen
   }

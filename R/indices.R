@@ -129,28 +129,18 @@ incremental_indices <- function(
   heart_rate_rest = NULL,
   mvv = NULL
 ) {
-  if (is.null(attr(.data, "normalized"))) {
-    stop(
-      "It looks like you did not normalize your incremental data. Did you forget to use `incremental_normalize()`?",
-      call. = FALSE
-    )
-  }
-  columns <- c(vo2_column, vco2_column, ve_column, heart_rate_column, rf_column)
-  unknown <- setdiff(columns, names(.data))
-  if (length(unknown) > 0) {
-    stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
-  }
+  check_normalized(.data)
+  check_columns(.data, c(vo2_column, vco2_column, ve_column))
   if (!is.null(sex)) sex <- match.arg(sex, c("male", "female"))
 
   ## the breaths with VO2 in mL/min and VCO2 and VE in L/min, as in the papers
-  kept <- if ("outlier" %in% names(.data)) !.data$outlier else rep(TRUE, nrow(.data))
+  kept <- kept_rows(.data)
   per_litre <- if (in_litres(.data, vo2_column)) 1 else 1000
-  ve_per_litre <- if (grepl("^ml", tolower(unit_of(.data, ve_column)))) 1000 else 1
   all_breaths <- data.frame(
     time = .data[[attr(.data, "time_column")]],
     vo2 = .data[[vo2_column]] * 1000 / per_litre,
     vco2 = .data[[vco2_column]] / per_litre,
-    ve = .data[[ve_column]] / ve_per_litre
+    ve = ve_litres(.data, ve_column)
   )
   ## a column without values (some carts write zeros when no heart rate is recorded) is left out
   recorded <- function(column) !is.null(column) && any(.data[[column]] > 0, na.rm = TRUE)
@@ -214,10 +204,10 @@ incremental_indices <- function(
   }
 
   # cardiovascular ---------------------------------------------------------------------------------------
-  if ("work_rate" %in% names(.data) && identical(attr(.data, "incremental_type"), "ramp")) {
-    on_ramp <- data.frame(work_rate = .data$work_rate, vo2 = all_breaths$vo2)[in_test & kept, ]
-    on_ramp <- on_ramp[stats::complete.cases(on_ramp), ]
-    add("dVO2/dWR", slope(on_ramp$work_rate, on_ramp$vo2), "mL/min/W")
+  gain <- ramp_gain(.data, vo2_column)
+  if (!is.null(gain)) {
+    on_ramp <- gain$breaths
+    add("dVO2/dWR", gain$slope, "mL/min/W")
   }
   if (has_hr) {
     rolling <- as.data.frame(rolling_rows(seconds[c("time", "vo2", "hr")], 30))
@@ -267,7 +257,6 @@ autoplot.whippr_indices <- function(object, ...) {
   limit <- function(name) {
     expected(name) + 1.66 * c("VE/VCO2 slope, up to the RCP" = 3.03, "VE/VCO2 nadir" = 2.43)[[name]]
   }
-  number <- function(x) trimws(formatC(x, digits = 3, format = "fg", big.mark = ","))
   dots <- function() {
     ggplot2::geom_point(shape = 21, size = 1.3, stroke = 0.4, colour = colours[["muted"]], fill = colours[["paper"]])
   }
@@ -475,3 +464,22 @@ autoplot.whippr_indices <- function(object, ...) {
 
   wrap_in_pairs(Filter(Negate(is.null), list(slope, nadir, oues, per_watt, heart, pulse, reserve, frequency)))
 }
+
+## dVO2/dWR: the slope of VO2, in mL/min, against the work rate over a ramp test, from the breaths that were kept;
+## `NULL` for a test that is not a ramp or has no work rate
+ramp_gain <- function(.data, vo2_column) {
+  if (!"work_rate" %in% names(.data) || !identical(attr(.data, "incremental_type"), "ramp")) return(NULL)
+  ## averaged data have no protocol phase: all their rows are the test
+  in_test <- if ("protocol_phase" %in% names(.data)) .data$protocol_phase %in% "ramp" else TRUE
+  breaths <- data.frame(
+    work_rate = .data$work_rate, vo2 = .data[[vo2_column]] * if (in_litres(.data, vo2_column)) 1000 else 1
+  )[in_test & kept_rows(.data), ]
+  breaths <- breaths[stats::complete.cases(breaths), ]
+  list(breaths = breaths, slope = straight_line(breaths$work_rate, breaths$vo2)[["slope"]])
+}
+
+## VE in L/min: some carts write it in mL/min
+ve_litres <- function(.data, ve_column) {
+  .data[[ve_column]] / if (grepl("^ml", tolower(unit_of(.data, ve_column)))) 1000 else 1
+}
+
