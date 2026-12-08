@@ -15,7 +15,7 @@
 * `epoc()` and `maod()` give the units of their results.
 * New `plot_thresholds()` draws the responses of an incremental test against VO2, in the order of the [Exercise Thresholds App](https://exercisethresholds.com/), with the thresholds you give. It also takes averaged data.
 * New `incremental_zones()` builds three or five training zones from the thresholds, as constant work rates with VO2 and heart rate, and `autoplot()` draws them.
-* New `incremental_report()` writes a report of a ramp test on two ISO B4 pages (they print on A4 at 84%), and the `cpet_*()` functions build one section by section. New `gt_whippr()` styles a gt table.
+* New `incremental_report()` writes a report of a ramp test on four ISO B4 pages (they print on A4 at 84%), and the `cpet_*()` functions build one section by section. New `gt_whippr()` styles a gt table.
 * New `incremental_compare()` compares two incremental tests of the same athlete against the test-retest noise.
 * New `simulate_vo2()` simulates the breath-by-breath VO2 of any sequence of loads, for teaching.
 * New `substrate_totals()` gives the grams of fat and carbohydrate and the energy of a bout.

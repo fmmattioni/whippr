@@ -68,7 +68,7 @@ help page of each function and in the articles.
   `incremental_indices()`, `cycling_efficiency()`, `running_economy()`.
   [Other
   indices](https://fmmattioni.github.io/whippr/articles/test-indices.html)
-- **Reports**: a two-page report of a ramp test in one call, or built
+- **Reports**: a four-page report of a ramp test in one call, or built
   section by section with your lab’s name and logo, and the comparison
   of two tests of the same athlete: `incremental_report()`,
   `cpet_start()` and the other `cpet_*()` functions,

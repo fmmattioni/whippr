@@ -14,7 +14,8 @@
 #'   [incremental_work_rate()]) and the threshold panels ([plot_thresholds()]). Without thresholds, the panels in
 #'   which to look for them.
 #' * `cpet_zones()`: the zones chart and table, three or five zones ([incremental_zones()]). Needs both thresholds.
-#' * `cpet_indices()`: the indices of the test with their predicted values ([incremental_indices()]).
+#' * `cpet_indices()`: the indices of the test with their predicted values, in a table and drawn on the data
+#'   ([incremental_indices()]).
 #' * `cpet_wasserman()`: the nine-panel plot ([plot_wasserman()]).
 #' * `cpet_methods()`: how each value was computed, with its reference.
 #' * `cpet_text()`: a section of your own, such as notes or a training plan.
@@ -50,7 +51,9 @@
 #' @param logo The path to a logo image (PNG or JPEG), printed at the top right.
 #' @param model `3` or `5` zones. Default to `5`.
 #' @param chart Whether to draw the zones chart above the table.
-#' @param table Whether to list the thresholds in a table above the panels. The summary holds the same values.
+#' @param table Whether to list the thresholds in a table above the panels (`cpet_thresholds()`), or the indices in
+#'   a table (`cpet_indices()`).
+#' @param plot Whether to draw the indices on the data, under their table.
 #' @param title The heading of a section of your own.
 #' @param text Its text: one string per paragraph.
 #' @param file Where to write the report, an `.html` file.
@@ -233,8 +236,11 @@ cpet_zones <- function(report, model = 5, chart = TRUE) {
 
 #' @rdname cpet_start
 #' @export
-cpet_indices <- function(report) {
-  add_section(report, "indices", html_indices)
+cpet_indices <- function(report, table = TRUE, plot = TRUE) {
+  ## the table is narrow and can sit beside the zones; the figure takes the whole width
+  if (table) report <- add_section(report, "indices", function(r) html_indices(r, with_plot = FALSE))
+  if (plot) report <- add_section(report, "indices plot", function(r) html_indices(r, with_table = FALSE))
+  report
 }
 
 #' @rdname cpet_start
@@ -300,7 +306,8 @@ print.whippr_report <- function(x, ...) {
 #' @param code Code that draws plots.
 #' @param text Text with the plain names of the symbols (`VO2`, `VO2max`, `VCO2`, `VE`, `PETCO2`...).
 #' @param zones The result of [incremental_zones()].
-#' @param chart,with_table Whether the zones chart, or the table of the thresholds, is drawn.
+#' @param chart,with_table,with_plot Whether the zones chart, the table of the thresholds or of the indices, or the
+#'   plot of the indices, is drawn.
 #' @param plot A ggplot or a patchwork, drawn without its title and subtitle.
 #' @param caption The text under it, or `NULL` for none.
 #' @param height,width Its size, in inches: about the width it takes on the printed page, so that its text keeps its
@@ -533,7 +540,7 @@ html_vo2max <- function(r) {
           )
         }
       ),
-      height = 3, width = 9
+      height = 3.8, width = 9
     )
   )
 }
@@ -546,9 +553,8 @@ html_thresholds <- function(r, with_table = TRUE) {
     r$data, columns$vo2, columns$vco2, columns$ve, columns$peto2, columns$petco2, vo2_get = r$vo2_get,
     vo2_rcp = r$vo2_rcp
   )
-  ## in a row of four the panels are too narrow for what to look for in each: the page of `plot_thresholds()` says it
-  panels <- panels + patchwork::plot_layout(ncol = 4) & ggplot2::labs(subtitle = NULL)
-  figure <- function(caption) html_plot(panels, caption, height = 4.9, width = 9)
+  ## two columns, each panel with what to look for in it, on a page of their own
+  figure <- function(caption) html_plot(panels, caption, height = 10, width = 9)
   look <- "The breaths of the ramp against VO2, without the first minute"
   found <- r$work_rates
   if (is.null(found)) {
@@ -687,7 +693,7 @@ html_zones <- function(r, zones, chart) {
 }
 
 #' @rdname report_internals
-html_indices <- function(r) {
+html_indices <- function(r, with_table = TRUE, with_plot = TRUE) {
   indices <- as.data.frame(r$indices)
   ## the heart rate is in the summary, and the two OUES did not differ in Baba et al. (1996)
   indices <- indices[!indices$index %in% c("peak heart rate", "OUES, first 90% of the test"), ]
@@ -708,12 +714,16 @@ html_indices <- function(r) {
     gt::fmt_markdown(columns = "index") |>
     gt::cols_align("right", columns = -"index") |>
     gt::cols_label(.list = c(list(index = "", value = "Value"), if (with_predicted) list(predicted = "Predicted")))
+  figure <- if (with_plot) {
+    panels <- autoplot(r$indices)
+    rows <- ceiling((length(panels$patches$plots) + 1) / 2)
+    html_plot(panels, "Each index drawn on the data it comes from.", height = 3 * rows, width = 9)
+  }
   htmltools::tagList(
-    htmltools::tags$h2("Indices of the test"),
-    html_table(out, compact = TRUE),
-    if (with_predicted) {
-      htmltools::tags$p(class = "caption", "Predicted: Sun et al. (2002).")
-    }
+    htmltools::tags$h2(if (with_table) "Indices of the test" else "The indices on the data"),
+    if (with_table) html_table(out, compact = TRUE),
+    if (with_table && with_predicted) htmltools::tags$p(class = "caption", "Predicted: Sun et al. (2002)."),
+    figure
   )
 }
 
@@ -722,11 +732,9 @@ html_wasserman <- function(r) {
   columns <- r$columns
   panels <- plot_wasserman(
     r$data, columns$vo2, columns$vco2, columns$ve, columns$heart_rate, columns$vt, columns$peto2, columns$petco2,
-    mvv = r$mvv
+    mvv = r$mvv, age = r$participant$age
   )
-  ## the longest title (3. VCO2 and heart rate against VO2) fits the width of its panel
-  panels <- panels & ggplot2::theme(plot.title = ggplot2::element_text(size = 7.5))
-  ## and the names at the end of the series in the last column stay on the figure
+  ## the names at the end of the series in the last column stay on the figure
   panels <- panels + patchwork::plot_annotation(theme = ggplot2::theme(plot.margin = ggplot2::margin(r = 14)))
   htmltools::tagList(
     htmltools::tags$h2("The nine-panel plot of Wasserman"),
@@ -737,7 +745,7 @@ html_wasserman <- function(r) {
         "response, 4, 6 and 7 the match of ventilation and perfusion, 5, 8 and 9 the limits of ventilation. Gray",
         "lines: the start and the end of the ramp."
       ),
-      height = 6, width = 6
+      height = 9, width = 9
     )
   )
 }
@@ -890,10 +898,6 @@ main > section.zones { display: contents; }
 section.zones > figure { flex: 1 1 100%; min-width: 0; margin-top: 30px; }
 section.zones > .zones-table { flex: 3 1 400px; min-width: 0; }
 main > section.indices { flex: 2 1 260px; }
-/* the nine panels square, at 70% of the width, with how the values were computed beside them: across the whole
-   width they would be too tall to keep the report to two pages */
-main > section.wasserman { flex: 5 1 520px; }
-main > section.methods { flex: 2 1 220px; }
 /* who was tested and where, on one dark field */
 .band {
   padding: 22px 32px 20px;

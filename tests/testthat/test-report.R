@@ -74,9 +74,11 @@ test_that("incremental_report writes one self-contained page with every section 
   expect_match(html, "<title>Ramp test, Ana &lt;test&gt;</title>", fixed = TRUE)
   expect_match(html, "<h1>Ana &lt;test&gt;</h1>", fixed = TRUE)
   expect_match(html, "size: 250mm 353mm;", fixed = TRUE)
-  expect_equal(lengths(regmatches(html, gregexpr("data:image/png;base64", html))), 4)
-  # the sections, in the order of the two pages
-  parts <- c("summary", "vo2max", "thresholds", "page-break", "zones", "indices", "wasserman", "methods", "text")
+  expect_equal(lengths(regmatches(html, gregexpr("data:image/png;base64", html))), 5)
+  # the sections, in the order of the pages: the numbers first, then the figures behind them
+  parts <- c(
+    "summary", "vo2max", "zones", "indices", "page-break", "thresholds", "indices-plot", "wasserman", "methods", "text"
+  )
   at <- vapply(parts, function(part) regexpr(sprintf("<section class=\"%s\">", part), html, fixed = TRUE)[1], 1)
   expect_true(all(at > 0))
   expect_false(is.unsorted(at))

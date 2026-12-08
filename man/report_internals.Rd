@@ -45,7 +45,7 @@ html_thresholds_table(r)
 
 html_zones(r, zones, chart)
 
-html_indices(r)
+html_indices(r, with_table = TRUE, with_plot = TRUE)
 
 html_wasserman(r)
 
@@ -68,7 +68,8 @@ html_table(table, size = 13, compact = FALSE)
 
 \item{zones}{The result of \code{\link[=incremental_zones]{incremental_zones()}}.}
 
-\item{chart, with_table}{Whether the zones chart, or the table of the thresholds, is drawn.}
+\item{chart, with_table, with_plot}{Whether the zones chart, the table of the thresholds or of the indices, or the
+plot of the indices, is drawn.}
 
 \item{plot}{A ggplot or a patchwork, drawn without its title and subtitle.}
 

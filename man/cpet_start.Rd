@@ -49,7 +49,7 @@ cpet_thresholds(report, table = TRUE)
 
 cpet_zones(report, model = 5, chart = TRUE)
 
-cpet_indices(report)
+cpet_indices(report, table = TRUE, plot = TRUE)
 
 cpet_wasserman(report)
 
@@ -109,11 +109,14 @@ what the other columns give is left out when a column is missing.}
 
 \item{logo}{The path to a logo image (PNG or JPEG), printed at the top right.}
 
-\item{table}{Whether to list the thresholds in a table above the panels. The summary holds the same values.}
+\item{table}{Whether to list the thresholds in a table above the panels (\code{cpet_thresholds()}), or the indices in
+a table (\code{cpet_indices()}).}
 
 \item{model}{\code{3} or \code{5} zones. Default to \code{5}.}
 
 \item{chart}{Whether to draw the zones chart above the table.}
+
+\item{plot}{Whether to draw the indices on the data, under their table.}
 
 \item{title}{The heading of a section of your own.}
 
@@ -146,7 +149,8 @@ and each threshold with its constant work rate and heart rate.
 \code{\link[=incremental_work_rate]{incremental_work_rate()}}) and the threshold panels (\code{\link[=plot_thresholds]{plot_thresholds()}}). Without thresholds, the panels in
 which to look for them.
 \item \code{cpet_zones()}: the zones chart and table, three or five zones (\code{\link[=incremental_zones]{incremental_zones()}}). Needs both thresholds.
-\item \code{cpet_indices()}: the indices of the test with their predicted values (\code{\link[=incremental_indices]{incremental_indices()}}).
+\item \code{cpet_indices()}: the indices of the test with their predicted values, in a table and drawn on the data
+(\code{\link[=incremental_indices]{incremental_indices()}}).
 \item \code{cpet_wasserman()}: the nine-panel plot (\code{\link[=plot_wasserman]{plot_wasserman()}}).
 \item \code{cpet_methods()}: how each value was computed, with its reference.
 \item \code{cpet_text()}: a section of your own, such as notes or a training plan.

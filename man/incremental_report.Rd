@@ -37,12 +37,13 @@ the path of the report, invisibly.
 \description{
 Writes the default report of a ramp test in one call, as one HTML file: the header with the details of the
 participant and the protocol, the main results with their predicted values, the VO2max plot with the plateau, the
-thresholds with their constant work rates and the threshold panels, the training zones, the indices of the test,
-the nine-panel plot and how each value was computed. Open it in a browser, or print it to PDF from there, or set
-\code{pdf = TRUE}: two pages of ISO B4 (250 x 353 mm), the results on the first, the zones and the record on the second.
-B4 has the shape of A4: printed on A4 it is scaled to 84\%, and the body text stays at 8 pt. To choose the
-sections, their order, or to add your lab's name and logo, build the report step by step with \code{\link[=cpet_start]{cpet_start()}}.
-Needs the gt and htmltools packages.
+thresholds with their constant work rates and the threshold panels, the training zones, the indices of the test, the
+nine-panel plot and how each value was computed. Open it in a browser, or print it to PDF from there, or set
+\code{pdf = TRUE}: four pages of ISO B4 (250 x 353 mm). The first holds the numbers: the results, the zones and the
+indices. The others hold the figures behind them: the thresholds on the second, the indices drawn on the data on the
+third, and the nine-panel plot with how the values were computed on the last. B4 has the shape of A4: printed on A4
+it is scaled to 84\%, and the body text stays at 8 pt. To choose the sections, their order, or to add your lab's name
+and logo, build the report step by step with \code{\link[=cpet_start]{cpet_start()}}. Needs the gt and htmltools packages.
 }
 \details{
 \strong{What is in it.} A report of an exercise test names who was tested and how, gives the highest values with their

@@ -2,12 +2,13 @@
 #'
 #' Writes the default report of a ramp test in one call, as one HTML file: the header with the details of the
 #' participant and the protocol, the main results with their predicted values, the VO2max plot with the plateau, the
-#' thresholds with their constant work rates and the threshold panels, the training zones, the indices of the test,
-#' the nine-panel plot and how each value was computed. Open it in a browser, or print it to PDF from there, or set
-#' `pdf = TRUE`: two pages of ISO B4 (250 x 353 mm), the results on the first, the zones and the record on the second.
-#' B4 has the shape of A4: printed on A4 it is scaled to 84%, and the body text stays at 8 pt. To choose the
-#' sections, their order, or to add your lab's name and logo, build the report step by step with [cpet_start()].
-#' Needs the gt and htmltools packages.
+#' thresholds with their constant work rates and the threshold panels, the training zones, the indices of the test, the
+#' nine-panel plot and how each value was computed. Open it in a browser, or print it to PDF from there, or set
+#' `pdf = TRUE`: four pages of ISO B4 (250 x 353 mm). The first holds the numbers: the results, the zones and the
+#' indices. The others hold the figures behind them: the thresholds on the second, the indices drawn on the data on the
+#' third, and the nine-panel plot with how the values were computed on the last. B4 has the shape of A4: printed on A4
+#' it is scaled to 84%, and the body text stays at 8 pt. To choose the sections, their order, or to add your lab's name
+#' and logo, build the report step by step with [cpet_start()]. Needs the gt and htmltools packages.
 #'
 #' @param .data The data of a ramp test, retrieved either from `incremental_normalize()` or `detect_outliers()`.
 #' @param file Where to write the report, an `.html` file.
@@ -103,13 +104,16 @@ incremental_report <- function(
 ) {
   report <- do.call(cpet_header, c(list(cpet_start(.data, ...)), participant)) |>
     cpet_summary() |>
-    cpet_vo2max() |>
-    ## the summary holds the values of the thresholds, so the table is left out to keep the first page to the results
-    cpet_thresholds(table = FALSE) |>
-    cpet_page_break()
+    cpet_vo2max()
   if (!is.null(report$zones)) report <- cpet_zones(report)
+  ## the numbers on the first page, the figures behind them on the next
   report <- report |>
-    cpet_indices() |>
+    cpet_indices(plot = FALSE) |>
+    cpet_page_break() |>
+    cpet_thresholds() |>
+    cpet_page_break() |>
+    cpet_indices(table = FALSE) |>
+    cpet_page_break() |>
     cpet_wasserman() |>
     cpet_methods()
   if (!is.null(notes)) report <- cpet_text(report, "Notes", notes)
