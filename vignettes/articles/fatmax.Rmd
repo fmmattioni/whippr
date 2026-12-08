@@ -21,11 +21,12 @@ advice_table <- function(rows) {
 ```
 
 During exercise the muscles burn a mix of two fuels: fat and carbohydrate. At an easy pace much of the energy comes
-from fat; the harder the work, the more comes from carbohydrate. The gases breathed in and out tell us the mix, minute
-by minute, without a needle. This article shows:
+from fat; the harder the work, the more comes from carbohydrate, and the longer it lasts, the more comes from fat. The
+gases breathed in and out tell us the mix, minute by minute, without a needle. This article shows:
 
 * how whippr turns V̇O<sub>2</sub> and V̇CO<sub>2</sub> into grams of fat and carbohydrate per minute, and where those
   numbers stop being valid;
+* what else moves the mix, and what that means for a test;
 * how it finds **Fatmax**, the intensity at which fat is burnt fastest, from a step test;
 * how it finds the **crossover point**, the intensity from which carbohydrate gives most of the energy;
 * how it adds up the grams and the kilocalories of a whole bout.
@@ -95,11 +96,15 @@ should be kept in mind:
   say that no carbohydrate is burnt anywhere in the body.
 * **Protein is left out.** A little protein is always burnt too. Its ratio (0.81) lies between those of fat and
   carbohydrate, so the RER would change little even if protein gave 5 to 10% of the energy, and during exercise it is
-  usually taken as negligible ([Jeukendrup and Wallis 2005](https://doi.org/10.1055/s-2004-830512)).
+  usually taken as negligible ([Jeukendrup and Wallis 2005](https://doi.org/10.1055/s-2004-830512)). When protein is
+  eaten before or during exercise this is less safe: making glucose from protein may lower the RER whatever the fat
+  oxidation ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)).
 * **The mouth is not the muscle.** The ratio of the gases in the tissues is the **respiratory quotient** (RQ). The RER
   at the mouth equals it only in a steady state, when the CO<sub>2</sub> breathed out is the CO<sub>2</sub> made by
   burning fuel: V̇CO<sub>2</sub> reflects the tissues only "in the presence of a stable bicarbonate pool"
   ([Jeukendrup and Wallis 2005](https://doi.org/10.1055/s-2004-830512)). The sections below show when that fails.
+  At low intensities the RER also tends to sit below the RQ of the working muscles: other tissues, which burn more
+  fat, then give a larger share of the gases ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)).
 
 ```{r rer-share, echo = FALSE, fig.height = 4}
 ends <- tibble(
@@ -248,20 +253,68 @@ ggplot(rates, aes(t, rate, colour = fuel)) +
 In this test the RER is above 1 from `r above_one` s on, so fat oxidation is zero from there. A ramp gives little time
 at each intensity, and this one was not done after a fast: it is not the test for Fatmax.
 
+## What moves the RER
+
+```{r rer-points, include = FALSE}
+## percentage points of the energy from fat that 0.01 of RER moves, around an RER of 0.85
+points <- -diff(approx(shares$rer, shares$fat_energy, xout = c(0.845, 0.855))$y)
+```
+
+Intensity is not the only thing that moves the RER. A pooled analysis of 434 studies of continuous cycling found that
+the RER falls with the duration of exercise, the fat in the daily diet, age, V̇O<sub>2max</sub> and the share of
+slow (type I) muscle fibres. It rises with the carbohydrate in the daily diet, the intensity, male sex, and
+carbohydrate eaten before or during exercise. In the models, sex and duration had the largest effects, and duration a
+larger one than intensity ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)).
+
+Near an RER of 0.85, a change of 0.01 moves about `r sprintf("%.1f", points)` percentage points of the energy from
+fat to carbohydrate. In the models, eating 1 instead of 2.5 g of fat per kg of body mass a day gave an RER about 0.03
+higher (about `r round(3 * points)` points): with 1 g/kg, 3 hours of cycling were needed to reach the RER that
+2.5 g/kg gave after 1 hour. Taking 90 instead of 45 g of carbohydrate per hour during exercise gave an RER only about
+0.01 higher.
+
+Even so, all the factors together explained at most 59% of the variation in the RER. The factors that are easy to
+change (duration, intensity, and food before and during exercise) explained 36% in men and 29% in women. The models
+are built on group means, mostly of young men (mean age 26.5 years, 21% women), so they show what moves the RER, not
+what the RER of one athlete will be. For a Fatmax test, this means that the factors that can be controlled should be
+the same in every test.
+
 ## The Fatmax test
 
 **Fatmax** is the intensity at which fat oxidation is highest; the rate there is the **maximal fat oxidation**
 (MFO). The test of Achten et al. ([2002](https://doi.org/10.1097/00005768-200201000-00015)) is a **step test** (the
 work rate rises in steps, and each step is held for a few minutes) done after an overnight fast. The steps are long
 until the RER reaches 1; shorter steps then follow, to exhaustion. In seven participants, steps of 3 minutes gave the
-same Fatmax as steps of 5 minutes. Above an RER of 1 fat oxidation is taken as zero, so `fatmax()` leaves those steps
-out of the fit. Achten et al. also defined:
+same Fatmax as steps of 5 minutes. These were moderately trained cyclists; sedentary participants may need steps of
+6 minutes to reach a steady state ([Maunder et al. 2018](https://doi.org/10.3389/fphys.2018.00599)). In 73 trained
+cyclists with steps of 6 minutes, fat oxidation over minute 2.5 to 3 did not differ from the last 30 s of the step
+([Mougin et al. 2025](https://doi.org/10.1111/sms.70110)). Above an RER of 1 fat oxidation is taken as zero, so
+`fatmax()` leaves those steps out of the fit. Achten et al. also defined:
 
 - the **Fatmax zone**: the intensities at which fat oxidation is within 10% of the maximum;
 - **Fatmin**: the intensity at which fat oxidation reaches zero (an RER of 1).
 
-A meta-analysis adds that the meals of the 48 hours before should be the same for every test, with an overnight fast
-of 10 to 12 hours when the test is done fasted ([Hogan et al. 2026](https://doi.org/10.1249/mss.0000000000004027)).
+The test is done fasted because food moves the RER. In 17 trained male cyclists, 1 g/kg of carbohydrate eaten 30 minutes
+before lowered fat oxidation at and below the first ventilatory threshold, compared with a fasted ride, but not above
+it ([Rothschild et al. 2021](https://doi.org/10.3390/nu13041291)). After a carbohydrate-rich meal, up to 6 hours may
+be needed before substrate oxidation is back at its fasted level
+([Rothschild et al. 2020](https://doi.org/10.3390/nu12113473)). The diet of the days before matters too: 5 to 6 days
+of a high-fat diet still change the RER after a day of carbohydrate
+([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)). For every test of the same athlete, keep the
+same:
+
+- **fast**: an overnight fast of 10 to 12 hours ([Hogan et al. 2026](https://doi.org/10.1249/mss.0000000000004027));
+- **exercise before**: the same training the day before, and no exercise before the test on the day. After 2 hours of
+  cycling, fat oxidation in the first steps of a new test was higher
+  ([Stevenson et al. 2022](https://doi.org/10.1007/s00421-022-05036-9));
+- **diet**: the same meals in the 48 hours before ([Hogan et al. 2026](https://doi.org/10.1249/mss.0000000000004027)),
+  written down in grams of fat and carbohydrate per kg of body mass, so that tests and studies can be compared
+  ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7));
+- **lab**: a temperate lab at the same temperature. Heat raises carbohydrate and lowers fat oxidation at the same work
+  rate ([Maunder et al. 2018](https://doi.org/10.3389/fphys.2018.00599));
+- **menstrual cycle**: for women, note the phase of the cycle and any hormonal contraception. Both can change substrate
+  use ([Rothschild et al. 2020](https://doi.org/10.3390/nu12113473)), but the findings on the phase are mixed
+  ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)), and in 2018 its effect on MFO and Fatmax
+  had not been studied ([Maunder et al. 2018](https://doi.org/10.3389/fphys.2018.00599)).
 
 The example step test of whippr was not done that way:
 
@@ -305,13 +358,13 @@ simulate_step_test <- function() {
   simulate_vo2(duration = c(120, rep(180, 9)), work_rate = c(0, seq(50, 250, by = 25))) |>
     mutate(
       ## the default fat equation, fat = 1.695 VO2 - 1.701 VCO2 (g/min, gases in L/min), solved for VCO2 in mL/min
-      VCO2_true = (1.695 * VO2_true - 1000 * true_fat(VO2_true)) / 1.701,
+      VCO2_noise_free = (1.695 * VO2_noise_free - 1000 * true_fat(VO2_noise_free)) / 1.701,
       ## above 2800 mL/min, CO2 from buffering lifts the RER above 1
-      VCO2_true = VCO2_true * (1 + 0.15 * pmax(VO2_true - 2800, 0) / 1000),
+      VCO2_noise_free = VCO2_noise_free * (1 + 0.15 * pmax(VO2_noise_free - 2800, 0) / 1000),
       ## noise from breath to breath, as large as that of VO2 in the simulator (70 mL/min)
-      VCO2 = round(VCO2_true + rnorm(n(), 0, 70)),
+      VCO2 = round(VCO2_noise_free + rnorm(n(), 0, 70)),
       ## heart rate rises in a straight line with VO2
-      HR = round(55 + 0.038 * VO2_true)
+      HR = round(55 + 0.038 * VO2_noise_free)
     ) |>
     incremental_normalize(
       incremental_type = "step", baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 0,
@@ -496,10 +549,10 @@ How repeatable is it? With the 70% definition:
   variation), and the 95% **limits of agreement** (the range in which 95% of the differences between the two tests
   fall) were ±5.9 mL/kg/min around a mean difference of 0.4
   ([Marzouki et al. 2014](https://doi.org/10.1016/j.scispo.2014.07.013));
-* in 14 adults (nine men, five women) who cycled two tests, it varied by 14% when the gases were collected in Douglas
-  bags (bags that collect the breathed-out air for later analysis) and by 21% with a breath-by-breath cart. When the
-  steps were set from a predicted instead of a measured maximal power, the crossover of single participants moved by
-  up to 150 W ([Michallet et al. 2008](https://doi.org/10.1016/j.diabet.2008.04.004)).
+* in 14 adults (nine men, five women), each tested twice on a cycle ergometer, it varied by 14% when the gases were
+  collected in Douglas bags (bags that collect the breathed-out air for later analysis) and by 21% with a
+  breath-by-breath cart. When the steps were set from a predicted instead of a measured maximal power, the crossover of
+  single participants moved by up to 150 W ([Michallet et al. 2008](https://doi.org/10.1016/j.diabet.2008.04.004)).
 
 The **coefficient of variation** is the typical difference between two tests of the same participant, as a percentage
 of the mean. A change of the crossover smaller than these percentages is within the usual difference between two
@@ -554,7 +607,9 @@ The typical error of Fatmax (the root mean square error) is `r round(curve_error
 `r round(step_error)` mL/min with the highest step. The highest step also gives a mean MFO of
 `r sprintf("%.3f", step_mfo)` g/min, `r if (step_mfo > 0.5) "above" else "not above"` the 0.5 g/min the data were
 built from: it picks the step whose noise happened to be highest. The curve the data were built from has a shape that
-the fitted model can follow, which favours it; a real curve need not.
+the fitted model can follow, which favours it; a real curve need not. In real tests of 17 trained men, the highest
+step and a fitted curve (a second-order polynomial against power) gave the same mean peak fat oxidation, 0.58 g/min
+([Maunder et al. 2022](https://doi.org/10.1007/s00421-021-04820-3)).
 
 The figure shows each of the 200 answers. The highest step can only land on a step, so its answers pile up at the
 V̇O<sub>2</sub> of the steps.
@@ -582,15 +637,32 @@ window ([Amaro-Gahete et al. 2019b](https://doi.org/10.1080/17461391.2019.159516
 
 ## How precise is one test
 
-Not very. In 97 adults tested twice, MFO varied by 21% and Fatmax by 26% from one test to the other ([Chrzanowski-Smith
-et al. 2020](https://doi.org/10.1007/s00421-020-04397-3)). In 15 moderately trained men, with the same polynomial, MFO
-varied by 23% and Fatmax by 21% ([Croci et al. 2014](https://doi.org/10.1371/journal.pone.0097930)). A change between
-two tests of one athlete must be large before it means more than noise.
+It depends on the study, and on how well the conditions before each test are kept the same. In 97 adults tested
+twice, MFO varied by 21% and Fatmax by 26% from one test to the other
+([Chrzanowski-Smith et al. 2020](https://doi.org/10.1007/s00421-020-04397-3)). In 15 moderately trained men, with the
+same polynomial, MFO varied by 23% and Fatmax by 21%
+([Croci et al. 2014](https://doi.org/10.1371/journal.pone.0097930)). Other studies found 3 to 11%. The reason for the
+spread is not clear; a review suggests it may be how well diet and exercise were controlled before the tests
+([Maunder et al. 2018](https://doi.org/10.3389/fphys.2018.00599)). A change between two tests of one athlete must be
+larger than this noise before it means anything, and only if both tests were done under the same conditions.
 
 Fatmax is also not a **threshold** (an intensity where the response of the body changes, such as the first lactate or
 gas exchange threshold). Across 42 studies and 1505 participants, Fatmax was lower than the first lactate or gas
 exchange threshold by about 6% of V̇O<sub>2max</sub>, or 22 W, and the two "should not be used interchangeably without
 careful consideration" ([Hogan et al. 2026](https://doi.org/10.1249/mss.0000000000004027)).
+
+A fasted test also does not give the fat oxidation of a training ride. In 17 trained men, the highest fat oxidation
+of a fasted step test was 0.58 g/min on average. In a 2-hour ride at 80% of the power at the first ventilatory
+threshold, about 2 hours after breakfast and with 60 g of glucose per hour, fat oxidation averaged 0.32 g/min. The two
+were closely related (r = 0.83): the athletes with high values in the test tended to burn more fat in the ride, but
+the grams per minute of the test do not carry over ([Maunder et al. 2022](https://doi.org/10.1007/s00421-021-04820-3)).
+
+The same holds for a heart rate taken from the test. In 10 trained cyclists who rode at the same heart rate, the power
+was 17% lower at 33 °C than at 18 °C, and it fell over 90 minutes even at 18 °C
+([Charoensap et al. 2023](https://doi.org/10.1007/s00421-023-05225-0)). After 2 hours of cycling, the heart rate at
+the first ventilatory threshold rose from 142 to 151 beats/min, and the power there fell from 217 to 196 W
+([Stevenson et al. 2022](https://doi.org/10.1007/s00421-022-05036-9)). The heart rate at Fatmax from a rested test in
+a cool lab may not match the same intensity in the heat or late in a long ride.
 
 ## How much fat and carbohydrate a bout used
 
@@ -688,6 +760,11 @@ ggplot(first_bout, aes(t, rate)) +
   above 1 (the highest is `r sprintf("%.2f", max(breath_rer))`). Above 1, fat is set to zero and the carbohydrate
   total includes CO<sub>2</sub> that was not made by burning fuel.
 * **Protein is left out.** That is usual during exercise, but it means the grams are of fat and carbohydrate only.
+* **The RER drifts with time.** In the pooled models it fell by 0.0004 to 0.0006 per minute of exercise
+  ([Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)), about 0.02 to 0.04 in an hour, although it
+  did not change during 2 hours of fasted cycling at a moderate intensity in another study
+  ([Stevenson et al. 2022](https://doi.org/10.1007/s00421-022-05036-9)). The mean RER of a short window describes that
+  part of the bout, not the whole of a longer one.
 
 We also do not know whether this participant had fasted, so the numbers describe this test, not the participant in
 general.
@@ -713,7 +790,16 @@ fatmax_reference |>
 
 The **percentiles** say where an athlete sits in the group: at the 80th percentile (`p80`), 80% of the group has a
 lower value. They come from a normal distribution with the mean and standard deviation of each group. Use them for
-tests done with the same protocol: fasted, on a cycle ergometer.
+tests done with the same protocol: fasted, on a cycle ergometer, after a usual mixed diet. Some limits, from the same
+review ([Maunder et al. 2018](https://doi.org/10.3389/fphys.2018.00599)):
+
+* None of the studies used a high-fat or ketogenic diet, which raises fat oxidation, and in many of the studies of
+  endurance-trained men a high-carbohydrate meal was eaten the evening before.
+* Fat oxidation is usually higher in running than in cycling at the same intensity, so a treadmill test should not be
+  read against this table.
+* There is no group of endurance-trained women. MFO in g/min is higher in men, but per kg of fat-free mass it tends to
+  be higher in women who are not obese. The Fatmax of overweight and obese women rests on 27 participants.
+* With training, MFO usually rises while Fatmax usually stays the same.
 
 ## In short
 
@@ -722,6 +808,10 @@ jw <- "[Jeukendrup and Wallis 2005](https://doi.org/10.1055/s-2004-830512)"
 hogan <- "[Hogan et al. 2026](https://doi.org/10.1249/mss.0000000000004027)"
 michallet <- "[Michallet et al. 2008](https://doi.org/10.1016/j.diabet.2008.04.004)"
 chrzanowski <- "[Chrzanowski-Smith et al. 2020](https://doi.org/10.1007/s00421-020-04397-3)"
+maunder18 <- "[Maunder et al. 2018](https://doi.org/10.3389/fphys.2018.00599)"
+maunder22 <- "[Maunder et al. 2022](https://doi.org/10.1007/s00421-021-04820-3)"
+rothschild22 <- "[Rothschild et al. 2022](https://doi.org/10.1007/s40279-022-01727-7)"
+stevenson <- "[Stevenson et al. 2022](https://doi.org/10.1007/s00421-022-05036-9)"
 
 tribble(
   ~topic, ~advice, ~found, ~evidence,
@@ -739,11 +829,22 @@ tribble(
   "Bicarbonate adds CO<sub>2</sub> that is not from oxidation.",
   paste0("Review (", jw, ")"),
   "Protocol",
-  "Step test after an overnight fast, steps of 3 min or more until the RER reaches 1; same diet in the 48 h before.",
-  "3-min steps gave the same Fatmax as 5-min steps.",
+  "Step test after an overnight fast, steps of 3 min or more until the RER reaches 1.",
+  "3-min steps gave the same Fatmax as 5-min steps, and fat oxidation at 3 min matched 6 min, in trained cyclists;
+  sedentary participants may need 6 min.",
   paste0(
     "Single study, n = 7 to 18 ([Achten et al. 2002](https://doi.org/10.1097/00005768-200201000-00015)); ",
-    "meta-analysis (", hogan, ")"
+    "cohort, n = 73 cyclists ([Mougin et al. 2025](https://doi.org/10.1111/sms.70110)); review (", maunder18, ")"
+  ),
+  "Before the test",
+  "Keep the same for every test: a 10- to 12-h fast, the training of the day before and none before the test, the meals
+  of the 48 h before
+  (written down in g/kg of fat and carbohydrate) and the lab temperature. Note the menstrual cycle phase.",
+  "Carbohydrate 30 min before lowered fat oxidation up to the first ventilatory threshold; 2 h of cycling raised it in
+  the first steps of the next test; diet, sex and duration had the largest effects on the RER.",
+  paste0(
+    "Single studies, n = 17 and 14 ([Rothschild et al. 2021](https://doi.org/10.3390/nu13041291); ", stevenson,
+    "); pooled analysis, 434 studies (", rothschild22, "); meta-analysis (", hogan, ")"
   ),
   "Analysis",
   "Fit a curve (the default); keep the measured step beside it.",
@@ -754,11 +855,19 @@ tribble(
   "With a curve, windows of 30 to 120 s gave the same result.",
   "Single study, n = 151 ([Amaro-Gahete et al. 2019b](https://doi.org/10.1080/17461391.2019.1595160))",
   "Precision",
-  "Treat one test as approximate.",
-  "MFO and Fatmax varied by 21 to 26% between two tests.",
+  "Treat one test as approximate, and compare two tests only if they were done under the same conditions.",
+  "MFO and Fatmax varied by 3 to 26% between two tests, depending on the study.",
   paste0(
     "Single studies, n = 97 and 15 (", chrzanowski,
-    "; [Croci et al. 2014](https://doi.org/10.1371/journal.pone.0097930))"
+    "; [Croci et al. 2014](https://doi.org/10.1371/journal.pone.0097930)); review (", maunder18, ")"
+  ),
+  "Fasted test, fed ride",
+  "Do not use the g/min or heart rate of a fasted test for a fed, hot or long ride.",
+  "Peak fat oxidation was 0.58 g/min in the test and 0.32 g/min in a fed ride (r = 0.83). At the same heart rate the
+  power was lower in the heat; after 2 h of cycling the heart rate at the first ventilatory threshold was higher.",
+  paste0(
+    "Single studies, n = 17, 10 and 14 (", maunder22,
+    "; [Charoensap et al. 2023](https://doi.org/10.1007/s00421-023-05225-0); ", stevenson, ")"
   ),
   "Thresholds",
   "Do not use Fatmax for a threshold, or the reverse.",
@@ -807,6 +916,10 @@ Brun JF, Myzia J, Varlet-Marie E, Raynaud de Mauverger E, Mercier J. Beyond the 
 in practice the balance of fat and carbohydrate oxidation during exercise? Nutrients. 2022;14(8):1605.
 [doi:10.3390/nu14081605](https://doi.org/10.3390/nu14081605)
 
+Charoensap T, Kilding AE, Maunder E. Carbohydrate, but not fat, oxidation is reduced during moderate-intensity exercise
+performed in 33 vs. 18 °C at matched heart rates. Eur J Appl Physiol. 2023;123(9):2073-2085.
+[doi:10.1007/s00421-023-05225-0](https://doi.org/10.1007/s00421-023-05225-0)
+
 Chenevière X, Malatesta D, Peters EM, Borrani F. A mathematical model to describe fat oxidation kinetics during graded
 exercise. Med Sci Sports Exerc. 2009;41(8):1615-1625.
 [doi:10.1249/MSS.0b013e31819e2f91](https://doi.org/10.1249/MSS.0b013e31819e2f91)
@@ -836,6 +949,14 @@ and maximum fat oxidation points during treadmill running. Sci Sports. 2014;29(6
 Maunder E, Plews DJ, Kilding AE. Contextualising maximal fat oxidation during exercise: determinants and normative
 values. Front Physiol. 2018;9:599. [doi:10.3389/fphys.2018.00599](https://doi.org/10.3389/fphys.2018.00599)
 
+Maunder E, Plews DJ, Wallis GA, Brick MJ, Leigh WB, Chang WL, et al. Peak fat oxidation is positively associated with
+vastus lateralis CD36 content, fed-state exercise fat oxidation, and endurance performance in trained males. Eur J Appl
+Physiol. 2022;122(1):93-102. [doi:10.1007/s00421-021-04820-3](https://doi.org/10.1007/s00421-021-04820-3)
+
+Mougin L, Bailey SJ, Burnley M, Pearce R, Mears SA, Zanini M. Factors affecting VO2 and fat oxidation responses during
+step incremental exercise. Scand J Med Sci Sports. 2025;35(8):e70110.
+[doi:10.1111/sms.70110](https://doi.org/10.1111/sms.70110)
+
 Michallet AS, Tonini J, Regnier J, Guinot M, Favre-Juvin A, Bricout V, et al. Methodological aspects of crossover and
 maximum fat-oxidation rate point determination. Diabetes Metab. 2008;34(5):514-523.
 [doi:10.1016/j.diabet.2008.04.004](https://doi.org/10.1016/j.diabet.2008.04.004)
@@ -848,3 +969,19 @@ analyzer. Nutrients. 2021;13(12):4308. [doi:10.3390/nu13124308](https://doi.org/
 
 Rossiter HB. Exercise: kinetic considerations for gas exchange. Compr Physiol. 2011;1(1):203-244.
 [doi:10.1002/cphy.c090010](https://doi.org/10.1002/cphy.c090010)
+
+Rothschild JA, Kilding AE, Plews DJ. What should I eat before exercise? Pre-exercise nutrition and the response to
+endurance exercise: current prospective and future directions. Nutrients. 2020;12(11):3473.
+[doi:10.3390/nu12113473](https://doi.org/10.3390/nu12113473)
+
+Rothschild JA, Kilding AE, Broome SC, Stewart T, Cronin JB, Plews DJ. Pre-exercise carbohydrate or protein ingestion
+influences substrate oxidation but not performance or hunger compared with cycling in the fasted state. Nutrients.
+2021;13(4):1291. [doi:10.3390/nu13041291](https://doi.org/10.3390/nu13041291)
+
+Rothschild JA, Kilding AE, Stewart T, Plews DJ. Factors influencing substrate oxidation during submaximal cycling: a
+modelling analysis. Sports Med. 2022;52(11):2775-2795.
+[doi:10.1007/s40279-022-01727-7](https://doi.org/10.1007/s40279-022-01727-7)
+
+Stevenson JD, Kilding AE, Plews DJ, Maunder E. Prolonged cycling reduces power output at the moderate-to-heavy
+intensity transition. Eur J Appl Physiol. 2022;122(12):2673-2682.
+[doi:10.1007/s00421-022-05036-9](https://doi.org/10.1007/s00421-022-05036-9)

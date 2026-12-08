@@ -178,7 +178,7 @@ Each line of the table is one number of the curve:
 * `tau`: the time constant, here `r round(tau$estimate, 1)` s.
 
 `conf_low` and `conf_high` are the limits of the 95% **confidence interval**: a range drawn so that, in 95 of 100
-tests like this one, it holds the true value. The narrower it is, the more sure you can be. Here τ lies between
+tests like this one, it holds the value being estimated. The narrower it is, the more sure you can be. Here τ lies between
 `r sprintf("%.1f", tau$conf_low)` and `r sprintf("%.1f", tau$conf_high)` s.
 
 ## 4. Check the analysis

@@ -128,14 +128,16 @@ it.
 ramp_minutes <- max_test$test_duration / 60
 
 ## simulated ramps of 15 and 30 W/min to exhaustion, without noise
-peak_of <- function(slope) {
-  test <- simulate_vo2(
-    duration = c(240, 3600), work_rate = c(20, 20), work_rate_end = c(20, 20 + slope * 60), noise = 0
+ramps <- tibble(slope = c(15, 30)) |>
+  mutate(
+    test = map(slope, \(slope) {
+      simulate_vo2(duration = c(240, 3600), work_rate = c(20, 20), work_rate_end = c(20, 20 + slope * 60), noise = 0)
+    }),
+    peak = map_dbl(test, \(x) attr(x, "simulation")$exhaustion$work_rate),
+    vo2 = map_dbl(test, \(x) max(x$VO2_noise_free))
   )
-  tibble(peak = attr(test, "simulation")$exhaustion$work_rate, vo2 = max(test$VO2_true))
-}
-slow_ramp <- peak_of(15)
-fast_ramp <- peak_of(30)
+slow_ramp <- ramps[1, ]
+fast_ramp <- ramps[2, ]
 ```
 
 `work_rate_peak` is the work rate at which the test ended. It is also called the peak power output or the **maximal aerobic
@@ -160,8 +162,52 @@ higher the work rate at which the test ends. In 11 participants who did ramps of
 peak work rate was 262, 291, 310, 340 and 353 W, while V̇O<sub>2max</sub> did not differ (3.35 to 3.44 L/min)
 ([Iannetta et al. 2019](https://doi.org/10.1152/japplphysiol.00508.2019)). `simulate_vo2()` shows the same:
 its default cyclist ends a ramp of 15 W/min at `r round(slow_ramp$peak)` W and a ramp of 30 W/min at
-`r round(fast_ramp$peak)` W, with the same V̇O<sub>2max</sub> of `r round(fast_ramp$vo2)` mL/min. So compare peak
-work rates between tests of the same protocol only, and report the protocol with the value.
+`r round(fast_ramp$peak)` W, with the same V̇O<sub>2max</sub> of `r round(fast_ramp$vo2)` mL/min:
+
+```{r ramp-rates, echo = FALSE, fig.height = 4.6}
+## the two ramps from the last minute of the baseline to exhaustion
+ramp_lines <- ramps |>
+  select(slope, test) |>
+  unnest(test) |>
+  filter(t >= 180)
+
+ggplot(ramp_lines, aes(work_rate, VO2_noise_free, colour = factor(slope))) +
+  geom_hline(yintercept = fast_ramp$vo2, colour = colours[["faint"]], linewidth = 0.4, linetype = "22") +
+  annotate("text", x = 25, y = fast_ramp$vo2, label = "the same maximum in both", hjust = 0, vjust = -0.6, size = 3.1,
+           colour = colours[["muted"]]) +
+  geom_line(linewidth = 0.9) +
+  geom_point(data = ramps, aes(peak, vo2), shape = 21, size = 3, stroke = 1, fill = colours[["paper"]]) +
+  ## each end labelled where the other line is not: the slow ramp above and to the left, the fast one below
+  annotate("curve", x = slow_ramp$peak - 52, y = slow_ramp$vo2 + 230, xend = slow_ramp$peak - 4,
+           yend = slow_ramp$vo2 + 30, curvature = -0.25, colour = colours[["muted"]], linewidth = 0.4) +
+  annotate("text", x = slow_ramp$peak - 56, y = slow_ramp$vo2 + 230, hjust = 1, vjust = -0.1, fontface = "bold",
+           size = 4.3, colour = colours[["ink"]], label = sprintf("%.0f W", slow_ramp$peak)) +
+  annotate("text", x = slow_ramp$peak - 56, y = slow_ramp$vo2 + 230, hjust = 1, vjust = 1.3, size = 3.1,
+           colour = colours[["muted"]], label = "ramp of 15 W/min") +
+  annotate("curve", x = fast_ramp$peak - 8, y = fast_ramp$vo2 - 620, xend = fast_ramp$peak,
+           yend = fast_ramp$vo2 - 40, curvature = 0.25, colour = colours[["muted"]], linewidth = 0.4) +
+  annotate("text", x = fast_ramp$peak - 12, y = fast_ramp$vo2 - 620, hjust = 1, vjust = -0.1, fontface = "bold",
+           size = 4.3, colour = colours[["ink"]], label = sprintf("%.0f W", fast_ramp$peak)) +
+  annotate("text", x = fast_ramp$peak - 12, y = fast_ramp$vo2 - 620, hjust = 1, vjust = 1.3, size = 3.1,
+           colour = colours[["muted"]], label = "ramp of 30 W/min") +
+  scale_colour_manual(values = c(`15` = colours[["curve"]], `30` = colours[["second"]]), guide = "none") +
+  scale_y_continuous(limits = c(NA, fast_ramp$vo2 + 450)) +
+  labs(
+    title = "A faster ramp ends at a higher work rate",
+    subtitle = "Two simulated ramps of the same cyclist, without noise, from 20 W to exhaustion",
+    x = "Work rate (W)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+Why does the faster ramp lie below the slower one? Over time, V̇O<sub>2</sub> does rise faster in the faster ramp,
+because the work rate does. But V̇O<sub>2</sub> lags behind the work rate, and the faster the ramp, the more watts it
+falls behind: about 1 W at 5 W/min and 15 W at 30 W/min, a lag of 7 to 29 s. It also rises less per watt: by about
+12 mL/min per watt in the slowest ramp and 8 in the fastest
+([Iannetta et al. 2019](https://doi.org/10.1152/japplphysiol.00508.2019)). Drawn against the work rate, the faster
+ramp is shifted to the right and flatter, and it reaches the same V̇O<sub>2max</sub> at a higher work rate.
+
+So compare peak work rates between tests of the same protocol only, and report the protocol with the value.
 
 ## Averaging changes the answer
 
@@ -322,7 +368,7 @@ kinds <- tibble(w_prime = c(7, 12, 13, 16, 20)) |>
   mutate(
     test = map(w_prime, \(w) simulate_ramp(w, seed = 1, noise = 0)),
     peak = map_dbl(test, \(x) attr(x, "simulation")$exhaustion$work_rate),
-    reached = map_dbl(test, \(x) x |> filter(VO2_true >= 3499.9) |> slice(1) |> pull(work_rate)),
+    reached = map_dbl(test, \(x) x |> filter(VO2_noise_free >= 3499.9) |> slice(1) |> pull(work_rate)),
     flat = peak - reached
   ) |>
   select(-test)
@@ -458,11 +504,11 @@ n_met <- sum(criteria$met)
 n_all <- nrow(criteria)
 ```
 
-Each row is one criterion with one cut-off: the `value` of the test, the `cutoff`, whether it was `met`, the cut-off
-in words (`rule`) and where it comes from (`source`). The rows marked "classical" are the four cut-offs of the table
-above, with 220 − age as the predicted maximal heart rate. The rows marked "Wagner et al. (2020)" are newer cut-offs
-for the RER and the heart rate that depend on the age; they are explained below. Here `r n_met` of the `r n_all`
-cut-offs were met.
+Each row is one criterion with one cut-off: the `value` of the test, the `cutoff`, whether it was `met`, the cut-off in
+words (`rule`) and where it comes from (`source`). The rows marked "classical" are the four cut-offs of the table above,
+with 220 − age as the predicted maximal heart rate. The rows marked "Wagner et al. (2020)" are newer cut-offs for the
+RER and the heart rate that depend on the age; they are explained below. Here `r n_met` of the `r n_all` cut-offs were
+met.
 
 Look at what did not change: `plateau` is still `r max_criteria$plateau`, and the value is still a
 V̇O<sub>2peak</sub>. whippr reports the secondary criteria; it does not use them to decide what the value is called.
@@ -491,13 +537,15 @@ The next section says why.
   to 39, in 57% at age 40 to 59, in 41% at age 60 to 69, and in 9% from age 70. Blood lactate at the end of the test ranged from 1.7 to
   16.2 mmol/L, so the authors give no cut-off for it.
 
-**For: a criterion that is not met is a warning.** A low highest RER, a heart rate far below the predicted maximum
-or a low RPE suggest that the test may have stopped before the limit. For that use the cut-off must be high enough,
-and the classical ones are not. Knaier et al. ([2019](https://doi.org/10.1249/MSS.0000000000001869)) and Wagner et
-al. ([2020](https://doi.org/10.1249/MSS.0000000000002344)) therefore derived higher cut-offs from data, as the
-values that nearly all maximal tests reach. In 70 trained young men, every test reached an RER of 1.10 and an RPE of
-19, and 99% reached 95% of the maximal heart rate predicted from the age (Knaier et al. 2019). Wagner et al. (2020, Table 2) give
-the values that 90% of the tests with a plateau reached, by age:
+**For: a criterion that is not met is a warning.** A low highest RER, a heart rate far below the predicted maximum or a
+low RPE suggest that the test may have stopped before the limit. For that use the cut-off must be high enough, and the
+classical ones are not. Knaier et al. ([2019](https://doi.org/10.1249/MSS.0000000000001869)) and Wagner et al.
+([2020](https://doi.org/10.1249/MSS.0000000000002344)) therefore derived higher cut-offs from data, as the values that
+nearly all maximal tests reach. In 70 trained young men, every test reached an RER of 1.10 and an RPE of 19, and 99%
+reached 95% of the maximal heart rate predicted from the age ([Knaier et al.
+2019](https://doi.org/10.1249/MSS.0000000000001869)). Wagner et al.
+([2020](https://doi.org/10.1249/MSS.0000000000002344), Table 2) give the values that 90% of the tests with a plateau
+reached, by age:
 
 ```{r wagner-table, echo = FALSE}
 tribble(
@@ -519,11 +567,12 @@ These are the rows marked "Wagner et al. (2020)" in the result of `vo2_max()`, r
 from ramp tests of 6 to 18 minutes on a cycle ergometer with 30-s averages. On a treadmill the heart rate and the RER
 differ, and from age 70 the values spread so much that no cut-off could be recommended.
 
-**What to do.** Report the secondary criteria with the test, as a description of the effort. Read a criterion that
-is not met as a reason to look at the test again, or to repeat it. Do not read criteria that are met as proof:
-meeting them lowers the risk of accepting a test that stopped early, but it does not show that V̇O<sub>2</sub> was
-maximal (Knaier et al. 2019; Wagner et al. 2020). For that, the test needs a plateau or a
-[verification bout](#a-verification-bout).
+**What to do.** Report the secondary criteria with the test, as a description of the effort. Read a criterion that is
+not met as a reason to look at the test again, or to repeat it. Do not read criteria that are met as proof: meeting them
+lowers the risk of accepting a test that stopped early, but it does not show that V̇O<sub>2</sub> was maximal ([Knaier
+et al. 2019](https://doi.org/10.1249/MSS.0000000000001869); [Wagner et al.
+2020](https://doi.org/10.1249/MSS.0000000000002344)). For that, the test needs a plateau or a [verification
+bout](#a-verification-bout).
 
 ## Step tests
 
@@ -675,7 +724,7 @@ ggplot(phases, aes(minute, VO2)) +
 Exhaustion came at `r round(true_end)` s of the file. The work rate column gave `r round(end_by_work_rate)` s and
 V̇O<sub>2</sub> gave `r round(end_by_vo2)` s. The rule on V̇O<sub>2</sub> is the weakest of the three:
 V̇O<sub>2</sub> does not drop at the very second exercise stops, and the breaths are noisy, so the end it finds is an
-estimate. In 90 simulated tests (three protocols, 30 seeds each) it came within 5 s of the true end, about 2 W of
+estimate. In 90 simulated tests (three protocols, 30 seeds each) it came within 5 s of the simulated end, about 2 W of
 peak work rate in a ramp of 25 W/min, and it needs about 40 s of recovery in the file (see [`incremental_normalize()`](../reference/incremental_normalize.html)).
 The words looked for in a marker and the cut-offs of rules 2 and 3 are choices of whippr, not of a paper.
 
@@ -799,7 +848,7 @@ ggplot(bout_plot, aes(minute, VO2)) +
     size = 3.1, colour = colours[["muted"]]
   ) +
   geom_point(colour = colours[["curve"]], alpha = 0.4, size = 1) +
-  geom_line(aes(y = VO2_true), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_line(aes(y = VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
   geom_segment(
     data = window, aes(x = start, xend = end, y = vo2, yend = vo2), colour = colours[["accent"]], linewidth = 1.6
   ) +
@@ -880,7 +929,7 @@ tribble(
   ([Wagner et al. 2020](https://doi.org/10.1249/MSS.0000000000002344))",
   "The recovery",
   "Check the message that says where the test ended; give `test_end` when you know it.",
-  "The end found from V̇O<sub>2</sub> came within 5 s of the true end.",
+  "The end found from V̇O<sub>2</sub> came within 5 s of the simulated end.",
   "Simulation; the rules are choices of whippr",
   "Verification",
   "If you do a bout, let it last at least 2 to 3 minutes; 3% is the usual cut-off.",

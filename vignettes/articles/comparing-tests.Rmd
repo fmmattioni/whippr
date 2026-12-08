@@ -46,11 +46,11 @@ the same. Three things move them:
 - **the equipment**: the calibration of the analyser and the ergometer;
 - **the analysis**: which breaths fall into the highest 30 seconds.
 
-The size of this noise has a name: the **typical error**. It is the standard deviation of the values that one
-athlete would give if the same test were repeated many times while fitness did not change
-([Hopkins 2000](https://doi.org/10.2165/00007256-200030010-00001)). As a percentage of the value, it is the
-**coefficient of variation** (CV). The figure shows what a typical error of 2.5% means for an athlete with a true
-V̇O<sub>2max</sub> of 3300 mL/min: 30 tests, drawn at random, with nothing changed between them.
+The size of this noise has a name: the **typical error**. It is the standard deviation of the values that one athlete
+would give if the same test were repeated many times while fitness did not change ([Hopkins
+2000](https://doi.org/10.2165/00007256-200030010-00001)). As a percentage of the value, it is the **coefficient of
+variation** (CV). The figure shows what a typical error of 2.5% means for an athlete whose V̇O<sub>2max</sub>, without
+noise, is 3300 mL/min: 30 tests, drawn at random, with nothing changed between them.
 
 ```{r same-athlete, echo = FALSE, fig.height = 4}
 set.seed(11)
@@ -66,7 +66,7 @@ ggplot(repeats, aes(test, vo2max)) +
   annotate("segment", x = 0, xend = 30.6, y = true_vo2max, colour = colours[["accent"]], linewidth = 0.8) +
   geom_point(colour = colours[["curve"]], size = 2) +
   annotate(
-    "text", x = 31.2, y = true_vo2max, label = "the true value:\n3300 mL/min", hjust = 0, size = 3.3,
+    "text", x = 31.2, y = true_vo2max, label = "without noise:\n3300 mL/min", hjust = 0, size = 3.3,
     lineheight = 1, colour = colours[["accent"]]
   ) +
   annotate(
@@ -88,9 +88,9 @@ inside <- mean(abs(repeats$vo2max - true_vo2max) <= typical_error)
 spread <- range(repeats$vo2max)
 ```
 
-Each dot is one test. `r round(100 * inside)`% of them lie within one typical error of the true value (about two
-thirds are expected to), and they range from `r round(spread[1])` to `r round(spread[2])` mL/min. Pick any two dots:
-that is what a "before" and an "after" look like when training did nothing.
+Each dot is one test. `r round(100 * inside)`% of them lie within one typical error of 3300 mL/min (about two thirds are
+expected to), and they range from `r round(spread[1])` to `r round(spread[2])` mL/min. Pick any two dots: that is what a
+"before" and an "after" look like when training did nothing.
 
 A difference between two tests holds the error of both. Errors add up as variances, so the difference of two tests
 scatters by √2 × the typical error, about 1.4 times the scatter of one test
@@ -210,9 +210,8 @@ Give your CV to `incremental_compare()` with `cv`, for example `cv = c(vo2max_ab
 ## A worked example: before and after training
 
 Here are two simulated ramp tests of the same cyclist, before and after a training block. Training raised
-V̇O<sub>2max</sub> from 3300 to 3550 mL/min, the gas exchange threshold from 140 to 155 W and the critical power
-(the highest work rate at which V̇O<sub>2</sub> can still level off) from 205 to 225 W. Each test is a ramp of
-25 W/min that ends by itself, at exhaustion (see [a V̇O<sub>2</sub> simulator for teaching](simulator.html)).
+V̇O<sub>2max</sub> from 3300 to 3550 mL/min, the gas exchange threshold from 140 to 155 W and the critical power from
+205 to 225 W. Each test is a ramp of 25 W/min that ends by itself, at exhaustion (see [a V̇O<sub>2</sub> simulator for teaching](simulator.html)).
 
 ```{r tests}
 ## a ramp test of the simulated cyclist: 4 min at 20 W, then 25 W/min.
@@ -409,7 +408,7 @@ ggplot(same_test, aes(test, vo2max_absolute)) +
   annotate("segment", x = 0, xend = 30.6, y = true_vo2max, colour = colours[["accent"]], linewidth = 0.8) +
   geom_point(colour = colours[["curve"]], size = 2) +
   annotate(
-    "text", x = 31.2, y = true_vo2max, label = "the true value:\n3300 mL/min", hjust = 0, size = 3.3,
+    "text", x = 31.2, y = true_vo2max, label = "without noise:\n3300 mL/min", hjust = 0, size = 3.3,
     lineheight = 1, colour = colours[["accent"]]
   ) +
   annotate(
@@ -432,13 +431,13 @@ explain `r round(100 * (breath_noise$cv / 2.5)^2)`% of that noise. The reason is
 hold many breaths, and their random scatter cancels out
 ([Lamarra et al. 1987](https://doi.org/10.1152/jappl.1987.62.5.2003) describe this scatter). What is left is a small
 upward push: the highest 30 s of a noisy signal are, by definition, 30 s in which the noise was high, so the mean of
-these tests, `r round(breath_noise$mean)` mL/min, lies a little above the true 3300.
+these tests, `r round(breath_noise$mean)` mL/min, lies a little above the simulated 3300.
 
 Three consequences:
 
 - **A smooth test is not a repeatable test.** Cleaning and averaging remove the noise of the breaths (see
   [cleaning breath-by-breath data](cleaning.html)). They cannot remove the day-to-day variation of the athlete, which
-  is most of the noise between tests (Katch et al. 1982, above).
+  is most of the noise between tests ([Katch et al. 1982](https://doi.org/10.1249/00005768-198201000-00004), above).
 - **A confidence interval from one test is not the noise between tests.** The interval of a time constant or of a
   mean response time says how well the breaths of that test pin the value down. It does not say what a second test
   would give.
@@ -453,9 +452,6 @@ Three consequences:
 - **"Beyond the noise" can be wrong too.** At 90%, a measure that did not change is still called beyond the noise in
   about 1 comparison in 10. With four measures in one comparison, the chance that at least one of them is called so
   is higher still.
-- **No "likely" or "very likely".** The interval is not the probability of the true change, and reading it that
-  way gives conclusions that are too optimistic
-  ([Sainani et al. 2019](https://doi.org/10.1111/sms.13491)). whippr gives the interval and a plain verdict.
 - **A change that matters.** A change can be beyond the noise and still too small to matter. Give the smallest
   change that matters to you with `swc`, in percent: the verdict is then "beyond the noise" only when the whole
   interval lies beyond it.
@@ -498,9 +494,6 @@ tribble(
   "Where the noise comes from", "Do not take the scatter of the breaths for the noise between tests.",
   "Biological variation was 90% or more of the variation of V̇O<sub>2max</sub> between tests.",
   "Single study, n = 5 ([Katch et al. 1982](https://doi.org/10.1249/00005768-198201000-00004)); simulation",
-  "The verdict", "Say \"beyond\" or \"within the noise\"; do not grade it as \"likely\".",
-  "Reading an interval as the probability of the true change gives conclusions that are too optimistic.",
-  "Statistical commentary ([Sainani et al. 2019](https://doi.org/10.1111/sms.13491))",
   "The same test", "Same protocol, same averaging, same time of day.",
   "The highest V̇O<sub>2</sub> falls as the average gets longer.",
   "Single study ([Martin-Rincon et al. 2019](https://doi.org/10.1111/sms.13495))"
@@ -542,6 +535,3 @@ Sports. 2019;29(10):1473-1488. [doi:10.1111/sms.13495](https://doi.org/10.1111/s
 
 Sainani KL. Reliability statistics. PM R. 2017;9(6):622-628.
 [doi:10.1016/j.pmrj.2017.05.001](https://doi.org/10.1016/j.pmrj.2017.05.001)
-
-Sainani KL, Lohse KR, Jones PR, Vickers A. Magnitude-based inference is not Bayesian and is not a valid method of
-inference. Scand J Med Sci Sports. 2019;29(9):1428-1436. [doi:10.1111/sms.13491](https://doi.org/10.1111/sms.13491)

@@ -112,10 +112,11 @@ medbo |>
 medbo$plot[[1]]
 ```
 
-The left panel is step 1 and 2: the ten steady states, the line through them, and the line extended (dashed) to
-350 W. The right panel is step 3: the shaded area between the demand and the breaths is the deficit,
-`r sprintf("%.2f", medbo$maod)` L, or `r round(medbo$maod_relative)` mL/kg. For scale, Medbø et al. found 52 to 90
-mL/kg in 11 men running, and Noordhof et al. (2011) 43 ± 16 mL/kg in 15 trained male cyclists.
+The left panel is step 1 and 2: the ten steady states, the line through them, and the line extended (dashed) to 350 W.
+The right panel is step 3: the shaded area between the demand and the breaths is the deficit,
+`r sprintf("%.2f", medbo$maod)` L, or `r round(medbo$maod_relative)` mL/kg. For scale, Medbø et al. found 52 to 90 mL/kg
+in 11 men running, and [Noordhof et al. (2011)](https://doi.org/10.1055/s-0031-1271676) 43 ± 16 mL/kg in 15 trained male
+cyclists.
 
 The result mixes two kinds of numbers. V̇O<sub>2</sub> and the O<sub>2</sub> demand are **rates**, in the unit of
 the file (here mL/min). The accumulated demand, the accumulated V̇O<sub>2</sub> and the deficit are **volumes**, a rate
@@ -128,11 +129,12 @@ attr(medbo, "units")
 
 ### Two ways to draw the line
 
-Medbø et al. fitted both the slope and the intercept of the line. Noordhof et al. (2010) recommend making the line go
-through the resting V̇O<sub>2</sub> at 0 W, given with `vo2_rest`. In 15 trained male cyclists, that line gave the
-narrowest 95% confidence interval of the demand: 9.6 mL/kg/min on average, against 16.9 and 17.7 with a fitted
-intercept ([Noordhof et al. 2011](https://doi.org/10.1055/s-0031-1271676)). A **95% confidence interval** is the range
-that, over many repeats of the experiment, would hold the true value 95% of the time.
+Medbø et al. fitted both the slope and the intercept of the line. [Noordhof et al.
+(2010)](https://doi.org/10.2165/11530390-000000000-00000) recommend making the line go through the resting
+V̇O<sub>2</sub> at 0 W, given with `vo2_rest`. In 15 trained male cyclists, that line gave the narrowest 95% confidence
+interval of the demand: 9.6 mL/kg/min on average, against 16.9 and 17.7 with a fitted intercept ([Noordhof et al.
+2011](https://doi.org/10.1055/s-0031-1271676)). A **95% confidence interval** is the range that, over many repeats of
+the experiment, would hold the value being estimated 95% of the time.
 
 The simulator has no rest: at 0 W it pedals without a load, with a V̇O<sub>2</sub> of `r round(5.89 * 70 + 140)`
 mL/min for 70 kg. That value is where its line crosses 0 W, so we use it in place of a resting V̇O<sub>2</sub>.
@@ -148,7 +150,7 @@ simulator_demand <- unloaded + 10 * 350 # its O2 demand at 350 W (mL/min)
 minutes <- (bout_end - 300) / 60
 
 ## the VO2 taken up during the bout, in L: the mean of the VO2 without noise, read every 0.1 s, times the minutes
-simulator_vo2 <- mean(approx(bout$t, bout$VO2_true, xout = seq(300, bout_end, by = 0.1), rule = 2)$y) * minutes / 1000
+simulator_vo2 <- mean(approx(bout$t, bout$VO2_noise_free, xout = seq(300, bout_end, by = 0.1), rule = 2)$y) * minutes / 1000
 simulator_maod <- simulator_demand * minutes / 1000 - simulator_vo2
 simulator_maod
 
@@ -449,8 +451,9 @@ tribble(
   gt_whippr()
 ```
 
-In the leg cycling equation, 3.5 is rest, 3.5 more is pedalling without a load, and 1.8 mL of oxygen is needed for
-each kg·m of work. It is most accurate at 50 to 60 pedal revolutions per minute (Swain 2000).
+In the leg cycling equation, 3.5 is rest, 3.5 more is pedalling without a load, and 1.8 mL of oxygen is needed for each
+kg·m of work. It is most accurate at 50 to 60 pedal revolutions per minute ([Swain
+2000](https://doi.org/10.2165/00007256-200030010-00002)).
 
 ### A worked example
 

@@ -49,7 +49,7 @@ end. Some numbers change a little, for the reasons given below.
   heart rate and breathing reserve and more), `cycling_efficiency()`, `running_economy()`, `vo2max_percentile()`
   with the FRIEND reference values, and `plot_wasserman()`, the nine-panel plot of a whole test. See [other indices,
   reports and reference values](test-indices.html).
-* **Reports.** `incremental_report()` writes a two-page report of a ramp test in one call. `cpet_start()` and the
+* **Reports.** `incremental_report()` writes a report of a ramp test in one call. `cpet_start()` and the
   other `cpet_*()` functions build a report section by section, with your lab's name and logo. `incremental_compare()`
   compares two tests of the same athlete with the difference expected between two tests when nothing changed.
 * **Teaching and lab tests.** `simulate_vo2()` simulates the V̇O<sub>2</sub> response to any load, with the true

@@ -34,7 +34,7 @@ steps, and each one has a trap:
 4. **Build the zones**, and know what heart rate can and cannot tell you about them.
 
 This article goes through the four steps with the example ramp test of whippr and with simulated tests, in which the
-truth is known.
+response without noise is known.
 
 ```{r setup, message = FALSE}
 library(whippr)
@@ -109,13 +109,13 @@ ggplot(bouts, aes(minute, colour = domain)) +
     colour = colours[["muted"]]
   ) +
   geom_point(aes(y = VO2), size = 0.5, alpha = 0.25) +
-  geom_line(aes(y = VO2_true), linewidth = 0.9) +
+  geom_line(aes(y = VO2_noise_free), linewidth = 0.9) +
   geom_text(
-    data = ends, aes(y = VO2_true, label = label), hjust = 0, nudge_x = 0.3, vjust = -0.25, size = 3.3,
+    data = ends, aes(y = VO2_noise_free, label = label), hjust = 0, nudge_x = 0.3, vjust = -0.25, size = 3.3,
     fontface = "bold"
   ) +
   geom_text(
-    data = ends, aes(y = VO2_true, label = detail), parse = TRUE, hjust = 0, nudge_x = 0.3, vjust = 1.25, size = 3
+    data = ends, aes(y = VO2_noise_free, label = detail), parse = TRUE, hjust = 0, nudge_x = 0.3, vjust = 1.25, size = 3
   ) +
   scale_colour_manual(values = domain_colours, guide = "none") +
   scale_x_continuous(breaks = seq(0, 15, by = 3), expand = expansion(mult = c(0.02, 0.38))) +
@@ -162,10 +162,10 @@ one exact work rate, and a threshold is not a point that can be read off without
   ([Poole et al. 2016](https://doi.org/10.1249/MSS.0000000000000939)).
 - *The day.* The maximal metabolic steady state may itself vary from day to day
   ([Iannetta et al. 2020b](https://doi.org/10.1249/MSS.0000000000002343)).
-- *The measurement.* Every method estimates the boundary with some error. Two estimates of a threshold within about
-  100 mL/min of each other are usually taken as the same
-  ([Keir et al. 2022](https://doi.org/10.1007/s40279-021-01581-z)), and a difference of 5% is the typical error
-  commonly accepted for measures of the heavy to severe boundary (Iannetta et al. 2020b).
+- *The measurement.* Every method estimates the boundary with some error. Two estimates of a threshold within about 100
+  mL/min of each other are usually taken as the same ([Keir et al. 2022](https://doi.org/10.1007/s40279-021-01581-z)),
+  and a difference of 5% is the typical error commonly accepted for measures of the heavy to severe boundary ([Iannetta
+  et al. 2020b](https://doi.org/10.1249/MSS.0000000000002343)).
 
 So read each threshold in this article as the best estimate of the middle of a narrow transition region. A work rate
 a few watts below it is not safely in the lower domain, and one a few watts above it is not surely in the higher one.
@@ -178,10 +178,10 @@ of each participant are needed.
 
 ## 2. Find the thresholds by eye
 
-whippr does not find the thresholds for you. You find them by looking at how breathing and gas exchange change
-during the test. `plot_thresholds()` draws the plots that Keir et al.
-([2022](https://doi.org/10.1007/s40279-021-01581-z)) recommend, in the order of their Exercise Thresholds app, and
-draws the thresholds you give across all of them, so that you can check that they agree.
+whippr does not find the thresholds for you. You find them by looking at how breathing and gas exchange change during
+the test. `plot_thresholds()` draws the plots that Keir et al. ([2022](https://doi.org/10.1007/s40279-021-01581-z))
+recommend, in the order of their [Exercise Thresholds App](https://exercisethresholds.com/), and draws the thresholds
+you give across all of them, so that you can check that they agree.
 
 The example ramp test has 4 minutes at 20 W, then a ramp of 25 W/min to exhaustion. Its thresholds, found by eye,
 are at 2000 mL/min (GET) and 2900 mL/min (RCP):
@@ -386,6 +386,35 @@ Two last points from the same review:
 - When the thresholds cannot be seen clearly (after strong hyperventilation, with irregular breathing or very noisy
   data, or when the effort was not maximal), repeat the test; if you cannot, report them as inconclusive.
 
+### When the breaths are too noisy
+
+Breaths scatter around the response, and in some tests the scatter hides the bends. Averaging the breaths over time
+then helps. In breath-by-breath data of incremental tests, a 30-s average left about 10% of the breath-to-breath
+scatter of V̇O<sub>2</sub>, and so did a 15-breath running average ([Robergs et al.
+2010](https://doi.org/10.2165/11319670-000000000-00000)). The cost is fewer points.
+
+whippr's own functions do it. Keep the breaths of the ramp without the outliers, average them in 30-s bins with
+`perform_average()`, and draw the bins with `plot_thresholds()`. Averaged data have no `protocol_phase` column, so
+`plot_thresholds()` takes all their rows as the test:
+
+```{r threshold-bins, fig.width = 8, fig.height = 11}
+binned <- ramp |>
+  filter(protocol_phase == "ramp", !outlier) |>
+  perform_average(type = "bin", bins = 30)
+
+plot_thresholds(binned, vo2_get = 2000, vo2_rcp = 2900)
+```
+
+```{r, include = FALSE}
+bin_step <- median(diff(binned$VO2))
+```
+
+The bends are easier to see, and they fall where the breaths put them. But each bin of this ramp is about
+`r round(bin_step, -1)` mL/min of V̇O<sub>2</sub> above the one before, more than the 100 mL/min within which two
+thresholds count as the same ([Keir et al. 2022](https://doi.org/10.1007/s40279-021-01581-z)). So a threshold can be
+placed only to within about one bin. Use the bins to see where the bends are, then place the thresholds on the
+breaths, as Keir et al. do in their figures. Bins of 10 or 15 s (`bins = 10`) keep more points.
+
 ### What about the Wasserman plot?
 
 Clinical reports use the nine-panel plot of Wasserman (`plot_wasserman()`, see
@@ -427,7 +456,7 @@ ramp_sim <- simulate_vo2(
 ## the VO2 after 30 minutes at a constant load, without noise and without the slow drift of long exercise
 settled_vo2 <- function(load) {
   bout <- simulate_vo2(duration = c(180, 1800), work_rate = c(20, load), drift = 0, noise = 0)
-  last(bout$VO2_true)
+  last(bout$VO2_noise_free)
 }
 
 ## up to the critical power (220 W): above it VO2 does not level off
@@ -440,7 +469,7 @@ vo2_get_sim <- steady |> filter(load == 150) |> pull(vo2)
 vo2_rcp_sim <- steady |> filter(load == 215) |> pull(vo2)
 
 ## the work rate of the ramp when VO2 first reached each of them
-ramp_at <- function(vo2) ramp_sim |> filter(VO2_true >= vo2) |> slice(1) |> pull(work_rate)
+ramp_at <- function(vo2) ramp_sim |> filter(VO2_noise_free >= vo2) |> slice(1) |> pull(work_rate)
 ```
 
 ```{r, include = FALSE}
@@ -454,10 +483,10 @@ gap <- tibble(
 ```
 
 ```{r ramp-gap, echo = FALSE}
-ramp_line <- ramp_sim |> filter(t > 240, VO2_true < 3400)
+ramp_line <- ramp_sim |> filter(t > 240, VO2_noise_free < 3400)
 ggplot() +
   geom_point(data = ramp_line, aes(work_rate, VO2), colour = colours[["curve"]], alpha = 0.25, size = 0.8) +
-  geom_line(data = ramp_line, aes(work_rate, VO2_true), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_line(data = ramp_line, aes(work_rate, VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
   geom_line(data = steady, aes(load, vo2), colour = colours[["accent"]], linewidth = 0.9) +
   geom_point(
     data = filter(steady, load %% 20 == 0 | load %in% c(150, 215)), aes(load, vo2), colour = colours[["accent"]],
@@ -476,7 +505,7 @@ ggplot() +
     hjust = 1, vjust = 0, size = 3.2, colour = colours[["accent"]]
   ) +
   annotate(
-    "text", x = max(ramp_line$work_rate) + 4, y = max(ramp_line$VO2_true), label = "ramp", hjust = 0, size = 3.2,
+    "text", x = max(ramp_line$work_rate) + 4, y = max(ramp_line$VO2_noise_free), label = "ramp", hjust = 0, size = 3.2,
     colour = colours[["curve"]]
   ) +
   scale_x_continuous(expand = expansion(mult = c(0.02, 0.12))) +
@@ -529,14 +558,14 @@ trials <- translated |>
 ```
 
 ```{r, include = FALSE}
-## the true lag of simulate_vo2(): each phase of the rise lags by its time delay and time constant, weighted by its
+## the lag of simulate_vo2(): each phase of the rise lags by its time delay and time constant, weighted by its
 ## share of the rise
 mrt_true <- with(
   attr(ramp_sim, "simulation"), phase1_fraction * phase1_tau + (1 - phase1_fraction) * (time_delay + tau)
 )
 trial_ends <- trials |>
   group_by(name, choice, load, vo2) |>
-  summarise(end = last(VO2_true), minute = last(minute), .groups = "drop")
+  summarise(end = last(VO2_noise_free), minute = last(minute), .groups = "drop")
 end_of <- function(threshold, which) trial_ends |> filter(name == threshold, choice == which) |> pull(end)
 load_of <- function(threshold, which) trial_ends |> filter(name == threshold, choice == which) |> pull(load)
 minutes_of <- function(threshold, which) trial_ends |> filter(name == threshold, choice == which) |> pull(minute)
@@ -564,18 +593,18 @@ labels <- shown |>
   )
 targets <- shown |> distinct(panel, vo2)
 
-ggplot(shown, aes(minute, VO2_true, colour = choice)) +
+ggplot(shown, aes(minute, VO2_noise_free, colour = choice)) +
   geom_segment(
     data = targets, aes(x = -3, xend = 12, y = vo2, yend = vo2), inherit.aes = FALSE, colour = colours[["muted"]],
     linetype = "22"
   ) +
   geom_line(linewidth = 0.9) +
   geom_text(
-    data = labels, aes(y = VO2_true, label = value, vjust = if_else(up > 0, -0.1, 1.1)), hjust = 0, nudge_x = 0.3,
+    data = labels, aes(y = VO2_noise_free, label = value, vjust = if_else(up > 0, -0.1, 1.1)), hjust = 0, nudge_x = 0.3,
     size = 3.2, fontface = "bold"
   ) +
   geom_text(
-    data = labels, aes(y = VO2_true, label = detail, vjust = if_else(up > 0, 1.1, 2.6)), hjust = 0, nudge_x = 0.3,
+    data = labels, aes(y = VO2_noise_free, label = detail, vjust = if_else(up > 0, 1.1, 2.6)), hjust = 0, nudge_x = 0.3,
     size = 2.9, lineheight = 0.9
   ) +
   scale_colour_manual(values = trial_colours, guide = "none") +
@@ -600,7 +629,7 @@ ggplot(shown, aes(minute, VO2_true, colour = choice)) +
 
 The simulation is kind to the correction in one way: the simulated cyclist's V̇O<sub>2</sub> rises by 14.2 mL/min
 per watt above the GET, the very value the correction assumes (see below). Even so the result is not exact. The lag
-was estimated at `r round(mrt_sim$mrt)` s against a true `r mrt_true` s, and the corrected work rate of the RCP is
+was estimated at `r round(mrt_sim$mrt)` s against a simulated `r mrt_true` s, and the corrected work rate of the RCP is
 `r load_of("RCP", "corrected")` W, against the 215 W that gives this V̇O<sub>2</sub> at a steady state. In measured
 tests the rise per watt also differs between participants, so the correction is good on average, not exact for each
 test. Near the critical power a few watts decide whether V̇O<sub>2</sub> levels off: for this simulated cyclist, any
@@ -694,6 +723,47 @@ The numbers of the two steps are made up here, because the example file holds a 
 [The step-ramp-step protocol](ramp-mrt.html#the-step-ramp-step-protocol) in the article on the ramp response time
 explains the protocol with a chart of the whole session, and goes through the analysis step by step on a simulated
 session.
+
+### What about step tests?
+
+In a test with stages, V̇O<sub>2</sub> also lags each rise in work rate, but each stage gives it time to catch up.
+Below the GET it settles within about 3 minutes in healthy adults ([Burnley and Jones
+2007](https://doi.org/10.1080/17461390701456148), Table I). In 1,031 stages of 6 minutes by 169 trained cyclists and
+runners, the V̇O<sub>2</sub> of the third minute of a cycling stage differed from that of the sixth by less than 2%
+([Mougin et al. 2025](https://doi.org/10.1111/sms.70110)). So below the GET, the end of a stage of 3 minutes or more
+already gives the steady V̇O<sub>2</sub> of its work rate, and its work rate needs little or no correction for the
+lag. No study has tested this against constant bouts, though. Stages of 1 minute behave more like a ramp ([Keir et al.
+2018](https://doi.org/10.1139/apnm-2017-0826)).
+
+Above the GET, no usual stage is long enough. The slow component starts after 1.5 to 3 minutes, and V̇O<sub>2</sub>
+settles only after 10 to 20 minutes ([Burnley and Jones 2007](https://doi.org/10.1080/17461390701456148)). So the
+shorter the stages, the higher the work rate at which the upper threshold appears. In 17 trained male cyclists, the
+work rate at every lactate threshold they tested fell by 15 to 30 W from stages of 3 minutes to stages of 10 minutes,
+most of it by 7 minutes ([Jamnick et al. 2018](https://doi.org/10.1371/journal.pone.0199794)). How far the upper
+threshold of a step test lies from the maximal lactate steady state (MLSS) depends on the stage length and on the
+method:
+
+- **1-minute stages:** the RCP appeared about 50 W above the MLSS, as in a ramp: 304 against 255 W in 14 trained
+  cyclists ([Pallarés et al. 2016](https://doi.org/10.1371/journal.pone.0163389)), and 315 against 264 W in 17
+  ([Jamnick et al. 2018](https://doi.org/10.1371/journal.pone.0199794)).
+- **3-minute stages:** the second lactate threshold lay from 22 W below to 42 W above the MLSS, depending on the
+  method ([Caen et al. 2021](https://doi.org/10.1007/s00421-021-04620-9); [Jamnick et al.
+  2018](https://doi.org/10.1371/journal.pone.0199794)).
+- **4- to 10-minute stages:** some methods matched the MLSS within a few watts on average, but each only at the
+  stage length it was tested on, and a single participant could still be about 10 W off ([Jamnick et al.
+  2018](https://doi.org/10.1371/journal.pone.0199794)).
+
+No correction like the one for ramps has been published for step tests, and `incremental_mrt()` takes ramps only. In
+practice:
+
+- From stages of 3 minutes or more, use the work rate at the GET with little or no correction.
+- For the upper threshold, use a method tested for your stage length, and check the work rate with a 30-minute
+  constant bout.
+- Stages of 1 minute or less behave like a ramp. The ramp corrections fit them better, although nobody has tested them
+  on step tests.
+
+These are single studies of 14 to 169 trained participants, mostly men and mostly cyclists. Older participants and
+patients, whose V̇O<sub>2</sub> responds more slowly, may need longer stages.
 
 ## 4. Build the training zones
 
@@ -841,6 +911,9 @@ terminology: a joint American College of Sports Medicine (ACSM) expert statement
 Australia (ESSA) consensus statement. Med Sci Sports Exerc. 2025;57(11):2599-2613.
 [doi:10.1249/MSS.0000000000003795](https://doi.org/10.1249/MSS.0000000000003795)
 
+Burnley M, Jones AM. Oxygen uptake kinetics as a determinant of sports performance. Eur J Sport Sci. 2007;7(2):63-79.
+[doi:10.1080/17461390701456148](https://doi.org/10.1080/17461390701456148)
+
 Caen K, Boone J, Bourgois JG, Colosio AL, Pogliaghi S. Translating ramp VO2 into constant power output: a novel
 strategy that minds the gap. Med Sci Sports Exerc. 2020;52(9):2020-2028.
 [doi:10.1249/MSS.0000000000002328](https://doi.org/10.1249/MSS.0000000000002328)
@@ -863,6 +936,10 @@ metabolic steady state. Med Sci Sports Exerc. 2020b;52(9):2011-2019.
 Iannetta D, Murias JM, Keir DA. A simple method to quantify the VO2 mean response time of ramp-incremental exercise.
 Med Sci Sports Exerc. 2019;51(5):1080-1086. [doi:10.1249/MSS.0000000000001880](https://doi.org/10.1249/MSS.0000000000001880)
 
+Jamnick NA, Botella J, Pyne DB, Bishop DJ. Manipulating graded exercise test variables affects the validity of the
+lactate threshold and VO2peak. PLoS One. 2018;13(7):e0199794.
+[doi:10.1371/journal.pone.0199794](https://doi.org/10.1371/journal.pone.0199794)
+
 Jamnick NA, Pettitt RW, Granata C, Pyne DB, Bishop DJ. An examination and critique of current methods to determine
 exercise intensity. Sports Med. 2020;50(10):1729-1756.
 [doi:10.1007/s40279-020-01322-8](https://doi.org/10.1007/s40279-020-01322-8)
@@ -878,12 +955,24 @@ methods, strategies, and an online app. Sports Med. 2022;52(2):237-255.
 Keir DA, Paterson DH, Kowalchuk JM, Murias JM. Using ramp-incremental VO2 responses for constant-intensity exercise
 selection. Appl Physiol Nutr Metab. 2018;43(9):882-892. [doi:10.1139/apnm-2017-0826](https://doi.org/10.1139/apnm-2017-0826)
 
+Mougin L, Bailey SJ, Burnley M, Pearce R, Mears SA, Zanini M. Factors affecting VO2 and fat oxidation responses during
+step incremental exercise. Scand J Med Sci Sports. 2025;35(8):e70110.
+[doi:10.1111/sms.70110](https://doi.org/10.1111/sms.70110)
+
+Pallarés JG, Morán-Navarro R, Ortega JF, Fernández-Elías VE, Mora-Rodriguez R. Validity and reliability of ventilatory
+and blood lactate thresholds in well-trained cyclists. PLoS One. 2016;11(9):e0163389.
+[doi:10.1371/journal.pone.0163389](https://doi.org/10.1371/journal.pone.0163389)
+
 Poole DC, Burnley M, Vanhatalo A, Rossiter HB, Jones AM. Critical power: an important fatigue threshold in exercise
 physiology. Med Sci Sports Exerc. 2016;48(11):2320-2334.
 [doi:10.1249/MSS.0000000000000939](https://doi.org/10.1249/MSS.0000000000000939)
 
 Poole DC, Ward SA, Gardner GW, Whipp BJ. Metabolic and respiratory profile of the upper limit for prolonged exercise
 in man. Ergonomics. 1988;31(9):1265-1279. [doi:10.1080/00140138808966766](https://doi.org/10.1080/00140138808966766)
+
+Robergs RA, Dwyer D, Astorino T. Recommendations for improved data processing from expired gas analysis indirect
+calorimetry. Sports Med. 2010;40(2):95-111.
+[doi:10.2165/11319670-000000000-00000](https://doi.org/10.2165/11319670-000000000-00000)
 
 Teso M, Colosio AL, Loi M, Boone J, Pogliaghi S. Predicting heart rate slow component dynamics: a model across
 exercise intensities, age, and sex. Sports. 2025;13(2):45. [doi:10.3390/sports13020045](https://doi.org/10.3390/sports13020045)

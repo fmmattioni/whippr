@@ -75,7 +75,7 @@ ramp_sim <- simulate_vo2(
   seed = 1
 )
 
-## the true lag of the simulated cyclist: each phase lags by its time delay and time constant, weighted by its share
+## the lag of the simulated cyclist: each phase lags by its time delay and time constant, weighted by its share
 ## of the rise
 true_lag <- with(
   attr(ramp_sim, "simulation"), phase1_fraction * phase1_tau + (1 - phase1_fraction) * (time_delay + tau)
@@ -92,11 +92,11 @@ at_once <- tibble(minute = c(-4, 0, 7), vo2 = unloaded + 10 * c(20, 20, 195))
 ```{r lag-concept, echo = FALSE, fig.height = 4.2}
 lag_s <- true_lag
 at_time <- 4.5 # min into the ramp
-level <- ramp_sim |> filter(minute >= at_time) |> slice(1) |> pull(VO2_true)
+level <- ramp_sim |> filter(minute >= at_time) |> slice(1) |> pull(VO2_noise_free)
 ggplot(ramp_sim, aes(minute)) +
   geom_point(aes(y = VO2), colour = colours[["curve"]], alpha = 0.25, size = 0.8) +
   geom_line(data = at_once, aes(y = vo2), colour = colours[["muted"]], linetype = "22", linewidth = 0.7) +
-  geom_line(aes(y = VO2_true), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_line(aes(y = VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
   annotate(
     "segment", x = at_time - lag_s / 60, xend = at_time - 0.03, y = level, yend = level,
     colour = colours[["accent"]], linewidth = 0.8, arrow = arrow(length = unit(0.14, "cm"), type = "closed")
@@ -113,7 +113,7 @@ ggplot(ramp_sim, aes(minute)) +
     "text", x = 4.4, y = 2110, label = "the work rate at once", hjust = 1, size = 3.1, colour = colours[["muted"]]
   ) +
   annotate(
-    "text", x = max(ramp_sim$minute) + 0.1, y = last(ramp_sim$VO2_true), label = gas_code("VO2"), parse = TRUE,
+    "text", x = max(ramp_sim$minute) + 0.1, y = last(ramp_sim$VO2_noise_free), label = gas_code("VO2"), parse = TRUE,
     hjust = 0, size = 3.2, colour = colours[["curve"]]
   ) +
   scale_x_continuous(expand = expansion(mult = c(0.02, 0.06))) +
@@ -162,11 +162,11 @@ linear |>
 linear$plot[[1]]
 ```
 
-**Linear.** A flat baseline and a straight rise are fitted to V̇O<sub>2</sub> against time, from 3 minutes before
-the ramp to the GET. The MRT is where they meet ([Iannetta et al. 2019a](https://doi.org/10.1249/MSS.0000000000001880)).
-It is the default when no constant work rate bout is given. The fit stops at the GET, because above it the slope of
-V̇O<sub>2</sub> changes. `conf_low` and `conf_high` are the limits of the 95% confidence interval: the range in
-which the true lag most likely lies.
+**Linear.** A flat baseline and a straight rise are fitted to V̇O<sub>2</sub> against time, from 3 minutes before the
+ramp to the GET. The MRT is where they meet ([Iannetta et al. 2019a](https://doi.org/10.1249/MSS.0000000000001880)). It
+is the default when no constant work rate bout is given. The fit stops at the GET, because above it the slope of
+V̇O<sub>2</sub> changes. `conf_low` and `conf_high` are the limits of the 95% confidence interval: the range of lags
+that the data allow.
 
 **Extrapolation.** The classical back-extrapolation: a line is fitted from 2 minutes into the ramp (`fit_start`) to
 the GET and drawn back to the baseline V̇O<sub>2</sub>, the mean of the last 2 minutes before the ramp
@@ -262,8 +262,8 @@ ggplot(breaths_sim, aes(work_rate, VO2)) +
 ```
 
 The ramp reached the V̇O<sub>2</sub> of the 100-W bout at `r round(reached)` W. The difference,
-`r round(step$mrt_work_rate)` W, is the lag in watts; at 25 W/min it is `r round(step$mrt)` s, against a true lag of
-`r true_lag` s. The bout can be done in the same session as the ramp, just before it: that is the first half of the
+`r round(step$mrt_work_rate)` W, is the lag in watts; at 25 W/min it is `r round(step$mrt)` s, against a simulated lag
+of `r true_lag` s. The bout can be done in the same session as the ramp, just before it: that is the first half of the
 [step-ramp-step protocol](#the-step-ramp-step-protocol) below.
 
 ## Which method to trust
@@ -279,7 +279,7 @@ default_ramp <- simulate_vo2(
   duration = c(240, 1200), work_rate = c(20, 20), work_rate_end = c(20, 520), noise = 0, seed = 1
 )
 default_peak <- attr(default_ramp, "simulation")$exhaustion$work_rate
-default_flat <- default_peak - (default_ramp |> filter(VO2_true >= 3499.9) |> slice(1) |> pull(work_rate))
+default_flat <- default_peak - (default_ramp |> filter(VO2_noise_free >= 3499.9) |> slice(1) |> pull(work_rate))
 ```
 
 A simulation adds what a single test cannot show: whether each method is right on average. Here are 200 simulated
@@ -337,7 +337,7 @@ set.seed(1)
 ggplot(spread, aes(mrt, method)) +
   geom_vline(xintercept = true_lag, colour = colours[["accent"]], linewidth = 0.8) +
   annotate(
-    "text", x = true_lag, y = Inf, label = sprintf("the true lag: %g s", true_lag), hjust = -0.05, vjust = 1.3,
+    "text", x = true_lag, y = Inf, label = sprintf("the simulated lag: %g s", true_lag), hjust = -0.05, vjust = 1.3,
     size = 3.2, colour = colours[["accent"]], fontface = "bold"
   ) +
   geom_jitter(height = 0.18, width = 0, colour = colours[["curve"]], alpha = 0.3, size = 1) +
@@ -568,7 +568,8 @@ after it was added a year later ([Iannetta et al. 2020](https://doi.org/10.1249/
 
 ### The protocol
 
-The session of Iannetta et al. (2020), on a cycle ergometer, had four parts:
+The session of [Iannetta et al. (2020)](https://doi.org/10.1249/MSS.0000000000002343), on a cycle ergometer, had four
+parts:
 
 1. **A moderate step**: 2 minutes at 20 W, then 6 minutes at 100 W. The work rate must lie below the GET, and its
    V̇O<sub>2</sub> above the V̇O<sub>2</sub> of the baseline of the ramp. For less fit participants the authors
@@ -619,7 +620,7 @@ steady_states <- tibble(
 
 panel_names <- c(gas_code("VO2 (mL/min)"), gas_code("Work rate (W)"))
 in_panel <- function(i) factor(panel_names[i], levels = panel_names)
-breaths_session <- session |> transmute(minute = t / 60, VO2, VO2_true, panel = in_panel(1))
+breaths_session <- session |> transmute(minute = t / 60, VO2, VO2_noise_free, panel = in_panel(1))
 load <- attr(session, "simulation")$protocol |> transmute(minute = time / 60, work_rate, panel = in_panel(2))
 marks <- steady_states |>
   transmute(
@@ -629,17 +630,17 @@ parts <- tibble(
   minute = c(1.2, 23.5, 37.5, (heavy_start + 30) / 60),
   work_rate = c(185, 330, 110, heavy + 85),
   label = c(
-    "1  moderate step\n6 min at 100 W",
-    "2  ramp\n30 W/min from 50 W,\nto exhaustion",
-    "recovery\n30 min at 20 W",
-    paste0("3  heavy step\n12 min at ", heavy, " W")
+    "1) moderate step\n6 min at 100 W",
+    "2) ramp\n30 W/min from 50 W,\nto exhaustion",
+    "3) recovery\n30 min at 20 W",
+    paste0("4) heavy step\n12 min at ", heavy, " W")
   ),
   panel = in_panel(2)
 )
 
 ggplot() +
   geom_point(data = breaths_session, aes(minute, VO2), colour = colours[["curve"]], size = 0.4, alpha = 0.3) +
-  geom_line(data = breaths_session, aes(minute, VO2_true), colour = colours[["curve"]], linewidth = 0.7) +
+  geom_line(data = breaths_session, aes(minute, VO2_noise_free), colour = colours[["curve"]], linewidth = 0.7) +
   geom_segment(
     data = marks, aes(x = from, xend = to, y = vo2, yend = vo2), colour = colours[["accent"]], linewidth = 2.2
   ) +
@@ -754,8 +755,33 @@ rcp_srs <- srs |> filter(name == "RCP")
 breaths_srs <- ramp_srs |> filter(protocol_phase == "ramp", !outlier)
 arrow_end <- arrow(length = unit(0.13, "cm"), type = "closed")
 
+## where the ramp reaches the VO2 of the moderate step, of the GET and of the RCP: dashed lines down to the axis
+in_ramp <- tibble(
+  work_rate = c(100 + mrt_srs$mrt_work_rate, get_srs$ramp_work_rate, rcp_srs$ramp_work_rate),
+  vo2 = c(moderate_vo2, get_srs$vo2, rcp_srs$vo2)
+)
+bottom <- min(breaths_srs$VO2) - 0.04 * diff(range(breaths_srs$VO2))
+
 ggplot() +
   geom_point(data = breaths_srs, aes(work_rate, VO2), colour = colours[["curve"]], alpha = 0.25, size = 0.7) +
+  geom_segment(
+    data = in_ramp, aes(x = work_rate, xend = work_rate, y = -Inf, yend = vo2), colour = colours[["curve"]],
+    linewidth = 0.4, linetype = "22"
+  ) +
+  geom_text(
+    data = in_ramp, aes(x = work_rate, y = bottom, label = paste(round(work_rate), "W")), colour = colours[["curve"]],
+    hjust = -0.1, size = 2.9
+  ) +
+  ## the RCP: the ramp against the constant work rate
+  annotate(
+    "segment", x = rcp_srs$ramp_work_rate - 2, xend = rcp_srs$work_rate + 2, y = bottom + 230, yend = bottom + 230,
+    colour = colours[["muted"]], linewidth = 0.5, arrow = arrow_end
+  ) +
+  annotate(
+    "text", x = (rcp_srs$ramp_work_rate + rcp_srs$work_rate) / 2, y = bottom + 230,
+    label = sprintf("%.0f W", rcp_srs$ramp_work_rate - rcp_srs$work_rate), vjust = -0.6, size = 2.9,
+    colour = colours[["muted"]]
+  ) +
   ## step 1: from the moderate step to where the ramp reaches its VO2
   annotate(
     "segment", x = 102, xend = 100 + mrt_srs$mrt_work_rate, y = moderate_vo2, yend = moderate_vo2,
@@ -796,11 +822,11 @@ ggplot() +
     colour = colours[["ink"]]
   ) +
   annotate(
-    "text", x = 94, y = moderate_vo2 - 75, label = sprintf("1  the lag: %.0f W", mrt_srs$mrt_work_rate), hjust = 1,
+    "text", x = 94, y = moderate_vo2 - 75, label = sprintf("1) the lag: %.0f W", mrt_srs$mrt_work_rate), hjust = 1,
     size = 3.1, colour = colours[["second"]], fontface = "bold"
   ) +
   annotate(
-    "text", x = get_srs$work_rate - 6, y = get_srs$vo2 + 75, label = sprintf("2  GET: %.0f W", get_srs$work_rate),
+    "text", x = get_srs$work_rate - 6, y = get_srs$vo2 + 75, label = sprintf("2) GET: %.0f W", get_srs$work_rate),
     hjust = 1, size = 3.1, colour = colours[["second"]], fontface = "bold"
   ) +
   annotate(
@@ -808,7 +834,7 @@ ggplot() +
     colour = colours[["ink"]]
   ) +
   annotate(
-    "text", x = rcp_srs$work_rate - 6, y = rcp_srs$vo2 + 90, label = sprintf("3  RCP: %.0f W", rcp_srs$work_rate),
+    "text", x = rcp_srs$work_rate - 6, y = rcp_srs$vo2 + 90, label = sprintf("3) RCP: %.0f W", rcp_srs$work_rate),
     hjust = 1, size = 3.3, colour = colours[["accent"]], fontface = "bold"
   ) +
   annotate(
@@ -819,7 +845,7 @@ ggplot() +
   scale_y_continuous(expand = expansion(mult = c(0.03, 0.05))) +
   labs(
     title = "Step-ramp-step: from the two steps to the work rate of the RCP",
-    subtitle = "Simulated session; the numbers are the three steps of the analysis",
+    subtitle = gas_label("Simulated session; blue dashed, where the ramp reaches each VO2"),
     x = "Work rate (W)", y = gas_label("VO2 (mL/min)")
   ) +
   theme_whippr()
@@ -840,22 +866,86 @@ no_drift <- simulate_vo2(
   drift = 0,
   noise = 0
 )
-in_heavy_step <- function(x) mean(x$VO2_true[x$t > heavy_end - 120 & x$t <= heavy_end])
+in_heavy_step <- function(x) mean(x$VO2_noise_free[x$t > heavy_end - 120 & x$t <= heavy_end])
 lift <- 100 * (in_heavy_step(session) / in_heavy_step(no_drift) - 1)
 ```
 
-Follow the numbers in the figure. The faint dots are the breaths of the ramp, and the dots with a ring are the
-steady states of the two steps. **1:** the ramp reaches the V̇O<sub>2</sub> of the moderate step
-`r round(mrt_srs$mrt_work_rate)` W above 100 W: the lag, which is `r round(mrt_srs$mrt)` s at 30 W/min (the true
-lag of the simulated cyclist is `r true_lag` s). **2:** the GET of the ramp, moved left by that lag, lies at
-`r round(get_w)` W (true: 150 W). **3:** the green line from the GET through the heavy step reaches the
-V̇O<sub>2</sub> of the RCP at `r round(rcp_w)` W (true: 215 W). In the ramp itself that V̇O<sub>2</sub> appeared at
-`r round(rcp_ramp)` W, `r round(rcp_ramp - rcp_w)` W higher. With the gap correction and its assumed 14.2 mL/min per
-watt, the same ramp gives `r round(gap_srs$work_rate)` W.
+Follow the numbers in the figure. The faint dots are the breaths of the ramp, and the dots with a ring are the steady
+states of the two steps. The blue dashed lines mark the work rate at which the ramp reaches each V̇O<sub>2</sub>. **1)**
+The ramp reaches the V̇O<sub>2</sub> of the moderate step at `r round(100 + mrt_srs$mrt_work_rate)` W,
+`r round(mrt_srs$mrt_work_rate)` W above 100 W: the lag, which is `r round(mrt_srs$mrt)` s at 30 W/min (the lag of the
+simulated cyclist is `r true_lag` s). **2)** The GET of the ramp, at `r round(get_srs$ramp_work_rate)` W, moved left by
+that lag, lies at `r round(get_w)` W (simulated: 150 W). **3)** The green line from the GET through the heavy step
+reaches the V̇O<sub>2</sub> of the RCP at `r round(rcp_w)` W (simulated: 215 W). In the ramp itself that V̇O<sub>2</sub>
+appeared at `r round(rcp_ramp)` W, the last blue dashed line, `r round(rcp_ramp - rcp_w)` W higher (the grey arrow).
+With the gap correction and its assumed 14.2 mL/min per watt, the same ramp gives `r round(gap_srs$work_rate)` W.
 
 The RCP of step 3 comes out low because the heavy step comes about an hour into the session. By then the drift of
 long exercise has lifted its V̇O<sub>2</sub> by `r sprintf("%.1f", lift)`% (see [the
 simulator](simulator.html#how-long-each-domain-lasts)), and the line through it is steeper.
+
+### Your own session, from the file to the zones
+
+With a measured session, the analysis runs in the same order, from one file. Write down when each part started as you
+test: the code needs the end of the moderate step and the start of the heavy step. In this made-up file the moderate
+step ends at 8 minutes (480 s), the ramp ends at 22 minutes, the heavy step starts 30 minutes later, and the work rates
+are those of the protocol above. Each piece of the code was run on the simulated session above:
+
+```{r srs-own, eval = FALSE}
+library(whippr)
+library(dplyr)
+
+session <- read_data("step-ramp-step.xlsx")
+
+## when each part ended, in seconds of the file
+moderate_end <- 480
+heavy_start <- 3120
+heavy_end <- heavy_start + 720
+
+## 1) the steady state of each step: the mean VO2 of its last 2 minutes
+steady_vo2 <- function(end) {
+  session |>
+    filter(t > end - 120, t <= end) |>
+    summarise(vo2 = mean(VO2)) |>
+    pull(vo2)
+}
+moderate_vo2 <- steady_vo2(moderate_end)
+heavy_vo2 <- steady_vo2(heavy_end)
+
+## 2) the ramp as a test of its own: from the start of its baseline to the start of the heavy step
+ramp <- session |>
+  filter(t >= moderate_end, t < heavy_start) |>
+  mutate(t = t - moderate_end) |>
+  incremental_normalize(
+    incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 50,
+    ramp_increase = 30
+  ) |>
+  detect_outliers(test_type = "incremental")
+
+## 3) the thresholds, by eye: look at the panels, then draw the VO2 you chose to check them
+plot_thresholds(ramp)
+plot_thresholds(ramp, vo2_get = 2000, vo2_rcp = 2900)
+
+## 4) the lag, from the moderate step
+mrt <- incremental_mrt(ramp, method = "step", vo2_get = 2000, step_vo2 = moderate_vo2, step_work_rate = 100)
+
+## 5) the rest in one go: VO2max, the work rates of the thresholds from the heavy step, the zones and the indices,
+##    in one report
+incremental_report(
+  ramp,
+  vo2_get = 2000,
+  vo2_rcp = 2900,
+  mrt = mrt,
+  heavy_step_vo2 = heavy_vo2,
+  heavy_step_work_rate = 180,
+  age = 30, sex = "male", height = 180, body_mass = 70
+)
+```
+
+The report gives V̇O<sub>2max</sub>, the work rates of the GET and the RCP, and the training zones (see [the test as
+a report](test-indices.html#the-test-as-a-report)). For the values as tables instead of a report, `perform_max(ramp)`
+gives V̇O<sub>2max</sub>, and `incremental_zones()` takes the same `mrt`, `heavy_step_vo2` and `heavy_step_work_rate`
+and gives the work rates and the zones (see [from thresholds to training zones](thresholds-zones.html)).
 
 ### What the study found, and what can go wrong
 
@@ -875,8 +965,8 @@ The authors name what the result depends on:
   lower than intended.
 - **The session is long**: 22 minutes more exercise than a ramp test alone.
 
-One detail differs in whippr: the line of the ramp that gives the lag is fitted up to the GET, as in Iannetta et al.
-(2019a), and against time (it is the line of the linear method above).
+One detail differs in whippr: the line of the ramp that gives the lag is fitted up to the GET, as in [Iannetta et al.
+(2019a)](https://doi.org/10.1249/MSS.0000000000001880), and against time (it is the line of the linear method above).
 
 ## In short
 

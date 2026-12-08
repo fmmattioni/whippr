@@ -98,6 +98,13 @@ indices |>
   gt_whippr()
 ```
 
+`autoplot()` draws the data behind each index, with its predicted value, its upper limit of normal or its usual value
+where there is one. The sections below explain each panel.
+
+```{r indices-plot, fig.width = 9, fig.height = 14}
+autoplot(indices)
+```
+
 ```{r, include = FALSE}
 value <- function(name) indices |> filter(index == name) |> pull(value)
 predicted <- function(name) indices |> filter(index == name) |> pull(predicted)
@@ -203,7 +210,7 @@ the outliers. The grey vertical lines mark the start and the end of the test. A 
 left out.
 
 ```{r wasserman, fig.width = 11, fig.height = 10}
-plot_wasserman(ramp, mvv = 180)
+plot_wasserman(ramp, mvv = 180, age = 30)
 ```
 
 ```{r, include = FALSE}
@@ -216,6 +223,14 @@ Nine panels are a lot to take in at once. Glaab and Taube read them in three gro
 one question, and each panel from left (rest) to right (the end of the test, and the recovery when the file holds
 it). The table gives, for each panel, the response of a healthy adult on a cycle ergometer and what to look for. The
 number in brackets is the place of the panel in the older arrangement, which many metabolic carts still print.
+
+The dashed lines and the grey bands on the plot are the values of the table, so that each panel can be read against
+them. Two panels scale the work rate so that its line is the expected response: in panel 1, at 10 mL/min of
+V̇O<sub>2</sub> per watt, so that a V̇O<sub>2</sub> rising parallel to it rises by 10 mL/min per watt, and the rise
+measured over the ramp (`dVO2/dWR`) is written in the top left; in panel 5, at 9 L/min per 25 W, so that the line is
+the V̇<sub>E</sub> of the rule of thumb. The predicted maximal heart rate of
+panel 2 needs `age`, and the MVV of panel 5 needs `mvv`. The values that need a predicted V̇O<sub>2max</sub> are not
+drawn: see [V̇O<sub>2max</sub>](vo2max.html) for where a peak V̇O<sub>2</sub> lies.
 
 ```{r wasserman-reading, echo = FALSE}
 tribble(
@@ -350,10 +365,10 @@ report_file <- incremental_report(
 pages <- report_pages(report_file, "report")
 ```
 
-The file carries its figures, so it can be sent as it is and opened in any browser. Printed, it is two pages of ISO B4
-(250 × 353 mm), the shape of A4 with more room for the figures, so they print on A4 at 84%. Print
-it to PDF from the browser, or set `pdf = TRUE` (which needs the pagedown package and Chrome). The first page holds
-the results, the second the training zones and the record of the test:
+The file carries its figures, so it can be sent as it is and opened in any browser. Printed, it is four pages of ISO B4
+(250 × 353 mm), the shape of A4 with more room for the figures, so they print on A4 at 84%. Print it to PDF from the
+browser, or set `pdf = TRUE` (which needs the pagedown package and Chrome). The first page holds the numbers, and the
+others the figures behind them:
 
 ```{r report-pages, echo = FALSE, out.width = "100%", out.extra = 'style="border: 1px solid rgba(103, 119, 143, 0.3);"'}
 knitr::include_graphics(pages)
@@ -368,27 +383,28 @@ predicted_hr <- 202 - 0.72 * 30
 
 How to read it, from the top:
 
-- **The header and the sentence under it**: who was tested, the protocol (read from the data), how long the test
-  lasted, and the peak work rate, heart rate and RER. The peak heart rate comes with its percentage of the predicted
-  maximum, 202 − 0.72 × age, here `r round(predicted_hr)` beats/min. The heart rate reserve of
-  `incremental_indices()` uses 220 − age instead, here `r 220 - 30` beats/min, because it follows the definition used
-  to diagnose chronotropic incompetence
-  ([Brubaker and Kitzman 2011](https://doi.org/10.1161/CIRCULATIONAHA.110.940577)). The report uses the equation of
-  the same study as its predicted V̇O<sub>2max</sub> (Jones et al. 1985, below), which the ATS/ACCP statement lists
-  with that study's reference values. No age equation fits everyone: Brubaker and Kitzman themselves prefer newer
-  equations to 220 − age.
+- **The header and the sentence under it**: who was tested, the protocol (read from the data), how long the test lasted,
+  and the peak work rate, heart rate and RER. The peak heart rate comes with its percentage of the predicted maximum,
+  202 − 0.72 × age, here `r round(predicted_hr)` beats/min. The heart rate reserve of `incremental_indices()` uses 220 −
+  age instead, here `r 220 - 30` beats/min, because it follows the definition used to diagnose chronotropic incompetence
+  ([Brubaker and Kitzman 2011](https://doi.org/10.1161/CIRCULATIONAHA.110.940577)). The report uses the equation of the
+  same study as its predicted V̇O<sub>2max</sub> ([Jones et al. 1985](https://pubmed.ncbi.nlm.nih.gov/3923878/), below),
+  which the ATS/ACCP statement lists with that study's reference values. No age equation fits everyone: Brubaker and
+  Kitzman themselves prefer newer equations to 220 − age.
 - **The three large numbers**: the highest V̇O<sub>2</sub> (the highest 30-s rolling average), with its percentage of
   the predicted value and its z-score (explained below), and the V̇O<sub>2</sub> of each threshold with its
   percentage of the highest V̇O<sub>2</sub>, its constant work rate and its heart rate. The report writes
   V̇O<sub>2peak</sub> when V̇O<sub>2</sub> did not reach a plateau, as here, and V̇O<sub>2max</sub> when it did (see
   [V̇O<sub>2max</sub>, averaging, plateau and verification](vo2max.html)).
-- **The thresholds**: the mean response time of the ramp, and the constant work rates that it gives for the two
-  thresholds (see [ramp response time and constant work rates](ramp-mrt.html)), above the threshold panels with the
-  thresholds you gave. Without thresholds, the report shows the panels in which to look for them and leaves the
-  zones out.
-- **The second page**: the training zones as a chart and a table (see
-  [from thresholds to training zones](thresholds-zones.html)), the indices of this article with their predicted
-  values, the nine-panel plot, and how each value was computed, with its reference.
+- **The zones and the indices**: the training zones as a chart and a table (see
+  [from thresholds to training zones](thresholds-zones.html)), and the indices of this article with their predicted
+  values.
+- **The thresholds**, on the second page: the mean response time of the ramp, and the constant work rates that it gives
+  for the two thresholds (see [ramp response time and constant work rates](ramp-mrt.html)), above the threshold panels
+  with the thresholds you gave. Without thresholds, the report shows the panels in which to look for them and leaves
+  the zones out.
+- **The last two pages**: the indices drawn on the data, the nine-panel plot, and how each value was computed, with
+  its reference.
 
 ### A report of your own, section by section
 
@@ -444,7 +460,8 @@ tribble(
   "`cpet_thresholds()`", "The thresholds with their constant work rates, and the threshold panels. `table = TRUE`
   lists the values in a table as well.",
   "`cpet_zones()`", "The zones chart and table, with three or five zones (`model`). Needs both thresholds.",
-  "`cpet_indices()`", "The indices of the test with their predicted values.",
+  "`cpet_indices()`", "The indices of the test with their predicted values in a table, and each index drawn on its
+  data on the full width. `table = FALSE` or `plot = FALSE` leaves one out.",
   "`cpet_wasserman()`", "The nine-panel plot.",
   "`cpet_methods()`", "How each value was computed, with its reference.",
   "`cpet_text()`", "A section of your own, such as notes or a training plan: a title, and one string per
@@ -686,27 +703,28 @@ placed |>
   fmt_number(columns = c(vo2max, percentile), decimals = 1) |>
   cols_label(
     vo2max = "VO2max (mL/kg/min)", age_group = "Age group", n = "Tests in the group",
-    percentile = "Percentile", position = "Position"
+    percentile = "Percentile", position = "In words"
   ) |>
   gt_whippr()
 ```
 
 The percentile says what share of the reference group had a lower V̇O<sub>2max</sub>: here
 `r round(placed$percentile)` of every 100 men aged 30 to 39 tested on a cycle ergometer. `autoplot()` draws the
-value on the percentile curve of that group:
+value on the distribution of that group:
 
 ```{r percentile-plot}
 autoplot(placed)
 ```
 
-How to read it: the blue circles are the nine percentiles that the registry gives for this group, from the 10th to
-the 90th, joined by straight lines. The green dot is the test, and the percentile is read on the line between the
-two tabulated percentiles around it. Where the curve is steep, many of the group lie close together, and a small
-difference in V̇O<sub>2max</sub> moves the percentile a lot; where it is flat, as at the upper end here, the same
-difference moves it little. The curve stops at the 10th and at the 90th percentile, because the registry gives
-nothing beyond them: there, `position` says "below the 10th percentile" or "above the 90th percentile" and the
-percentile is missing. No smooth bell curve is drawn, because nine percentiles do not give the shape of one. Cycle
-values are lower than treadmill values, so give the mode of the test.
+How to read it: the curve is the reference group, and the white lines are its nine percentiles, from the 10th to the
+90th, so each slice between two lines holds a tenth of the group. The green area is the share of the group below the
+test. The percentile is read between the tabulated percentiles; below the 10th or above the 90th it is missing, because
+the registry does not say how far the tails reach, and `position` says "lower than 90% of the group" or "higher than
+90% of the group". The curve is not a normal curve from the mean and the standard deviation of the registry: that one
+would misplace the percentile by up to 14 points, as the values of some groups are skewed. It is a normal curve given a
+smooth skew ([Johnson 1949](https://doi.org/10.1093/biomet/36.1-2.149)), fitted to the nine percentiles, within
+0.4 mL/kg/min of each on the treadmill and 1.8 on the cycle ergometer. Cycle values are lower than treadmill values, so
+give the mode of the test.
 
 These are values of the general population of one country, tested with each laboratory's own protocol. There is no
 single set of ideal reference values: each laboratory should choose the one that best fits the population it tests
