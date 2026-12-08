@@ -42,7 +42,8 @@ the respiratory compensation point (RCP). whippr does not find the thresholds fo
 see them, and they are drawn across all panels so that you can check them against each other.
 }
 \details{
-The panels are in the order of the Exercise Thresholds app (Keir et al., 2022), with what to look for in each:
+The panels are in the order of the \href{https://exercisethresholds.com/}{Exercise Thresholds App} (Keir et al., 2022),
+with what to look for in each:
 \enumerate{
 \item VE: it rises faster at the GET (the first ventilatory threshold), and faster again at the RCP (the second).
 \item VCO2: at the GET, it starts to rise faster than VO2 (the V-slope; Beaver et al., 1986).
@@ -52,9 +53,9 @@ The panels are in the order of the Exercise Thresholds app (Keir et al., 2022), 
 \item VE/VO2: flat, then rising from the GET.
 \item The respiratory exchange ratio (RER): it should not fall and turn up early in the test. Such a turn point
 comes from breathing harder than needed before the test, and gives a false threshold.
-\item VE against VCO2: it rises faster than VCO2 from the RCP. This panel has VCO2 on the x-axis, so the thresholds
-are drawn at the VCO2 that goes with their VO2, read from a local regression of VCO2 on VO2 (span 0.3), as in
-the app.
+\item VE against VCO2: it rises faster than VCO2 from the RCP. This panel has VCO2 on the x-axis, drawn in red as in
+the App, so the thresholds are drawn at the VCO2 that goes with their VO2, read from a local regression of VCO2
+on VO2 (span 0.3), as in the App.
 }
 
 The baseline is left out, and so is the first minute of exercise: early in the test the responses depend on how
@@ -65,6 +66,16 @@ placed too high. Without a clear threshold the test is inconclusive.
 
 Breaths are drawn as they are, without the outliers when the data have them. Thresholds found within about 100
 mL/min of each other are usually taken as the same (Keir et al., 2022).
+
+When the breaths are too noisy to see the bends, average them first. Keep the breaths of the test without the
+outliers, then average them with \code{\link[=perform_average]{perform_average()}}: averaged data have no \code{protocol_phase} column, so all their
+rows are taken as the test.
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{binned <- ramp |>
+  dplyr::filter(protocol_phase == "ramp", !outlier) |>
+  perform_average(type = "bin", bins = 30)
+plot_thresholds(binned, vo2_get = 2000, vo2_rcp = 2900)
+}\if{html}{\out{</div>}}
 
 To use a threshold for training, the VO2 must be turned into a constant work rate: see \code{\link[=incremental_mrt]{incremental_mrt()}} and
 \code{\link[=incremental_work_rate]{incremental_work_rate()}}.

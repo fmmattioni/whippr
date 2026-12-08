@@ -16,7 +16,8 @@
 #' @param exclude_start How many seconds at the start of the test are left out. Default to `60`.
 #'
 #' @details
-#' The panels are in the order of the Exercise Thresholds app (Keir et al., 2022), with what to look for in each:
+#' The panels are in the order of the [Exercise Thresholds App](https://exercisethresholds.com/) (Keir et al., 2022),
+#' with what to look for in each:
 #'
 #' 1. VE: it rises faster at the GET (the first ventilatory threshold), and faster again at the RCP (the second).
 #' 2. VCO2: at the GET, it starts to rise faster than VO2 (the V-slope; Beaver et al., 1986).
@@ -26,9 +27,9 @@
 #' 6. VE/VO2: flat, then rising from the GET.
 #' 7. The respiratory exchange ratio (RER): it should not fall and turn up early in the test. Such a turn point
 #'    comes from breathing harder than needed before the test, and gives a false threshold.
-#' 8. VE against VCO2: it rises faster than VCO2 from the RCP. This panel has VCO2 on the x-axis, so the thresholds
-#'    are drawn at the VCO2 that goes with their VO2, read from a local regression of VCO2 on VO2 (span 0.3), as in
-#'    the app.
+#' 8. VE against VCO2: it rises faster than VCO2 from the RCP. This panel has VCO2 on the x-axis, drawn in red as in
+#'    the App, so the thresholds are drawn at the VCO2 that goes with their VO2, read from a local regression of VCO2
+#'    on VO2 (span 0.3), as in the App.
 #'
 #' The baseline is left out, and so is the first minute of exercise: early in the test the responses depend on how
 #' fast each variable adjusts, not on lactate (Keir et al., 2022). Each threshold should be confirmed in several
@@ -38,6 +39,17 @@
 #'
 #' Breaths are drawn as they are, without the outliers when the data have them. Thresholds found within about 100
 #' mL/min of each other are usually taken as the same (Keir et al., 2022).
+#'
+#' When the breaths are too noisy to see the bends, average them first. Keep the breaths of the test without the
+#' outliers, then average them with [perform_average()]: averaged data have no `protocol_phase` column, so all their
+#' rows are taken as the test.
+#'
+#' ```r
+#' binned <- ramp |>
+#'   dplyr::filter(protocol_phase == "ramp", !outlier) |>
+#'   perform_average(type = "bin", bins = 30)
+#' plot_thresholds(binned, vo2_get = 2000, vo2_rcp = 2900)
+#' ```
 #'
 #' To use a threshold for training, the VO2 must be turned into a constant work rate: see [incremental_mrt()] and
 #' [incremental_work_rate()].
@@ -93,7 +105,9 @@ plot_thresholds <- function(
   }
 
   time <- .data[[attr(.data, "time_column")]]
-  kept <- .data$protocol_phase %in% c("ramp", "step") & time >= exclude_start
+  ## averaged data have no protocol phase: all their rows are the test
+  in_test <- if ("protocol_phase" %in% names(.data)) .data$protocol_phase %in% c("ramp", "step") else TRUE
+  kept <- in_test & time >= exclude_start
   if ("outlier" %in% names(.data)) kept <- kept & !.data$outlier
   ## a breath with no VO2 or VCO2 (0) has no ratio
   kept <- kept & (.data[[vo2_column]] > 0 & .data[[vco2_column]] > 0) %in% TRUE
@@ -114,7 +128,7 @@ plot_thresholds <- function(
   colours <- whippr_colours()
   unit <- unit_of(.data, vo2_column)
   thresholds <- c(GET = vo2_get, RCP = vo2_rcp)
-  ## the colors of the thresholds in the Exercise Thresholds app
+  ## the colors of the thresholds in the Exercise Thresholds App
   threshold_colours <- c(GET = "#5681c4", RCP = "#ff7070")
 
   panel <- function(y, title, look_for, y_label, x = "vo2", x_label = axis_label("VO2", unit), at = thresholds,
@@ -122,6 +136,15 @@ plot_thresholds <- function(
     out <- ggplot2::ggplot(data, ggplot2::aes(x = .data[[x]], y = .data[[y]])) +
       theme_whippr(base_size = 9) +
       ggplot2::theme(plot.margin = ggplot2::margin_auto(6))
+    ## an x-axis other than VO2 is red, as in the App, so that it is not read as VO2
+    if (x != "vo2") {
+      out <- out + ggplot2::theme(
+        axis.line.x = ggplot2::element_line(colour = colours[["outlier"]]),
+        axis.ticks.x = ggplot2::element_line(colour = colours[["outlier"]]),
+        axis.text.x = ggplot2::element_text(colour = colours[["outlier"]]),
+        axis.title.x = ggplot2::element_text(colour = colours[["outlier"]])
+      )
+    }
     if (length(at) > 0) {
       out <- out +
         ggplot2::geom_vline(xintercept = at, colour = threshold_colours[names(at)], linewidth = 0.8, linetype = "22")

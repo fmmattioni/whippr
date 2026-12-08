@@ -13,7 +13,7 @@
 * `simulate_vo2()` has phase I (`phase1_fraction`, `phase1_tau`) and the slow drift of long exercise (`drift`, `drift_start`), which can end a bout below the critical power.
 * New `vo2_to_energy()` converts VO2 to kcal/min, kJ/min or watts from the RER, and `convert_vo2()` converts VO2 between L/min, mL/min, mL/kg/min and METs.
 * `epoc()` and `maod()` give the units of their results.
-* New `plot_thresholds()` draws the responses of an incremental test against VO2, in the order of the Exercise Thresholds app, with the thresholds you give.
+* New `plot_thresholds()` draws the responses of an incremental test against VO2, in the order of the [Exercise Thresholds App](https://exercisethresholds.com/), with the thresholds you give. It also takes averaged data.
 * New `incremental_zones()` builds three or five training zones from the thresholds, as constant work rates with VO2 and heart rate, and `autoplot()` draws them.
 * New `incremental_report()` writes a report of a ramp test on two ISO B4 pages (they print on A4 at 84%), and the `cpet_*()` functions build one section by section. New `gt_whippr()` styles a gt table.
 * New `incremental_compare()` compares two incremental tests of the same athlete against the test-retest noise.

@@ -365,6 +365,15 @@ test_that("the threshold plot draws each variable against VO2, without the start
   # on the VE-VCO2 panel, the thresholds are drawn at their VCO2: here VCO2 is 0.9 times VO2
   lines <- plot$layers[[1]]$data
   expect_equal(unname(lines$xintercept), c(1350, 1800), tolerance = 1e-3)
+  # its VCO2 axis is red; the VO2 axes are not
+  red <- whippr_colours()[["outlier"]]
+  expect_equal(plot$theme$axis.title.x$colour, red)
+  expect_null(first$theme$axis.title.x$colour)
+
+  # averaged data have no protocol phase: all their rows are the test, after the first minute
+  binned <- perform_average(test[test$protocol_phase == "ramp", ], type = "bin", bins = 30)
+  averaged <- plot_thresholds(binned)
+  expect_equal(nrow(averaged$patches$plots[[1]]$data), sum(binned$t >= 60))
   expect_error(plot_thresholds(test, ve_column = "V'E"), "needs VO2, VCO2 and VE")
   expect_error(plot_thresholds(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
 })
