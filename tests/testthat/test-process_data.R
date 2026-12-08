@@ -47,3 +47,7 @@ test_that("breaths without VO2 are left out", {
   }
 })
 
+test_that("the data must have their transitions", {
+  data <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+  expect_error(process_data(data), "use `detect_outliers()` first", fixed = TRUE)
+})

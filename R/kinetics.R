@@ -760,6 +760,9 @@ hinge_line <- function(fit_window, colours) {
 #' @export
 process_data <- function(.data, fit_bin_average = 5, fit_data = c("bins", "breaths")) {
   fit_data <- match.arg(fit_data)
+  if (!"transition" %in% names(.data)) {
+    stop("The data have no `transition` column: use `detect_outliers()` first.", call. = FALSE)
+  }
   ## numeric_columns(), also through interpolate(), leaves out the outliers and the band
   clean <- .data[!is.na(.data[[attr(.data, "vo2_column")]]), setdiff(names(.data), "phase")]
 

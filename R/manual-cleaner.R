@@ -9,8 +9,9 @@
 #' @param rows The numbers of the rows that hold an outlier. `integer()` for
 #'   no outliers.
 #'
-#' @return `.data` with the column `outlier`, ready for `process_data()` or
-#'   `perform_max()`.
+#' @return `.data` with the column `outlier`. Data from `detect_outliers()` of
+#'   a kinetics test then go to `process_data()`, and the data of an
+#'   incremental test to `perform_max()` and the other analyses.
 #' @export
 #'
 #' @examples

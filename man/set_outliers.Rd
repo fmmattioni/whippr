@@ -14,8 +14,9 @@ to change the outliers it found.}
 no outliers.}
 }
 \value{
-\code{.data} with the column \code{outlier}, ready for \code{process_data()} or
-\code{perform_max()}.
+\code{.data} with the column \code{outlier}. Data from \code{detect_outliers()} of
+a kinetics test then go to \code{process_data()}, and the data of an
+incremental test to \code{perform_max()} and the other analyses.
 }
 \description{
 It marks the breaths in the given rows as outliers, and every other breath
