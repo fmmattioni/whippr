@@ -21,7 +21,7 @@
 * New `acsm_vo2()` gives the V̇O2 of the ACSM metabolic equations.
 * `print()` shows the metadata of the file above the data.
 * `read_data()` also finds the time column from its values.
-* A short "Get started" vignette replaces the two old vignettes, and the site has an article for each analysis, with the evidence behind its defaults.
+* A short "Get started" vignette replaces the two old vignettes, and the site has an article for each analysis, with the evidence behind its defaults, and a two-page cheatsheet.
 * Every plot has a new look, on white: the data and their fit in blue, the answer in green with its value written beside it. `options(whippr.style = "classic")` brings back the cream background. `theme_whippr()` has a `style` argument and a smaller default size.
 * whippr needs ggplot2 4.0.0 or later, and no longer the ggforce package.
 * New `incremental_indices()` gives the indices of an incremental test: OUES, V̇E/V̇CO2 slope, nadir and value at the gas exchange threshold, dVO2/dWR, O2 pulse, heart rate reserve and recovery, breathing frequency and breathing reserve. `autoplot()` draws each index on its data.

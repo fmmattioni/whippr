@@ -225,7 +225,10 @@ autoplot(max_test)
 
 The [site](https://fmmattioni.github.io/whippr/) has an article for each
 item of the list above, with the evidence behind each default, and a
-checklist of best practices.
+checklist of best practices. The
+[cheatsheet](https://fmmattioni.github.io/whippr/cheatsheet.html) puts
+the whole package on two pages (also as a
+[PDF](https://fmmattioni.github.io/whippr/whippr-cheatsheet.pdf)).
 
 ## Metabolic carts
 

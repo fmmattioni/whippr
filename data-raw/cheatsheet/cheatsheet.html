@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whippr cheatsheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+  @page { size: A4 landscape; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  /* IBM Plex Sans has no dot above (V&#775;): Helvetica draws it, in bold too, where Helvetica Neue does not */
+  body { font-family: "IBM Plex Sans", Helvetica, Arial, sans-serif; font-size: 11px; line-height: 1.45; color: #11181f; }
+  .page { width: 277mm; height: 192mm; overflow: hidden; display: flex; flex-direction: column; break-after: page; }
+  .page:last-child { break-after: auto; }
+  header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 5px; border-bottom: 1.5px solid #11181f; }
+  h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  header .meta { color: #5b6672; font-size: 9.5px; }
+  .wordmark { font-family: "IBM Plex Mono", monospace; font-weight: 500; }
+  .columns { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8mm; padding-top: 4mm; min-height: 0; }
+  .column { min-width: 0; }
+  h2 { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; }
+  h3 { margin: 11px 0 3px; font-size: 11.5px; font-weight: 600; }
+  p { margin: 0 0 4px; }
+  .muted { color: #5b6672; }
+  code, pre { font-family: "IBM Plex Mono", monospace; font-size: 9.8px; }
+  pre { margin: 2px 0 5px; padding: 4px 6px; background: #f3f4f6; border-radius: 3px; white-space: pre-wrap; }
+  pre.output { background: none; padding: 0 6px; color: #5b6672; }
+  dl { margin: 4px 0 6px; display: grid; grid-template-columns: max-content 1fr; column-gap: 8px; row-gap: 3px; }
+  dt { font-family: "IBM Plex Mono", monospace; font-size: 9.8px; font-weight: 500; }
+  dd { margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 2px 0 5px; }
+  th { text-align: left; font-weight: 600; border-bottom: 1px solid #11181f; padding: 1px 4px 2px 0; }
+  td { border-bottom: 1px solid #e3e6ea; padding: 1.5px 4px 1.5px 0; vertical-align: baseline; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  img { display: block; width: 100%; height: auto; margin: 3px 0 2px; }
+  .caption { font-size: 9.5px; color: #5b6672; margin-bottom: 5px; }
+  .beside { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 5px; }
+  .beside img { width: 30%; flex: none; border: 1px solid #d9dde3; }
+  footer { padding-top: 4px; border-top: 1px solid #d9dde3; font-size: 8.5px; color: #5b6672; display: flex; justify-content: space-between; }
+  /* on screen only (the PDF is printed): a bar with the PDF, the pages as sheets, and one column on a narrow screen */
+  .bar { display: none; }
+  @media screen {
+    body { background: #eef0f3; }
+    .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 297mm; margin: 0 auto; padding: 14px 0 10px; font-size: 13px; }
+    .bar a { color: #11181f; }
+    .bar .wordmark { font-size: 16px; text-decoration: none; }
+    .bar .download { padding: 6px 12px; border: 1px solid #11181f; border-radius: 4px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .bar .download:hover { background: #11181f; color: #fff; }
+    .page { width: 297mm; height: auto; min-height: 210mm; overflow: visible; margin: 0 auto 10mm; padding: 9mm 10mm; background: #fff; box-shadow: 0 1px 4px rgba(17, 24, 31, 0.15); }
+  }
+  @media screen and (max-width: 1160px) {
+    body { font-size: 14px; }
+    .bar { padding: 12px 16px 8px; }
+    .page { width: auto; min-height: 0; margin: 0 0 16px; padding: 16px; box-shadow: none; }
+    header { flex-wrap: wrap; gap: 4px; }
+    .columns { grid-template-columns: 1fr; padding-top: 4px; }
+    h1 { font-size: 22px; }
+    h2 { margin-top: 18px; font-size: 18px; }
+    h3 { font-size: 15px; }
+    code, pre, dt { font-size: 12.5px; }
+    header .meta, .caption, footer { font-size: 12px; }
+  }
+  @media screen and (max-width: 640px) {
+    dl { display: block; }
+    dd { margin: 0 0 6px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="bar">
+  <a class="wordmark" href="index.html">whippr</a>
+  <a class="download" href="whippr-cheatsheet.pdf" download>Download PDF</a>
+</nav>
+
+<section class="page">
+  <header>
+    <h1>From the breaths to V&#775;O<sub>2</sub> kinetics</h1>
+    <span class="meta"><span class="wordmark">whippr</span> cheatsheet, page 1 of 2</span>
+  </header>
+  <div class="columns">
+    <div class="column">
+      <h2>Read the file</h2>
+<pre>library(whippr)
+df &lt;- read_data("test.xlsx")</pre>
+      <p>Any metabolic cart, Excel or text. One row per breath, the time first, in seconds; the other columns keep their names.</p>
+      <table>
+        <tr><th class="num">t</th><th class="num">VO2</th><th class="num">VCO2</th><th class="num">VE</th><th class="num">HR</th><th class="num">R</th></tr>
+        <tr><td class="num">0</td><td class="num">654</td><td class="num">579</td><td class="num">18.8</td><td class="num">93</td><td class="num">0.89</td></tr>
+        <tr><td class="num">6</td><td class="num">1111</td><td class="num">1038</td><td class="num">29.2</td><td class="num">99</td><td class="num">0.93</td></tr>
+        <tr><td class="num">&hellip;</td><td class="num">&hellip;</td><td class="num">&hellip;</td><td class="num">&hellip;</td><td class="num">&hellip;</td><td class="num">&hellip;</td></tr>
+        <tr><td class="num">920</td><td class="num">3120</td><td class="num">3358</td><td class="num">108.5</td><td class="num">191</td><td class="num">1.08</td></tr>
+      </table>
+      <dl>
+        <dt>attributes</dt><dd><code>units</code>, <code>metadata</code> (participant, room), <code>events</code></dd>
+        <dt>examples</dt><dd><code>ramp_cosmed.xlsx</code>, <code>example_cosmed.xlsx</code>, <code>step_cortex.xlsx</code>, in <code style="white-space: nowrap;">system.file(package = "whippr")</code></dd>
+      </dl>
+      <h2 style="margin-top: 12px;">Clean the breaths</h2>
+<pre>df_clean &lt;- detect_outliers(df,
+  test_type = "kinetics",
+  protocol_onsets = c(360, 1080, 1800),
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360)
+autoplot(df_clean)</pre>
+      <p>A swallow or a cough gives a breath outside the response: the breaths outside a band around it are left out.</p>
+      <dl>
+        <dt>cleaning_sd</dt><dd>Half the width of the band; default 3 SD</dd>
+        <dt>cleaning_method</dt><dd><code>"model"</code> (kinetics) or <code>"local"</code> (incremental)</dd>
+        <dt>cleaning_keep_early</dt><dd>No breath flagged in the first 20 s after an onset</dd>
+        <dt>cleaning_baseline_fit</dt><dd><code>"exponential"</code> for a baseline that is the recovery from the bout before</dd>
+        <dt>run_manual_cleaner()</dt><dd>Exclude breaths by hand in a window; <code>set_outliers()</code> repeats it in a script</dd>
+        <dt>interpolate()</dt><dd>Breaths to seconds; <code>perform_average()</code>: bins, rolling, ensemble</dd>
+      </dl>
+    </div>
+
+    <div class="column">
+      <h2>Fit the kinetics</h2>
+<pre>kinetics &lt;- vo2_kinetics(df,
+  intensity_domain = "moderate",
+  protocol_onsets = c(360, 1080, 1800),
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360)
+autoplot(kinetics)</pre>
+      <img src="kinetics.png" alt="The VO2 kinetics fit of the example file">
+      <p class="caption">The breaths are cleaned, the transitions aligned and averaged in 5-s bins, and one exponential fitted from 20 to 240 s. &tau;, the time to cover 63% of the rise once it starts: 20.1 s.</p>
+      <h3>Useful arguments</h3>
+      <dl>
+        <dt>intensity_domain</dt><dd><code>"heavy"</code>, <code>"severe"</code>: phase II alone, its end found, the slow component above it</dd>
+        <dt>protocol_transient</dt><dd><code>"off"</code> for the recovery</dd>
+        <dt>protocol_work_rates</dt><dd>The work rates, e.g. <code>c(20, 150)</code>, for the gain</dd>
+        <dt>fit_model</dt><dd><code>"mono"</code>, <code>"bi"</code> (slow component), <code>"tri"</code> (phase I too)</dd>
+        <dt>fit_data</dt><dd><code>"bins"</code> (5 s) or <code>"breaths"</code></dd>
+        <dt>fit_phase_1_length</dt><dd>Left out at the start; default 20 s</dd>
+        <dt>fit_transition_length</dt><dd>The end of the fit: 240 s, or <code>"auto"</code> (heavy, severe)</dd>
+        <dt>vo2max</dt><dd>For the values relative to it</dd>
+        <dt>.data</dt><dd>Several files, one per transition or visit: a list of <code>read_data()</code> results, with the onsets of each file</dd>
+      </dl>
+    </div>
+
+    <div class="column">
+      <h2>Check, then derive</h2>
+<pre>kinetics_checks(kinetics)</pre>
+<pre class="output">8 checks: 8 passed, 0 notes, 0 warnings
+&#10004; Transitions     3 transitions.
+&#10004; Time constant   20.1 s, known to within 3.1 s &hellip;
+&#10004; Fit window      The fit ends at 240 s, after &hellip;
+&#10004; Slow component  No slow component: one &hellip;
+&hellip;</pre>
+      <dl>
+        <dt>kinetics_diagnostics()</dt><dd>Residuals, runs test, starts; <code>autoplot()</code> draws the panels</dd>
+        <dt>kinetics_transitions()</dt><dd>Each transition alone, and the result without it</dd>
+        <dt>kinetics_fit_quality()</dt><dd>Does a second exponential add more than its parameters?</dd>
+        <dt>transitions_needed()</dt><dd>How many transitions give &tau; to within &plusmn;5 s, before the test</dd>
+      </dl>
+<pre>autoplot(kinetics, type = "derived")</pre>
+      <img src="derived.png" alt="Mean response time, time to steady state and O2 deficit">
+      <p class="caption">In <code>kinetics$model_derived[[1]]</code>: the mean response time (TD + &tau;), the time to steady state (TD + 4&tau;) and the O<sub>2</sub> deficit.</p>
+      <dl>
+        <dt>autoplot(type = )</dt><dd><code>"fit"</code>, <code>"derived"</code>, <code>"outliers"</code>, <code>"window"</code> (where phase II ends)</dd>
+        <dt>process_data()</dt><dd>With <code>detect_outliers()</code> and <code>perform_kinetics()</code>, the steps of <code>vo2_kinetics()</code></dd>
+      </dl>
+    </div>
+  </div>
+  <footer><span>fmmattioni.github.io/whippr</span><span>whippr 1.0.0, MIT licence</span></footer>
+</section>
+
+<section class="page">
+  <header>
+    <h1>Incremental tests, metabolism and reports</h1>
+    <span class="meta"><span class="wordmark">whippr</span> cheatsheet, page 2 of 2</span>
+  </header>
+  <div class="columns">
+    <div class="column">
+      <h2>V&#775;O<sub>2max</sub></h2>
+<pre>ramp &lt;- read_data("ramp.xlsx")
+max_test &lt;- vo2_max(ramp,
+  vo2_relative_column = "VO2/Kg",
+  incremental_type = "ramp",
+  baseline_length = 240,    # s before the ramp
+  baseline_intensity = 20,  # W
+  ramp_increase = 25,       # W/min
+  work_rate_magic = TRUE)   # W of each breath
+autoplot(max_test)</pre>
+      <img src="max.png" alt="The VO2max plot of the example ramp test">
+      <p class="caption">The highest 30-s rolling average: V&#775;O<sub>2max</sub> when V&#775;O<sub>2</sub> rose over the final 50 W by less than half its rise before (a plateau). Here it did not: V&#775;O<sub>2peak</sub>.</p>
+      <dl>
+        <dt>average_length</dt><dd>30 s by default; <code>average_unit</code>, <code>average_method</code> for breaths or bins</dd>
+        <dt>age, lactate, rpe</dt><dd>The secondary criteria: reported, not used to confirm the value</dd>
+        <dt>vo2_verification()</dt><dd>A verification bout; tolerance 3%</dd>
+        <dt>vo2max_percentile()</dt><dd>The percentile among the FRIEND reference values</dd>
+        <dt>incremental_compare()</dt><dd>Two tests: is the change larger than the test-retest noise?</dd>
+      </dl>
+      <h3>Teaching and lab tests</h3>
+      <dl>
+        <dt>simulate_vo2()</dt><dd>The V&#775;O<sub>2</sub> of any load, for teaching</dd>
+        <dt>maod(), epoc()</dt><dd>Anaerobic capacity; the O<sub>2</sub> above baseline after exercise</dd>
+        <dt>vo2_from_heart_rate()</dt><dd>With a calibration of the same athlete</dd>
+        <dt>acsm_vo2()</dt><dd>The ACSM equations</dd>
+      </dl>
+    </div>
+
+    <div class="column">
+      <h2>Thresholds and training zones</h2>
+      <p>whippr does not find the thresholds: plot the responses against V&#775;O<sub>2</sub>, find the GET and RCP by eye, and give their V&#775;O<sub>2</sub>.</p>
+<pre>ramp &lt;- ramp |&gt;
+  incremental_normalize(incremental_type = "ramp",
+    baseline_length = 240, work_rate_magic = TRUE,
+    baseline_intensity = 20, ramp_increase = 25) |&gt;
+  detect_outliers(test_type = "incremental")
+plot_thresholds(ramp, vo2_get = 2000, vo2_rcp = 2900)
+mrt &lt;- incremental_mrt(ramp, vo2_get = 2000)
+zones &lt;- incremental_zones(ramp, vo2_get = 2000,
+  vo2_rcp = 2900, mrt = mrt, model = 5)
+autoplot(zones)</pre>
+      <img src="zones.png" alt="Five training zones of the example ramp test">
+      <p class="caption">The domains as constant work rates; the heart rate of the ramp when V&#775;O<sub>2</sub> reached each boundary.</p>
+      <h3>From a ramp V&#775;O<sub>2</sub> to a constant work rate</h3>
+      <table>
+        <tr><td><code>incremental_mrt()</code></td><td><code>"step"</code> (a moderate bout first; the most reproducible), <code>"linear"</code>, <code>"extrapolation"</code>, <code>"exponential"</code></td></tr>
+        <tr><td><code>incremental_work_rate()</code></td><td>Above the GET: <code>"step"</code>, a heavy bout after the ramp (step-ramp-step); <code>"gap"</code>, 14.2 mL/min/W</td></tr>
+      </table>
+      <h3>Plots</h3>
+      <dl>
+        <dt>whippr.style</dt><dd><code>"night"</code> or <code>"classic"</code>, in <code>options()</code></dd>
+        <dt>whippr.font</dt><dd>Any installed font, in <code>options()</code></dd>
+        <dt>theme_whippr()</dt><dd>With <code>whippr_colours()</code>, <code>gas_label()</code>, <code>gt_whippr()</code>: your own plots and tables</dd>
+      </dl>
+    </div>
+
+    <div class="column">
+      <h2>Reports</h2>
+<pre>incremental_report(ramp, "report.html",
+  vo2_get = 2000, vo2_rcp = 2900,
+  age = 30, sex = "male", height = 180)
+
+cpet_start(ramp, vo2_get = 2000, vo2_rcp = 2900) |&gt;
+  cpet_header(name = "Ana", lab = "Our lab",
+              logo = "logo.png") |&gt;
+  cpet_summary() |&gt;
+  cpet_zones(model = 3) |&gt;
+  cpet_save("ana.html", pdf = TRUE)</pre>
+      <div class="beside">
+        <img src="report.png" alt="The first page of a ramp test report">
+        <p class="caption">The first page of <code>incremental_report()</code>: the numbers, with their predicted values. Then the thresholds, the indices, the nine-panel plot and the methods.</p>
+      </div>
+      <h3>Metabolism and indices</h3>
+      <dl>
+        <dt>substrate_oxidation()</dt><dd>Fat and carbohydrate oxidation, energy; <code>substrate_totals()</code> over a bout</dd>
+        <dt>fatmax()</dt><dd>MFO, Fatmax and its zone, the crossover, from a step test</dd>
+        <dt>resting_metabolic_rate()</dt><dd>The steadiest 5 minutes, with the predicted value</dd>
+        <dt>vo2_to_energy()</dt><dd>kcal/min, kJ/min, W; <code>convert_vo2()</code>: units, METs</dd>
+        <dt>incremental_indices()</dt><dd>V&#775;<sub>E</sub>/V&#775;CO<sub>2</sub> slope, OUES, O<sub>2</sub> pulse, reserves, with predicted values</dd>
+        <dt>cycling_efficiency()</dt><dd>Gross and delta efficiency; <code>running_economy()</code></dd>
+        <dt>plot_wasserman()</dt><dd>The nine-panel plot of the whole test</dd>
+      </dl>
+    </div>
+  </div>
+  <footer><span>fmmattioni.github.io/whippr</span><span>whippr 1.0.0, MIT licence</span></footer>
+</section>
+
+</body>
+</html>

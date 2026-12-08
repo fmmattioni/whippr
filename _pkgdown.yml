@@ -34,9 +34,12 @@ development:
 
 navbar:
   structure:
-    left: [intro, reference, articles, news]
+    left: [intro, reference, articles, cheatsheet, news]
     right: [search, github, lightswitch]
   components:
+    cheatsheet:
+      text: Cheatsheet
+      href: cheatsheet.html
     articles:
       text: Articles
       menu:
