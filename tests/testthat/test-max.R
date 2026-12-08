@@ -12,13 +12,13 @@ normalize_ramp <- function(...) {
 }
 ramp_normalized <- normalize_ramp(work_rate_magic = TRUE)
 ramp_outliers <- detect_outliers(ramp_normalized, test_type = "incremental", vo2_column = "VO2", verbose = FALSE)
-max_of <- function(.data, ...) perform_max(.data, plot = FALSE, verbose = FALSE, ...)
+max_of <- function(.data, ...) perform_max(.data, verbose = FALSE, ...)
 step <- read_data(system.file("step_cortex.xlsx", package = "whippr"))
 max_of_step <- function(...) {
   vo2_max(
     step, vo2_column = "V'O2 (STPD)", heart_rate_column = "HF", rer_column = "R", incremental_type = "step",
     baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 0, step_start = 50, step_increase = 25,
-    step_length = 180, plot = FALSE, ...
+    step_length = 180, ...
   )
 }
 
@@ -87,7 +87,6 @@ test_that("vo2_max wraps the same steps", {
   expect_silent(
     res <- vo2_max(
       ramp,
-      plot = FALSE,
       verbose = FALSE,
       incremental_type = "ramp",
       has_baseline = TRUE,
@@ -240,20 +239,22 @@ test_that("without a work rate the plateau is not assessed", {
   expect_true(is.na(res$work_rate_peak))
   expect_true(is.na(res$plateau))
   expect_equal(res$vo2max_absolute, 3493.312966)
-  expect_message(suppressWarnings(perform_max(normalize_ramp(), plot = FALSE)), "no work rate")
+  expect_message(suppressWarnings(perform_max(normalize_ramp())), "no work rate")
 })
 
-test_that("perform_max returns a plot", {
-  res <- perform_max(ramp_outliers, plot = TRUE, verbose = FALSE)
-  expect_s3_class(res$plot[[1]], "ggplot")
-  expect_equal(res$plot[[1]]$labels$title, gas_label("VO2peak", bold = TRUE))
-  expect_true(all(c("3,541 mL/min", "highest 30 s, rolling\nno plateau") %in% plot_text(res$plot[[1]])))
-  expect_equal(res$plot[[1]]$labels$y, gas_label("VO2 (mL/min)"))
+test_that("autoplot draws the result of perform_max", {
+  res <- max_of(ramp_outliers)
+  expect_s3_class(res, "whippr_max")
+  plot <- autoplot(res)
+  expect_s3_class(plot, "ggplot")
+  expect_equal(plot$labels$title, gas_label("VO2peak", bold = TRUE))
+  expect_true(all(c("3,541 mL/min", "highest 30 s, rolling\nno plateau") %in% plot_text(plot)))
+  expect_equal(plot$labels$y, gas_label("VO2 (mL/min)"))
   # the key of the two slopes names VO2 with its symbol
-  expect_true(gas_code("Rise of VO2 per watt") %in% plot_text(res$plot[[1]]))
+  expect_true(gas_code("Rise of VO2 per watt") %in% plot_text(plot))
 
-  no_work_rate <- suppressWarnings(perform_max(normalize_ramp(), plot = TRUE, verbose = FALSE))
-  expect_equal(no_work_rate$plot[[1]]$labels$x, "Time (s)")
+  no_work_rate <- suppressWarnings(max_of(normalize_ramp()))
+  expect_equal(autoplot(no_work_rate)$labels$x, "Time (s)")
 })
 
 test_that("a verification bout is compared with the incremental test", {
@@ -302,7 +303,7 @@ test_that("the peak work rate of a step test credits the part of the last step t
     sim <- suppressMessages(simulate_vo2(duration, work_rate, seed = 2))
     res <- vo2_max(
       sim, incremental_type = "step", baseline_length = 120, work_rate_magic = TRUE, baseline_intensity = 20,
-      step_start = 50, step_increase = 30, step_length = 180, plot = FALSE, verbose = FALSE, ...
+      step_start = 50, step_increase = 30, step_length = 180, verbose = FALSE, ...
     )
     list(result = res, last_breath = max(sim$t[sim$work_rate > 100]) - 120)
   }
@@ -326,7 +327,7 @@ test_that("the peak work rate of a ramp test is the work rate of the ramp when t
   sim <- suppressMessages(simulate_vo2(c(240, 672, 300), c(20, 20, 20), c(20, 300, 20), seed = 1))
   res <- vo2_max(
     sim, incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20,
-    ramp_increase = 25, plot = FALSE, verbose = FALSE
+    ramp_increase = 25, verbose = FALSE
   )
   expect_equal(res$work_rate_peak, 300, tolerance = 3 * 25 / 60 / 300)
   expect_equal(res$work_rate_peak, 20 + 25 * res$test_duration / 60)

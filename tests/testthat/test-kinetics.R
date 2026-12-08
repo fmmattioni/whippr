@@ -23,7 +23,7 @@ test_that("phase II is isolated from the slow component in heavy exercise", {
   expect_lt(fit_end, 250)
   expect_s3_class(result$fit_window[[1]], "tbl_df")
   expect_named(result$fit_window[[1]], c("end", "tau", "tau_interval", "amplitude", "time_delay", "chi_square"))
-  expect_s3_class(result$plot_window[[1]], "patchwork")
+  expect_s3_class(autoplot(result, type = "window"), "patchwork")
 
   # fitting the whole transition would give a time constant of about 69 s
   expect_equal(fit[["tau"]], 30, tolerance = 0.15)
@@ -53,7 +53,7 @@ test_that("the end of the fit can be set by hand, and a message says what was do
   by_hand <- analyse_heavy(fit_transition_length = 120)
   expect_lte(max(by_hand$data_fitted[[1]]$t), 120)
   expect_null(by_hand$fit_window[[1]])
-  expect_null(by_hand$plot_window[[1]])
+  expect_error(autoplot(by_hand, type = "window"), "not looked for")
 
   processed <- by_hand$data_processed[[1]]
   expect_message(perform_kinetics(processed, intensity_domain = "heavy"), "Phase II was fitted up to")
@@ -292,7 +292,7 @@ test_that("the two lines that find the end of phase II are drawn in the window p
   expect_equal(line$y, c(hinge$level, hinge$level, hinge$last))
 
   result <- analyse_heavy()
-  time_constant <- result$plot_window[[1]][[1]]
+  time_constant <- autoplot(result, type = "window")[[1]]
   fit_end <- attr(result, "kinetics")$fit_end
   labels <- c(sprintf("%.0f s", fit_end), "end of phase II: the level line\nmeets the rising line")
   expect_true(all(labels %in% plot_text(time_constant)))
@@ -306,7 +306,7 @@ test_that("the two lines that find the end of phase II are drawn in the window p
 })
 
 test_that("the plot of the model names VO2 with its symbol, and keeps the slow component label off the data", {
-  whole <- analyse_heavy(fit_transition_length = 480)$plot_model[[1]][[1]]
+  whole <- autoplot(analyse_heavy(fit_transition_length = 480))[[1]]
   expect_equal(whole$labels$title, gas_label("VO2 kinetics", bold = TRUE))
   expect_equal(whole$labels$y, gas_label("VO2"))
 
@@ -347,7 +347,7 @@ test_that("transitions in several files give the analysis of one file", {
       kinetics_transitions(several)[c("transition", "breaths", "tau", "tau_without", "flags")],
       kinetics_transitions(one_file)[c("transition", "breaths", "tau", "tau_without", "flags")]
     )
-    expect_s3_class(several$plot_outliers[[1]], "patchwork")
+    expect_s3_class(autoplot(several, type = "outliers"), "patchwork")
     expect_s3_class(autoplot(kinetics_diagnostics(several)), "patchwork")
   }
   # each transition with its file and its onset in the time of that file

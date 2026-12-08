@@ -156,9 +156,13 @@ cpet_start <- function(
     vo2 = vo2_column, vco2 = vco2_column, ve = ve_column, heart_rate = recorded(present(heart_rate_column)),
     rer = present(rer_column), rf = present(rf_column), vt = vt_column, peto2 = peto2_column, petco2 = petco2_column
   )
-  peak <- light_style(perform_max(
-    .data, vo2_column, heart_rate_column = columns$heart_rate, rer_column = columns$rer, verbose = FALSE
-  ))
+  ## un-cleaned data are allowed: the methods say whether outliers were left out
+  peak <- withCallingHandlers(
+    perform_max(.data, vo2_column, heart_rate_column = columns$heart_rate, rer_column = columns$rer, verbose = FALSE),
+    warning = function(w) {
+      if (grepl("did not identify any outliers", conditionMessage(w))) invokeRestart("muffleWarning")
+    }
+  )
   indices <- incremental_indices(
     .data, vo2_column, vco2_column, ve_column, heart_rate_column = columns$heart_rate, rf_column = columns$rf,
     vo2_get = vo2_get, vo2_rcp = vo2_rcp, age = age, sex = sex, height = height, mvv = mvv
@@ -166,7 +170,7 @@ cpet_start <- function(
   work_rates <- NULL
   zones <- NULL
   if (!is.null(vo2_get)) {
-    if (is.null(mrt)) mrt <- incremental_mrt(.data, vo2_get = vo2_get, vo2_column = vo2_column, plot = FALSE)
+    if (is.null(mrt)) mrt <- incremental_mrt(.data, vo2_get = vo2_get, vo2_column = vo2_column)
     work_rates <- incremental_work_rate(
       .data, c(GET = vo2_get, RCP = vo2_rcp), mrt, vo2_get, heavy_gain = heavy_gain, heavy_step_vo2 = heavy_step_vo2,
       heavy_step_work_rate = heavy_step_work_rate, vo2_column = vo2_column, verbose = FALSE
@@ -526,7 +530,7 @@ html_vo2max <- function(r) {
       if (isTRUE(peak$plateau)) "with a plateau" else if (is.na(peak$plateau)) "plateau not assessed" else "no plateau"
     ))),
     html_plot(
-      peak$plot[[1]],
+      autoplot(peak),
       paste(
         sprintf("VO2 against %s; the value is the highest mean of 30 consecutive seconds.", if (with_work_rate) {
           "the work rate of the ramp"

@@ -15,6 +15,6 @@ simulate_ramp <- function(rate = 30, peak = 350, flat = 0, noise = 0.05, seed = 
 analyse_ramp <- function(data, rate = 30, verbose = FALSE, ...) {
   vo2_max(
     data, incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 50,
-    ramp_increase = rate, plot = FALSE, verbose = verbose, ...
+    ramp_increase = rate, verbose = verbose, ...
   )
 }

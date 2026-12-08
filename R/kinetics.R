@@ -63,12 +63,13 @@
 #'
 #' * `detect_outliers( )` = separates the data into the transitions, draws a band around the response of each one,
 #' and flags the breaths outside the band as outliers.
-#' * `autoplot( )` = plots each transition identifying outliers.
 #' * `process_data( )` = removes the outliers, interpolates each transition,
 #' ensemble-averages all the transitions into one, and performs a bin-average.
 #' Time zero is the onset of the transition.
 #' * `perform_kinetics( )` = performs the VO2 kinetics fitting based on the \strong{fit_} parameters given.
-#' It also plots the final fit.
+#'
+#' [autoplot()][autoplot.whippr_kinetics] draws the fit, the derived values, the outliers of each transition and the
+#' search for the end of phase II.
 #'
 #' @details # VO2 kinetics
 #'
@@ -109,8 +110,8 @@
 #' studies the end of phase II is judged by eye from these curves. With `fit_transition_length = "auto"` it is
 #' found from the time constant: a flat level followed by a straight rise is fitted to it, and phase II ends at
 #' the bend when the time constant rises by more than 15%. This rule is a choice of this package, so always look
-#' at `plot_window`, which draws the level line and the rising line over the time constants, and give
-#' `fit_transition_length` in seconds if you read the curves differently.
+#' at `autoplot(x, type = "window")`, which draws the level line and the rising line over the time constants, and
+#' give `fit_transition_length` in seconds if you read the curves differently.
 #'
 #' With `fit_model = "bi"` a second exponential with its own time delay is fitted for the slow component, over
 #' the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then
@@ -209,9 +210,8 @@
 #' exchange dynamics during exercise. Journal of Applied Physiology, 52(6), 1506-1513.
 #' \doi{10.1152/jappl.1982.52.6.1506}
 #'
-#' @return a [tibble][tibble::tibble-package] containing one row and the nested columns:
+#' @return a [tibble][tibble::tibble-package] of class `whippr_kinetics` containing one row and the nested columns:
 #' \item{data_outliers}{The raw data containing additional columns that identify breaths as outliers.}
-#' \item{plot_outliers}{A `patchwork` object to display outliers from every transition.}
 #' \item{data_processed}{The processed data that were fitted.}
 #' \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 #' \item{model}{A `nls` object. The model used in the VO2 kinetics fitting.}
@@ -219,10 +219,9 @@
 #' \item{model_derived}{The values derived from the parameters (`term`, `estimate` and `unit`). See
 #' `?perform_kinetics`.}
 #' \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
-#' \item{plot_model}{The final plot of the fitted `model`.}
-#' \item{plot_window}{The plot of `fit_window`.}
 #'
-#' Check the analysis with [kinetics_checks()], [kinetics_transitions()] and [kinetics_diagnostics()].
+#' Plot it with [autoplot()][autoplot.whippr_kinetics], and check the analysis with [kinetics_checks()],
+#' [kinetics_transitions()] and [kinetics_diagnostics()].
 #'
 #' @export
 #'
@@ -314,17 +313,7 @@ vo2_kinetics <- function(
     verbose = verbose
   )
 
-  ## built before the result: inside `tibble()` a name refers to the column that was just made
-  outliers_plot <- plot_outliers(data_outliers)
-
-  out <- cbind(
-    tibble::tibble(
-      data_outliers = list(data_outliers),
-      plot_outliers = list(outliers_plot),
-      data_processed = list(data_processed)
-    ),
-    data_kinetics
-  )
+  out <- cbind(tibble::tibble(data_outliers = list(data_outliers)), data_kinetics)
 
   ## how the analysis was done travels with it, so that it can be checked and repeated
   onsets <- onsets_by_file(protocol_onsets, .data)
@@ -382,14 +371,16 @@ vo2_kinetics <- function(
 #' component of pulmonary O2 uptake accompanies peripheral muscle fatigue during high-intensity exercise. Journal of
 #' Applied Physiology, 121(2), 493-502. \doi{10.1152/japplphysiol.00249.2016}
 #'
-#' @return a [`tibble`][`tibble::tibble-package`] containing one row and the nested columns:
+#' @return a [`tibble`][`tibble::tibble-package`] of class `whippr_kinetics` containing one row and the nested
+#' columns:
+#' \item{data_processed}{The processed data, `.data`.}
 #' \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 #' \item{model}{A `nls` object. The model used in the VO2 kinetics fitting.}
 #' \item{model_summary}{The parameters of the model, with their confidence intervals.}
 #' \item{model_derived}{The values derived from the parameters, with their unit.}
 #' \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
-#' \item{plot_model}{The final plot of the fitted `model`.}
-#' \item{plot_window}{The plot of `fit_window`.}
+#'
+#' Plot it with [autoplot()][autoplot.whippr_kinetics].
 #'
 #' @export
 perform_kinetics <- function(
@@ -489,7 +480,7 @@ perform_kinetics <- function(
       fit_end <- max(time)
       if (verbose) message("No slow component was found: the whole transition was fitted.")
     } else if (verbose) {
-      message("Phase II was fitted up to ", round(fit_end), " s. See `plot_window`.")
+      message("Phase II was fitted up to ", round(fit_end), " s. See `autoplot()` with `type = \"window\"`.")
     }
   } else if (
     is.numeric(fit_transition_length) && length(fit_transition_length) == 1 &&
@@ -552,23 +543,15 @@ perform_kinetics <- function(
     )
   }
 
-  ## built before the result: inside `tibble()` a name refers to the column that was just made
-  plot_model <- plot_kinetics(
-    time, vo2, data_fitted, model, model_summary, model_derived, fit_baseline_length, fit_start, fit_end, fit_model,
-    fit_level, protocol_transient, time_column, vo2_column, unit_of(.data_processed, vo2_column)
-  )
-  plot_window <- if (is.null(fit_window)) NULL else plot_fit_window(fit_window, fit_end)
-
-  out <- tibble::tibble(
+  out <- list(
+    data_processed = list(.data),
     data_fitted = list(tibble::as_tibble(data_fitted)),
     model = list(model),
     model_summary = list(tibble::as_tibble(model_summary)),
     model_derived = list(tibble::as_tibble(model_derived)),
-    fit_window = list(if (is.null(fit_window)) NULL else tibble::as_tibble(fit_window)),
-    plot_model = list(plot_model),
-    plot_window = list(plot_window)
+    fit_window = list(if (is.null(fit_window)) NULL else tibble::as_tibble(fit_window))
   )
-  attr(out, "kinetics") <- list(
+  settings <- list(
     intensity_domain = intensity_domain,
     fit_level = fit_level,
     fit_model = fit_model,
@@ -581,14 +564,27 @@ perform_kinetics <- function(
     protocol_work_rates = protocol_work_rates,
     vo2max = vo2max
   )
-  out
+  tibble::new_tibble(out, nrow = 1L, class = "whippr_kinetics", kinetics = settings)
 }
 
-plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_derived, fit_baseline_length,
-                          fit_start, fit_end, fit_model, fit_level, transient, time_column, vo2_column, unit) {
+## The fitted model over the data, with its residuals
+plot_kinetics <- function(object) {
+  settings <- attr(object, "kinetics")
+  processed <- object$data_processed[[1]]
+  vo2_column <- attr(processed, "vo2_column")
+  time <- processed[[attr(processed, "time_column")]]
+  vo2 <- processed[[vo2_column]]
+  model <- object$model[[1]]
+  model_summary <- object$model_summary[[1]]
+  fit_baseline_length <- settings$fit_baseline_length
+  fit_start <- settings$fit_start
+  fit_end <- settings$fit_end
+  fit_model <- settings$fit_model
+  transient <- settings$protocol_transient
+  unit <- unit_of(processed, vo2_column)
   colours <- whippr_colours()
   data <- data.frame(x = time, y = vo2)[time >= -fit_baseline_length, ]
-  fitted <- data.frame(x = data_fitted[[1]], y = data_fitted$fitted, residual = data_fitted$residual)
+  fitted <- data.frame(x = object$data_fitted[[1]][[1]], residual = object$data_fitted[[1]]$residual)
   ## the model drawn smooth: solid where it was fitted, dashed in phase I when it was left out, and beyond the fit
   ## the baseline holds until the time delay, which three exponentials start from the onset
   has_delay <- "TD" %in% model_summary$term && fit_model != "tri"
@@ -599,7 +595,7 @@ plot_kinetics <- function(time, vo2, data_fitted, model, model_summary, model_de
   baseline_line <- data.frame(x = c(-fit_baseline_length, delay), y = model_summary$estimate[1])
   estimate <- stats::setNames(model_summary$estimate, model_summary$term)
   tau <- model_summary[model_summary$term == "tau", ]
-  derived <- stats::setNames(model_derived$estimate, model_derived$value)
+  derived <- stats::setNames(object$model_derived[[1]]$estimate, object$model_derived[[1]]$term)
 
   ## the answer: the curve at the mean response time, 63% of the way to where it is heading
   response_time <- derived[["mean_response_time"]]

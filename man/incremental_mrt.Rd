@@ -2,6 +2,7 @@
 % Please edit documentation in R/mrt.R
 \name{incremental_mrt}
 \alias{incremental_mrt}
+\alias{autoplot.whippr_mrt}
 \title{Mean response time of a ramp test}
 \usage{
 incremental_mrt(
@@ -12,9 +13,10 @@ incremental_mrt(
   step_work_rate = NULL,
   fit_start = 120,
   fit_level = 0.95,
-  vo2_column = "VO2",
-  plot = TRUE
+  vo2_column = "VO2"
 )
+
+\method{autoplot}{whippr_mrt}(object, ...)
 }
 \arguments{
 \item{.data}{The data retrieved either from \code{incremental_normalize()} or \code{detect_outliers()}, for a ramp test
@@ -37,13 +39,16 @@ rise is fitted. Default to \code{120}.}
 \item{vo2_column}{The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
 \code{"VO2"}.}
 
-\item{plot}{A boolean indicating whether to produce a plot of the fit. Default to \code{TRUE}.}
+\item{object}{The result of \code{incremental_mrt()}.}
+
+\item{...}{Not used.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} with one row: \code{method}, \code{mrt} (the lag in seconds), \code{mrt_work_rate}
-(the lag in watts), \code{conf_low} and \code{conf_high} (the confidence interval of \code{mrt}, not for \code{"step"}),
-\code{baseline_vo2}, \code{gain} (the rise in VO2 per watt of the fitted ramp), \code{fit_end} (the end of the
-fitted data, in seconds from the start of the ramp), and \code{plot} if \code{plot = TRUE}.
+a \code{whippr_mrt} \link[tibble:tibble-package]{tibble} with one row: \code{method}, \code{mrt} (the lag in seconds),
+\code{mrt_work_rate} (the lag in watts), \code{conf_low} and \code{conf_high} (the confidence interval of \code{mrt}, not for
+\code{"step"}), \code{baseline_vo2}, \code{gain} (the rise in VO2 per watt of the fitted ramp) and \code{fit_end} (the end of the
+fitted data, in seconds from the start of the ramp). \code{\link[=autoplot]{autoplot()}} draws the breaths that were fitted, the fit and
+the mean response time.
 }
 \description{
 At the start of a ramp, VO2 does not rise at once, and it then follows the work rate with a constant lag: the
@@ -106,8 +111,10 @@ ramp <- incremental_normalize(
 ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 
 ## with a gas exchange threshold of 2000 mL/min, identified elsewhere
-incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
-incremental_mrt(ramp, method = "exponential", plot = FALSE)
+mrt <- incremental_mrt(ramp, vo2_get = 2000)
+mrt
+autoplot(mrt)
+incremental_mrt(ramp, method = "exponential")
 }
 \references{
 Boone, J., & Bourgois, J. (2012). The oxygen uptake response to incremental ramp exercise: methodogical and

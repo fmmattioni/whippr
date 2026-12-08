@@ -15,7 +15,6 @@
 #' @param discard How many minutes at the start are left out. Default to `5`.
 #' @param window The length of the steady state, in minutes. Default to `5`.
 #' @param cv The highest coefficient of variation of VO2 and of VCO2 in a steady state, in %. Default to `10`.
-#' @param plot A boolean indicating whether to produce a plot of the measurement. Default to `TRUE`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
 #' @details
@@ -53,7 +52,7 @@
 #' @return a [tibble][tibble::tibble-package] with the `rmr` (kcal/day), and the `vo2`, `vco2` (in the unit of the
 #' file) and `rq` of the window that was kept; the `window_start` and `window_end` of that window (s); its `cv_vo2`
 #' and `cv_vco2` (%); `steady`, whether both are `cv` or less; the `predicted` RMR (kcal/day) and the RMR as a
-#' `percent_predicted`; and `plot` if `plot = TRUE`.
+#' `percent_predicted`. [autoplot()] draws the measurement, with the minutes left out and the minutes kept.
 #'
 #' @references
 #' Compher, C., Frankenfield, D., Keim, N., & Roth-Yousey, L. (2006). Best practice methods to apply to measurement of
@@ -88,7 +87,8 @@
 #' write.csv(resting, path, row.names = FALSE)
 #'
 #' rest <- read_data(path)
-#' resting_metabolic_rate(rest, body_mass = 70, height = 175, age = 30, sex = "male")
+#' rmr <- resting_metabolic_rate(rest, body_mass = 70, height = 175, age = 30, sex = "male")
+#' autoplot(rmr)
 resting_metabolic_rate <- function(
   .data,
   vo2_column = "VO2",
@@ -101,7 +101,6 @@ resting_metabolic_rate <- function(
   discard = 5,
   window = 5,
   cv = 10,
-  plot = TRUE,
   verbose = TRUE
 ) {
   check_read_data(.data)
@@ -198,10 +197,21 @@ resting_metabolic_rate <- function(
     }
   }
 
-  if (plot) {
-    out$plot <- list(plot_rmr(breaths, all_minutes, out, discard, window, unit_of(.data, vo2_column)))
-  }
+  ## what autoplot() draws
+  attr(out, "behind") <- list(
+    breaths = breaths, minutes = all_minutes, discard = discard, window = window, unit = unit_of(.data, vo2_column)
+  )
+  class(out) <- c("whippr_rmr", class(out))
   out
+}
+
+#' @rdname resting_metabolic_rate
+#' @param object The result of `resting_metabolic_rate()`.
+#' @param ... Not used.
+#' @export
+autoplot.whippr_rmr <- function(object, ...) {
+  behind <- attr(object, "behind")
+  plot_rmr(behind$breaths, behind$minutes, object, behind$discard, behind$window, behind$unit)
 }
 
 ## The breaths and the minute values over time, with the minutes left out, the window kept and the RMR

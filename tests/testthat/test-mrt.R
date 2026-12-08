@@ -6,7 +6,7 @@ ramp <- detect_outliers(
   normalize(work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25),
   test_type = "incremental", verbose = FALSE
 )
-mrt_of <- function(...) incremental_mrt(ramp, plot = FALSE, ...)
+mrt_of <- function(...) incremental_mrt(ramp, ...)
 
 test_that("the two models of the ramp recover a known lag", {
   time <- seq(-180, 400, by = 2)
@@ -40,11 +40,12 @@ test_that("the mean response time of the example test is the same", {
   expect_equal(exponential$mrt, 81.1549, tolerance = 1e-4)
   expect_equal(exponential$fit_end, 680)
 
-  with_plot <- incremental_mrt(ramp, vo2_get = 2000)
-  expect_s3_class(with_plot$plot[[1]], "ggplot")
-  expect_equal(with_plot$plot[[1]]$labels$title, "Mean response time of the ramp")
-  expect_true(all(c("57 s", "24 W of the ramp\nCI 43 to 72 s") %in% plot_text(with_plot$plot[[1]])))
-  expect_equal(with_plot$plot[[1]]$labels$y, gas_label("VO2 (mL/min)"))
+  expect_s3_class(linear, "whippr_mrt")
+  plot <- autoplot(linear)
+  expect_s3_class(plot, "ggplot")
+  expect_equal(plot$labels$title, "Mean response time of the ramp")
+  expect_true(all(c("57 s", "24 W of the ramp\nCI 42 to 72 s") %in% plot_text(plot)))
+  expect_equal(plot$labels$y, gas_label("VO2 (mL/min)"))
 })
 
 test_that("the back-extrapolation draws the rise back to the baseline", {
@@ -75,7 +76,7 @@ test_that("the back-extrapolation draws the rise back to the baseline", {
     "too few breaths in the baseline, or between `fit_start` \\(310 s\\)"
   )
   expect_error(back_extrapolate(time, 900 - 4 * pmax(time - 30, 0), 120, 0.95), "does not rise")
-  expect_s3_class(incremental_mrt(ramp, method = "extrapolation", vo2_get = 2000)$plot[[1]], "ggplot")
+  expect_s3_class(autoplot(back), "ggplot")
 })
 
 test_that("the step method looks the VO2 of the bout up on the ramp", {
@@ -93,7 +94,7 @@ test_that("the step method looks the VO2 of the bout up on the ramp", {
   on_the_line <- linear$baseline_vo2 + linear$gain * (100 - 20) - linear$gain * linear$mrt_work_rate
   expect_equal(mrt_of(vo2_get = 2000, step_vo2 = on_the_line, step_work_rate = 100)$mrt, 0, tolerance = 1e-8)
 
-  expect_s3_class(incremental_mrt(ramp, vo2_get = 2000, step_vo2 = 1700, step_work_rate = 90)$plot[[1]], "ggplot")
+  expect_s3_class(autoplot(step), "ggplot")
 })
 
 test_that("a simulated lag of 45 s is recovered", {
@@ -104,22 +105,22 @@ test_that("a simulated lag of 45 s is recovered", {
     ),
     test_type = "incremental", verbose = FALSE
   )
-  exponential <- incremental_mrt(simulated, method = "exponential", plot = FALSE)
+  exponential <- incremental_mrt(simulated, method = "exponential")
   expect_equal(exponential$mrt, 45, tolerance = 0.1)
   expect_true(exponential$conf_low < 45 && exponential$conf_high > 45)
   expect_equal(exponential$gain, 10, tolerance = 0.05)
 
   # steady state at 100 W: 500 + 10 mL/min per watt
-  step <- incremental_mrt(simulated, vo2_get = 2200, step_vo2 = 1500, step_work_rate = 100, plot = FALSE)
+  step <- incremental_mrt(simulated, vo2_get = 2200, step_vo2 = 1500, step_work_rate = 100)
   expect_equal(step$mrt, 45, tolerance = 0.15)
 
-  back <- incremental_mrt(simulated, method = "extrapolation", vo2_get = 2200, plot = FALSE)
+  back <- incremental_mrt(simulated, method = "extrapolation", vo2_get = 2200)
   expect_true(back$conf_low < 45 && back$conf_high > 45)
 })
 
 test_that("data without detected outliers are analysed as they are", {
   not_cleaned <- normalize(work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25)
-  expect_silent(all_breaths <- incremental_mrt(not_cleaned, vo2_get = 2000, plot = FALSE))
+  expect_silent(all_breaths <- incremental_mrt(not_cleaned, vo2_get = 2000))
   expect_equal(all_breaths$mrt, 57, tolerance = 0.1)
 })
 

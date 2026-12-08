@@ -2,6 +2,7 @@
 % Please edit documentation in R/maod.R
 \name{maod}
 \alias{maod}
+\alias{autoplot.whippr_maod}
 \title{Maximal accumulated oxygen deficit}
 \usage{
 maod(
@@ -13,9 +14,10 @@ maod(
   vo2_rest = NULL,
   body_mass = NULL,
   vo2_column = "VO2",
-  plot = TRUE,
   verbose = TRUE
 )
+
+\method{autoplot}{whippr_maod}(object, ...)
 }
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()} (or \code{simulate_vo2()}) that hold the supramaximal bout.}
@@ -34,15 +36,18 @@ al., 2010). Default (\code{NULL}) fits the intercept too, as Medbø et al. (1988
 
 \item{vo2_column}{The name (quoted) of the VO2 column. Default to \code{"VO2"}.}
 
-\item{plot}{Whether to draw the line and the bout. Default to \code{TRUE}.}
-
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
+
+\item{object}{The result of \code{maod()}.}
+
+\item{...}{Not used.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} with one row. Two kinds of columns hold oxygen: the rates (\code{slope},
 \code{intercept}, \code{demand}) are in the unit of \code{vo2_column}, mL/min or L/min, and the volumes (\code{accumulated_demand},
 \code{accumulated_vo2}, \code{maod}, \code{maod_low}, \code{maod_high}) are in litres (L) whatever the unit of the file. The attribute
-\code{units} of the result gives the unit of every column, and a message gives the MAOD with its unit.
+\code{units} of the result gives the unit of every column, and a message gives the MAOD with its unit. \code{\link[=autoplot]{autoplot()}}
+draws the line and the bout.
 \item{slope}{The slope of the line, in the unit of VO2 per W.}
 \item{intercept}{The VO2 of the line at 0 W, a rate, in the unit of VO2.}
 \item{n_points}{The number of steady states.}
@@ -53,7 +58,6 @@ a \link[tibble:tibble-package]{tibble} with one row. Two kinds of columns hold o
 \item{maod}{The deficit, a volume, in L.}
 \item{maod_low, maod_high}{The limits of its confidence interval from the line (95 percent), in L.}
 \item{maod_relative}{The deficit per kg of body mass, in mL/kg, with \code{body_mass}.}
-\item{plot}{The plot, with \code{plot = TRUE}.}
 }
 \description{
 Estimates the anaerobic capacity as the maximal accumulated O2 deficit (MAOD) of Medbø et al. (1988): the oxygen
@@ -116,10 +120,11 @@ set.seed(1)
 steady <- data.frame(work_rate = seq(30, 160, length.out = 10))
 steady$VO2 <- 552 + 10 * steady$work_rate + rnorm(10, 0, 40)
 
-maod(
+deficit <- maod(
   bout, steady, bout_start = 300, bout_end = 450, bout_work_rate = 350, vo2_rest = 552,
   body_mass = 70
 )
+autoplot(deficit)
 }
 \references{
 Medbø, J. I., Mohn, A.-C., Tabata, I., Bahr, R., Vaage, O., & Sejersted, O. M. (1988). Anaerobic capacity

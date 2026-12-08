@@ -17,7 +17,6 @@
 #' @param fit_level The confidence level of the interval. Default to `0.95`.
 #' @param vo2_column The name (quoted) of the column containing the absolute oxygen uptake (VO2) data. Default to
 #' `"VO2"`.
-#' @param plot A boolean indicating whether to produce a plot of the fit. Default to `TRUE`.
 #'
 #' @details
 #' **`"step"`** (Iannetta et al., 2019a). A bout at a constant work rate below the gas exchange threshold is
@@ -62,10 +61,11 @@
 #' wider interval. A real response is not first order (Keir et al., 2016), which the `"step"` method does not
 #' assume.
 #'
-#' @return a [tibble][tibble::tibble-package] with one row: `method`, `mrt` (the lag in seconds), `mrt_work_rate`
-#' (the lag in watts), `conf_low` and `conf_high` (the confidence interval of `mrt`, not for `"step"`),
-#' `baseline_vo2`, `gain` (the rise in VO2 per watt of the fitted ramp), `fit_end` (the end of the
-#' fitted data, in seconds from the start of the ramp), and `plot` if `plot = TRUE`.
+#' @return a `whippr_mrt` [tibble][tibble::tibble-package] with one row: `method`, `mrt` (the lag in seconds),
+#' `mrt_work_rate` (the lag in watts), `conf_low` and `conf_high` (the confidence interval of `mrt`, not for
+#' `"step"`), `baseline_vo2`, `gain` (the rise in VO2 per watt of the fitted ramp) and `fit_end` (the end of the
+#' fitted data, in seconds from the start of the ramp). [autoplot()] draws the breaths that were fitted, the fit and
+#' the mean response time.
 #'
 #' @references
 #' Boone, J., & Bourgois, J. (2012). The oxygen uptake response to incremental ramp exercise: methodogical and
@@ -111,8 +111,10 @@
 #' ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 #'
 #' ## with a gas exchange threshold of 2000 mL/min, identified elsewhere
-#' incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
-#' incremental_mrt(ramp, method = "exponential", plot = FALSE)
+#' mrt <- incremental_mrt(ramp, vo2_get = 2000)
+#' mrt
+#' autoplot(mrt)
+#' incremental_mrt(ramp, method = "exponential")
 incremental_mrt <- function(
   .data,
   method = NULL,
@@ -121,8 +123,7 @@ incremental_mrt <- function(
   step_work_rate = NULL,
   fit_start = 120,
   fit_level = 0.95,
-  vo2_column = "VO2",
-  plot = TRUE
+  vo2_column = "VO2"
 ) {
   if (is.null(method)) method <- if (is.null(step_vo2)) "linear" else "step"
   method <- match.arg(method, c("step", "linear", "extrapolation", "exponential"))
@@ -175,11 +176,21 @@ incremental_mrt <- function(
     gain = fit$slope / ramp$rate,
     fit_end = fit_end
   )
-  if (plot) {
-    mrt_plot <- plot_mrt(fitted, fit$curve, out, step_vo2, vo2_column, unit_of(.data, vo2_column))
-    out$plot <- list(mrt_plot)
-  }
+  ## what autoplot() draws
+  attr(out, "behind") <- list(
+    fitted = fitted, curve = fit$curve, step_vo2 = step_vo2, vo2_column = vo2_column, unit = unit_of(.data, vo2_column)
+  )
+  class(out) <- c("whippr_mrt", class(out))
   out
+}
+
+#' @rdname incremental_mrt
+#' @param object The result of `incremental_mrt()`.
+#' @param ... Not used.
+#' @export
+autoplot.whippr_mrt <- function(object, ...) {
+  behind <- attr(object, "behind")
+  plot_mrt(behind$fitted, behind$curve, object, behind$step_vo2, behind$vo2_column, behind$unit)
 }
 
 ## What `incremental_mrt()` needs from a fit of `fit_ramp()`: the estimates, half the width of the
@@ -349,7 +360,7 @@ back_extrapolate <- function(time, vo2, start, level) {
 #' ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 #'
 #' ## with thresholds at 2000 and 2900 mL/min, identified elsewhere
-#' mrt <- incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
+#' mrt <- incremental_mrt(ramp, vo2_get = 2000)
 #' incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000)
 incremental_work_rate <- function(
   .data,

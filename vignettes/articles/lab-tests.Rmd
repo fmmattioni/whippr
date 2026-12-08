@@ -109,7 +109,7 @@ medbo <- maod(bout, steady, bout_start = 300, bout_end = bout_end, bout_work_rat
 medbo |>
   select(demand, bout_duration, accumulated_demand, accumulated_vo2, maod, maod_low, maod_high, maod_relative) |>
   print(width = Inf)
-medbo$plot[[1]]
+autoplot(medbo)
 ```
 
 The left panel is step 1 and 2: the ten steady states, the line through them, and the line extended (dashed) to 350 W.
@@ -157,12 +157,11 @@ simulator_maod
 lines <- bind_rows(
   "fitted intercept, 10 bouts" = medbo,
   "through 0 W, 10 bouts" = maod(
-    bout, steady, bout_start = 300, bout_end = bout_end, bout_work_rate = 350, vo2_rest = unloaded,
-    plot = FALSE, verbose = FALSE
+    bout, steady, bout_start = 300, bout_end = bout_end, bout_work_rate = 350, vo2_rest = unloaded, verbose = FALSE
   ),
   "fitted intercept, 5 bouts below the threshold" = suppressWarnings(maod(
     bout, filter(steady, work_rate < 150), bout_start = 300, bout_end = bout_end, bout_work_rate = 350,
-    plot = FALSE, verbose = FALSE
+    verbose = FALSE
   )),
   .id = "line"
 ) |>

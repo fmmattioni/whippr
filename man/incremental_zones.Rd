@@ -92,7 +92,7 @@ ramp <- incremental_normalize(
   baseline_intensity = 20,
   ramp_increase = 25
 )
-mrt <- incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
+mrt <- incremental_mrt(ramp, vo2_get = 2000)
 ## with thresholds at 2000 and 2900 mL/min, identified by eye
 zones <- incremental_zones(ramp, vo2_get = 2000, vo2_rcp = 2900, mrt = mrt)
 zones

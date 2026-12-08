@@ -2,6 +2,7 @@
 % Please edit documentation in R/rmr.R
 \name{resting_metabolic_rate}
 \alias{resting_metabolic_rate}
+\alias{autoplot.whippr_rmr}
 \title{Resting metabolic rate}
 \usage{
 resting_metabolic_rate(
@@ -16,9 +17,10 @@ resting_metabolic_rate(
   discard = 5,
   window = 5,
   cv = 10,
-  plot = TRUE,
   verbose = TRUE
 )
+
+\method{autoplot}{whippr_rmr}(object, ...)
 }
 \arguments{
 \item{.data}{The data of a measurement at rest, breath by breath or from a mixing chamber, retrieved from
@@ -39,15 +41,17 @@ Default to \code{NULL}. See \code{Details}.}
 
 \item{cv}{The highest coefficient of variation of VO2 and of VCO2 in a steady state, in \%. Default to \code{10}.}
 
-\item{plot}{A boolean indicating whether to produce a plot of the measurement. Default to \code{TRUE}.}
-
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
+
+\item{object}{The result of \code{resting_metabolic_rate()}.}
+
+\item{...}{Not used.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} with the \code{rmr} (kcal/day), and the \code{vo2}, \code{vco2} (in the unit of the
 file) and \code{rq} of the window that was kept; the \code{window_start} and \code{window_end} of that window (s); its \code{cv_vo2}
 and \code{cv_vco2} (\%); \code{steady}, whether both are \code{cv} or less; the \code{predicted} RMR (kcal/day) and the RMR as a
-\code{percent_predicted}; and \code{plot} if \code{plot = TRUE}.
+\code{percent_predicted}. \code{\link[=autoplot]{autoplot()}} draws the measurement, with the minutes left out and the minutes kept.
 }
 \description{
 From a measurement at rest, finds the steadiest minutes and calculates the resting metabolic rate (RMR) from their
@@ -96,7 +100,8 @@ resting <- data.frame(t = time, VO2 = vo2, VCO2 = 0.82 * vo2 + rnorm(length(time
 write.csv(resting, path, row.names = FALSE)
 
 rest <- read_data(path)
-resting_metabolic_rate(rest, body_mass = 70, height = 175, age = 30, sex = "male")
+rmr <- resting_metabolic_rate(rest, body_mass = 70, height = 175, age = 30, sex = "male")
+autoplot(rmr)
 }
 \references{
 Compher, C., Frankenfield, D., Keim, N., & Roth-Yousey, L. (2006). Best practice methods to apply to measurement of

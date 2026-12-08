@@ -271,7 +271,6 @@ test_that("the diagnostics summarise the fit and plot it", {
 })
 
 test_that("the derived values are drawn on the data, one panel each", {
-  expect_identical(autoplot(moderate), moderate$plot_model[[1]])
   values <- stats::setNames(moderate$model_derived[[1]]$estimate, moderate$model_derived[[1]]$term)
 
   # moderate: the mean response time, the time to steady state and the O2 deficit

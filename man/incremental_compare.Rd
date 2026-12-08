@@ -94,7 +94,7 @@ ramp <- function(vo2max, seed) {
   simulate_vo2(c(240, 840), c(20, 20), c(20, 370), vo2max = vo2max, seed = seed) |>
     vo2_max(
       incremental_type = "ramp", has_baseline = TRUE, baseline_length = 240, work_rate_magic = TRUE,
-      baseline_intensity = 20, ramp_increase = 25, plot = FALSE, verbose = FALSE
+      baseline_intensity = 20, ramp_increase = 25, verbose = FALSE
     )
 }
 incremental_compare(

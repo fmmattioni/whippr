@@ -61,7 +61,7 @@ test_that("the kinetics plot labels the time constant and the slow component", {
     kin, "moderate", protocol_onsets = c(360, 1080, 1800), protocol_baseline_length = 360,
     protocol_transition_length = 360, cleaning_baseline_fit = c("linear", "exponential", "exponential"), verbose = FALSE
   )
-  response <- moderate$plot_model[[1]][[1]]
+  response <- autoplot(moderate)[[1]]
   expect_true(all(c("τ 20.1 s", "95% CI 17.0 to 23.1 s\n63% of the response at 33 s") %in% plot_text(response)))
   expect_equal(response$labels$y, gas_label("VO2 (mL/min)"))
 
@@ -69,7 +69,7 @@ test_that("the kinetics plot labels the time constant and the slow component", {
     simulate_heavy(c(300, 1500)), "heavy", protocol_onsets = c(300, 1500), protocol_baseline_length = 240,
     protocol_transition_length = 480, verbose = FALSE
   )
-  expect_true(any(grepl("^slow component [0-9]+$", plot_text(heavy$plot_model[[1]][[1]]))))
+  expect_true(any(grepl("^slow component [0-9]+$", plot_text(autoplot(heavy)[[1]]))))
 })
 
 test_that("labels get the symbols of gas exchange, and plain labels stay as they are", {

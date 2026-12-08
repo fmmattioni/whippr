@@ -424,7 +424,7 @@ too_high_fit <- vo2_kinetics(
 
 kinetics_checks(too_high_fit)
 kinetics_fit_quality(too_high_fit)
-too_high_fit$plot_model[[1]]
+autoplot(too_high_fit)
 ```
 
 ```{r too-high-values, include = FALSE}
@@ -479,7 +479,7 @@ too_soon_fit <- vo2_kinetics(
 kinetics_checks(too_soon_fit)
 kinetics_transitions(too_soon_fit) |>
   select(transition, baseline, baseline_slope, tau, tau_interval, flags)
-too_soon_fit$plot_outliers[[1]]
+autoplot(too_soon_fit, type = "outliers")
 ```
 
 ```{r too-soon-values, include = FALSE}

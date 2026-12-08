@@ -19,7 +19,6 @@
 #' @param vo2_column The name (quoted) of the VO2 column. Default to `"VO2"`.
 #' @param fit_phase_1_length How many seconds after the end of exercise are left out of the fit. Default to `20`,
 #'   as in Özyener et al. (2001).
-#' @param plot Whether to draw the recovery. Default to `TRUE`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
 #' @details # The EPOC
@@ -72,7 +71,8 @@
 #' @return a [tibble][tibble::tibble-package] with one row. Two kinds of columns hold oxygen: the volumes (`epoc`,
 #'   `volume_fast`, `volume_slow`) are in litres (L) whatever the unit of the file, and the rates (the columns that end
 #'   in `_vo2`, and the amplitudes) are in the unit of `vo2_column`, mL/min or L/min. The attribute `units` of the
-#'   result gives the unit of every column, and a message gives the EPOC with its unit.
+#'   result gives the unit of every column, and a message gives the EPOC with its unit. [autoplot()] draws the
+#'   recovery.
 #' \item{epoc}{The EPOC, a volume of oxygen, in L.}
 #' \item{recovery_duration}{The length of the recovery that was measured, in s.}
 #' \item{baseline_vo2}{The baseline as it was given, a rate, in the unit of VO2.}
@@ -84,7 +84,6 @@
 #' \item{amplitude_fast, tau_fast, volume_fast}{The first exponential: its amplitude (a rate, in the unit of VO2), its
 #' time constant (s) and the volume of oxygen under it (L).}
 #' \item{amplitude_slow, tau_slow, volume_slow}{The same for the second exponential, when there is one.}
-#' \item{plot}{The plot, with `plot = TRUE`.}
 #'
 #' @references
 #' Bahr, R., & Sejersted, O. M. (1991). Effect of intensity of exercise on excess postexercise O2 consumption.
@@ -121,7 +120,8 @@
 #' ## 10 min at 200 W (heavy), then 20 min of recovery at 20 W
 #' heavy <- simulate_vo2(duration = c(360, 600, 1200), work_rate = c(20, 200, 20), seed = 1)
 #' ## the baseline is the VO2 of cycling at 20 W in the simulation
-#' epoc(heavy, exercise_end = 960, baseline_vo2 = 5.89 * 70 + 140 + 10 * 20)
+#' recovery <- epoc(heavy, exercise_end = 960, baseline_vo2 = 5.89 * 70 + 140 + 10 * 20)
+#' autoplot(recovery)
 epoc <- function(
   .data,
   exercise_end,
@@ -129,7 +129,6 @@ epoc <- function(
   recovery_end = NULL,
   vo2_column = "VO2",
   fit_phase_1_length = 20,
-  plot = TRUE,
   verbose = TRUE
 ) {
   check_read_data(.data)
@@ -216,12 +215,26 @@ epoc <- function(
     }
   }
 
-  if (plot) {
-    shown <- !is.na(time) & time >= exercise_end - 30 & time <= recovery_end
-    data <- data.frame(x = time[shown] - exercise_end, y = vo2[shown])
-    out$plot <- list(plot_epoc(data, fits[[model]], out, fit_phase_1_length, vo2_column, rate))
-  }
+  ## what autoplot() draws: the breaths from the last 30 s of exercise, and the fit
+  shown <- !is.na(time) & time >= exercise_end - 30 & time <= recovery_end
+  attr(out, "behind") <- list(
+    data = data.frame(x = time[shown] - exercise_end, y = vo2[shown]), fit = fits[[model]],
+    fit_phase_1_length = fit_phase_1_length, vo2_column = vo2_column
+  )
+  class(out) <- c("whippr_epoc", class(out))
   out
+}
+
+#' @rdname epoc
+#' @param object The result of `epoc()`.
+#' @param ... Not used.
+#' @export
+autoplot.whippr_epoc <- function(object, ...) {
+  behind <- attr(object, "behind")
+  plot_epoc(
+    behind$data, behind$fit, object, behind$fit_phase_1_length, behind$vo2_column,
+    attr(object, "units")[["baseline_vo2"]]
+  )
 }
 
 ## The breaths of the recovery, the fitted curve, and the area above the baseline

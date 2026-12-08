@@ -540,7 +540,7 @@ ramp_sim_test <- ramp_sim |>
     incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20,
     ramp_increase = 25
   )
-mrt_sim <- incremental_mrt(ramp_sim_test, vo2_get = vo2_get_sim, plot = FALSE)
+mrt_sim <- incremental_mrt(ramp_sim_test, vo2_get = vo2_get_sim)
 translated <- incremental_work_rate(
   ramp_sim_test, vo2 = c(GET = vo2_get_sim, RCP = vo2_rcp_sim), mrt = mrt_sim, vo2_get = vo2_get_sim
 )
@@ -647,7 +647,7 @@ mrt <- incremental_mrt(ramp, vo2_get = 2000)
 mrt |>
   select(method, mrt, mrt_work_rate, conf_low, conf_high) |>
   as_table()
-mrt$plot[[1]]
+autoplot(mrt)
 ```
 
 The lag of this test is `r round(mrt$mrt)` s, or `r round(mrt$mrt_work_rate)` W of the ramp, with a 95% confidence

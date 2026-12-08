@@ -2,6 +2,7 @@
 % Please edit documentation in R/epoc.R
 \name{epoc}
 \alias{epoc}
+\alias{autoplot.whippr_epoc}
 \title{Excess post-exercise oxygen consumption}
 \usage{
 epoc(
@@ -11,9 +12,10 @@ epoc(
   recovery_end = NULL,
   vo2_column = "VO2",
   fit_phase_1_length = 20,
-  plot = TRUE,
   verbose = TRUE
 )
+
+\method{autoplot}{whippr_epoc}(object, ...)
 }
 \arguments{
 \item{.data}{Data retrieved from \code{read_data()} (or \code{simulate_vo2()}) that hold the last 30 s of exercise and the
@@ -33,15 +35,18 @@ the data.}
 \item{fit_phase_1_length}{How many seconds after the end of exercise are left out of the fit. Default to \code{20},
 as in Özyener et al. (2001).}
 
-\item{plot}{Whether to draw the recovery. Default to \code{TRUE}.}
-
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
+
+\item{object}{The result of \code{epoc()}.}
+
+\item{...}{Not used.}
 }
 \value{
 a \link[tibble:tibble-package]{tibble} with one row. Two kinds of columns hold oxygen: the volumes (\code{epoc},
 \code{volume_fast}, \code{volume_slow}) are in litres (L) whatever the unit of the file, and the rates (the columns that end
 in \verb{_vo2}, and the amplitudes) are in the unit of \code{vo2_column}, mL/min or L/min. The attribute \code{units} of the
-result gives the unit of every column, and a message gives the EPOC with its unit.
+result gives the unit of every column, and a message gives the EPOC with its unit. \code{\link[=autoplot]{autoplot()}} draws the
+recovery.
 \item{epoc}{The EPOC, a volume of oxygen, in L.}
 \item{recovery_duration}{The length of the recovery that was measured, in s.}
 \item{baseline_vo2}{The baseline as it was given, a rate, in the unit of VO2.}
@@ -53,7 +58,6 @@ result gives the unit of every column, and a message gives the EPOC with its uni
 \item{amplitude_fast, tau_fast, volume_fast}{The first exponential: its amplitude (a rate, in the unit of VO2), its
 time constant (s) and the volume of oxygen under it (L).}
 \item{amplitude_slow, tau_slow, volume_slow}{The same for the second exponential, when there is one.}
-\item{plot}{The plot, with \code{plot = TRUE}.}
 }
 \description{
 Measures the excess post-exercise oxygen consumption (EPOC): the oxygen taken up after exercise above a baseline,
@@ -116,7 +120,8 @@ level the fit heads to; the measured \code{epoc} also counts the gap between tha
 ## 10 min at 200 W (heavy), then 20 min of recovery at 20 W
 heavy <- simulate_vo2(duration = c(360, 600, 1200), work_rate = c(20, 200, 20), seed = 1)
 ## the baseline is the VO2 of cycling at 20 W in the simulation
-epoc(heavy, exercise_end = 960, baseline_vo2 = 5.89 * 70 + 140 + 10 * 20)
+recovery <- epoc(heavy, exercise_end = 960, baseline_vo2 = 5.89 * 70 + 140 + 10 * 20)
+autoplot(recovery)
 }
 \references{
 Bahr, R., & Sejersted, O. M. (1991). Effect of intensity of exercise on excess postexercise O2 consumption.

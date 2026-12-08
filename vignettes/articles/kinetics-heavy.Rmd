@@ -325,7 +325,7 @@ fit <- vo2_kinetics(
 )
 
 fit$model_summary[[1]]
-fit$plot_model[[1]]
+autoplot(fit)
 ```
 
 ```{r heavy-values, include = FALSE}
@@ -372,7 +372,7 @@ ends: the time constant, the half-width of its confidence interval, and the mean
 sit from the curve, on average).
 
 ```{r heavy-window, fig.height = 6}
-fit$plot_window[[1]]
+autoplot(fit, type = "window")
 ```
 
 ```{r window-values, include = FALSE}
@@ -596,7 +596,7 @@ bi <- vo2_kinetics(
 
 bi$model_summary[[1]]
 bi$model_derived[[1]]
-bi$plot_model[[1]]
+autoplot(bi)
 ```
 
 The simulator has a phase I, so the three-exponential model has something to find:
@@ -694,7 +694,7 @@ severe <- vo2_kinetics(
   verbose = FALSE
 )
 
-severe$plot_model[[1]]
+autoplot(severe)
 severe$model_derived[[1]]
 kinetics_checks(severe)
 ```
@@ -733,11 +733,11 @@ constant is `r sprintf("%.1f", severe_tau)` s against the simulated `r sim$tau`
 s`r if (residuals_warn) ", and the residuals check warns" else ""`. With
 the end given with `fit_transition_length` at `r sim$slow_delay` s, it is
 `r sprintf("%.1f", value(severe_given$model_summary[[1]], "tau"))` s. In real data you do not know where the slow
-component starts: look at `severe$plot_window[[1]]` and the residuals of `kinetics_diagnostics()`, and choose the end
+component starts: look at `autoplot(severe, type = "window")` and the residuals of `kinetics_diagnostics()`, and choose the end
 where the time constant starts to leave its level.
 
 ```{r severe-window, fig.height = 6}
-severe$plot_window[[1]]
+autoplot(severe, type = "window")
 ```
 
 ## Check the analysis

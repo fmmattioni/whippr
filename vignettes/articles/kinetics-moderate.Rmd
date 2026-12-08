@@ -242,7 +242,7 @@ kinetics <- vo2_kinetics(
 )
 
 kinetics$model_summary[[1]]
-kinetics$plot_model[[1]]
+autoplot(kinetics)
 ```
 
 ```{r, include = FALSE}
@@ -283,7 +283,7 @@ kinetics$model_derived[[1]]
 2. `process_data()` removes the outliers and puts the transitions together: each one is interpolated to every second
    (a value is filled in for each second between the breaths), the transitions are averaged second by second (an
    **ensemble average**), and the average is cut into bins of `fit_bin_average` seconds.
-3. `perform_kinetics()` fits the model and draws the plot.
+3. `perform_kinetics()` fits the model, which `autoplot()` draws.
 
 ```{r}
 by_steps <- df |>
@@ -838,7 +838,7 @@ auto <- vo2_kinetics(
   cleaning_baseline_fit = c("linear", "exponential", "exponential"),
   fit_transition_length = "auto"
 )
-auto$plot_window[[1]]
+autoplot(auto, type = "window")
 auto$model_summary[[1]] |>
   filter(term == "tau")
 ```

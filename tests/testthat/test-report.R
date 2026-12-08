@@ -103,7 +103,7 @@ test_that("incremental_report writes one self-contained page with every section 
   )
   expect_match(html, sprintf("(%.0f%% of predicted)", 100 * peak$heart_rate_max / (202 - 0.72 * 30)), fixed = TRUE)
   # the thresholds with the constant work rates of incremental_work_rate()
-  mrt <- incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
+  mrt <- incremental_mrt(ramp, vo2_get = 2000)
   rates <- incremental_work_rate(ramp, c(GET = 2000, RCP = 2900), mrt, 2000, verbose = FALSE)
   expect_match(html, sprintf("%.0f W constant", rates$work_rate[1]), fixed = TRUE)
   expect_match(html, sprintf("%.0f W constant", rates$work_rate[2]), fixed = TRUE)
@@ -206,7 +206,6 @@ test_that("the report reads the columns it is given, and draws its figures in th
   on.exit(options(old))
   report <- cpet_start(ramp, vo2_get = 2000, vo2_rcp = 2900, vo2_column = "VO2abs", heart_rate_column = "none")
   expect_equal(getOption("whippr.style"), "night")
-  expect_equal(report$peak$plot[[1]]$theme$plot.background$fill, whippr_colours("light")[["paper"]])
   expect_true(is.na(report$peak$heart_rate_max))
   # a heart rate column of zeros (no chest strap) counts as missing
   ramp$HR <- 0

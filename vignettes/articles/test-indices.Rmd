@@ -692,7 +692,6 @@ max_test <- vo2_max(
   work_rate_magic = TRUE,
   baseline_intensity = 20,
   ramp_increase = 25,
-  plot = FALSE,
   verbose = FALSE
 )
 

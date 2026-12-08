@@ -29,7 +29,7 @@ test_that("data cleaned by hand go on to the next steps", {
     baseline_intensity = 20,
     ramp_increase = 25
   )
-  none <- perform_max(set_outliers(ramp_normalized, rows = integer()), plot = FALSE, verbose = FALSE)
+  none <- perform_max(set_outliers(ramp_normalized, rows = integer()), verbose = FALSE)
   expect_equal(none$vo2max_absolute, 3493.312966)
 
   # outliers are detected on data without outliers

@@ -159,7 +159,7 @@ linear <- incremental_mrt(ramp, method = "linear", vo2_get = 2000)
 linear |>
   select(method, mrt, mrt_work_rate, conf_low, conf_high) |>
   as_table()
-linear$plot[[1]]
+autoplot(linear)
 ```
 
 **Linear.** A flat baseline and a straight rise are fitted to V̇O<sub>2</sub> against time, from 3 minutes before the
@@ -184,8 +184,8 @@ $$\dot{V}O_2(t) = \text{baseline} + S \cdot \left(t - \tau' \left(1 - e^{-t/\tau
 where *S* is the rise of V̇O<sub>2</sub> per second and τ' the lag. It needs no GET.
 
 ```{r}
-extrapolation <- incremental_mrt(ramp, method = "extrapolation", vo2_get = 2000, plot = FALSE)
-exponential <- incremental_mrt(ramp, method = "exponential", plot = FALSE)
+extrapolation <- incremental_mrt(ramp, method = "extrapolation", vo2_get = 2000)
+exponential <- incremental_mrt(ramp, method = "exponential")
 
 bind_rows(linear, extrapolation, exponential) |>
   select(method, mrt, mrt_work_rate, conf_low, conf_high) |>
@@ -221,7 +221,7 @@ ramp_sim_test <- simulate_vo2(duration = c(240, 1200), work_rate = c(20, 20), wo
 vo2_get_sim <- unloaded + 10 * 150
 
 step <- incremental_mrt(
-  ramp_sim_test, vo2_get = vo2_get_sim, step_vo2 = bout_vo2, step_work_rate = 100, plot = FALSE
+  ramp_sim_test, vo2_get = vo2_get_sim, step_vo2 = bout_vo2, step_work_rate = 100
 )
 step |>
   select(method, mrt, mrt_work_rate) |>
@@ -305,11 +305,11 @@ estimate <- function(seed, ...) {
 
   bind_rows(
     incremental_mrt(
-      ramp_test, method = "step", vo2_get = vo2_get_sim, step_vo2 = bout_vo2, step_work_rate = 100, plot = FALSE
+      ramp_test, method = "step", vo2_get = vo2_get_sim, step_vo2 = bout_vo2, step_work_rate = 100
     ),
-    incremental_mrt(ramp_test, method = "linear", vo2_get = vo2_get_sim, plot = FALSE),
-    incremental_mrt(ramp_test, method = "extrapolation", vo2_get = vo2_get_sim, plot = FALSE),
-    incremental_mrt(ramp_test, method = "exponential", plot = FALSE)
+    incremental_mrt(ramp_test, method = "linear", vo2_get = vo2_get_sim),
+    incremental_mrt(ramp_test, method = "extrapolation", vo2_get = vo2_get_sim),
+    incremental_mrt(ramp_test, method = "exponential")
   ) |>
     select(method, mrt, conf_low, conf_high)
 }
@@ -720,7 +720,7 @@ The ramp reaches that V̇O<sub>2</sub> later, at a higher work rate. The differe
 
 ```{r srs-lag}
 mrt_srs <- incremental_mrt(
-  ramp_srs, method = "step", vo2_get = vo2_get_sim, step_vo2 = moderate_vo2, step_work_rate = 100, plot = FALSE
+  ramp_srs, method = "step", vo2_get = vo2_get_sim, step_vo2 = moderate_vo2, step_work_rate = 100
 )
 mrt_srs |>
   select(method, mrt, mrt_work_rate) |>

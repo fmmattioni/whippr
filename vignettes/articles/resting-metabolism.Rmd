@@ -164,7 +164,7 @@ rest
 ```{r rmr}
 rmr <- resting_metabolic_rate(rest, body_mass = 70, height = 175, age = 30, sex = "male")
 rmr |> select(rmr, vo2, vco2, rq, window_start, window_end, cv_vo2, cv_vco2, steady)
-rmr$plot[[1]]
+autoplot(rmr)
 ```
 
 The figure shows the breaths (circles) and the minute averages (lines). The first 5 minutes are left out, and the
@@ -347,7 +347,7 @@ push the RQ towards 1 ([Keir et al. 2022](https://doi.org/10.1007/s40279-021-015
 ```{r rq-check, message = TRUE}
 rest |>
   mutate(VCO2 = 1.12 * VCO2) |>
-  resting_metabolic_rate(plot = FALSE) |>
+  resting_metabolic_rate() |>
   select(rmr, rq)
 ```
 

@@ -737,7 +737,7 @@ ramp_test <- ramp |>
     incremental_type = "ramp", has_baseline = TRUE, baseline_length = 240,
     work_rate_magic = TRUE, baseline_intensity = 20, ramp_increase = 25
   )
-mrt_linear <- incremental_mrt(ramp_test, method = "linear", vo2_get = unloaded + 10 * 150, plot = FALSE)
+mrt_linear <- incremental_mrt(ramp_test, method = "linear", vo2_get = unloaded + 10 * 150)
 mrt_linear |> select(method, mrt, conf_low, conf_high)
 ```
 

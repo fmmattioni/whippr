@@ -97,7 +97,7 @@ ramp <- incremental_normalize(
 ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 
 ## with thresholds at 2000 and 2900 mL/min, identified elsewhere
-mrt <- incremental_mrt(ramp, vo2_get = 2000, plot = FALSE)
+mrt <- incremental_mrt(ramp, vo2_get = 2000)
 incremental_work_rate(ramp, vo2 = c(GET = 2000, RCP = 2900), mrt = mrt, vo2_get = 2000)
 }
 \references{

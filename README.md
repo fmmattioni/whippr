@@ -175,7 +175,7 @@ kinetics$model_summary[[1]]
 #> 2 Amp        2047.      12.7     162.   3.77e-59   2021.     2072. 
 #> 3 TD           13.3      1.40      9.46 7.32e-12     10.4      16.1
 #> 4 tau          20.1      1.53     13.1  2.82e-16     17.0      23.1
-kinetics$plot_model[[1]]
+autoplot(kinetics)
 ```
 
 <img src="man/figures/README-kinetics-1.png" alt="" width="100%" />
@@ -218,7 +218,7 @@ max_test <- vo2_max(
   verbose = FALSE
 )
 
-max_test$plot[[1]]
+autoplot(max_test)
 ```
 
 <img src="man/figures/README-vo2max-1.png" alt="" width="100%" />

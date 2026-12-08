@@ -197,7 +197,7 @@ normalize_ramp <- function(test, ...) {
 peak_work_rate <- function(ramp) {
   ramp |>
     detect_outliers(test_type = "incremental", verbose = FALSE) |>
-    perform_max(plot = FALSE, verbose = FALSE) |>
+    perform_max(verbose = FALSE) |>
     pull(work_rate_peak)
 }
 

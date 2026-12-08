@@ -126,7 +126,7 @@ kinetics <- vo2_kinetics(
 )
 
 kinetics$model_summary[[1]]
-kinetics$plot_model[[1]]
+autoplot(kinetics)
 ```
 
 `kinetics_checks()` then says whether the analysis can be trusted: whether the fit follows the data, how wide the
@@ -157,7 +157,7 @@ max_test <- vo2_max(
   verbose = FALSE
 )
 
-max_test$plot[[1]]
+autoplot(max_test)
 ```
 
 ## Learn more

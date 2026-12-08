@@ -34,6 +34,7 @@
 #'   verbose = FALSE
 #' )
 #' results
+#' autoplot(results)
 vo2_max <- function(
   .data,
   vo2_column = "VO2",
@@ -50,7 +51,6 @@ vo2_max <- function(
   age = NULL,
   lactate = NULL,
   rpe = NULL,
-  plot = TRUE,
   verbose = TRUE,
   ...
 ) {
@@ -80,7 +80,6 @@ vo2_max <- function(
     age = age,
     lactate = lactate,
     rpe = rpe,
-    plot = plot,
     verbose = verbose
   )
 }
@@ -112,7 +111,6 @@ vo2_max <- function(
 #' `Secondary criteria`.
 #' @param lactate,rpe The peak blood lactate after the test, in mmol/L, and the rating of perceived exertion at its
 #' end, on the Borg scale from 6 to 20, for the secondary criteria. Default to `NULL`.
-#' @param plot A boolean indicating whether to produce a plot with the summary results. Default to `TRUE`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
 #' @details # The highest values
@@ -265,7 +263,7 @@ vo2_max <- function(
 #' Knaier, R. (2020). New data-based cutoffs for maximal exercise criteria across the lifespan. Medicine & Science in
 #' Sports & Exercise, 52(9), 1915-1923. \doi{10.1249/MSS.0000000000002344}
 #'
-#' @return a [tibble][tibble::tibble-package] containing one row and the following columns:
+#' @return a `whippr_max` [tibble][tibble::tibble-package] containing one row and the following columns:
 #' \item{vo2max_absolute}{The highest VO2. It is a VO2max when `plateau` is `TRUE`, and a VO2peak otherwise.}
 #' \item{vo2max_relative}{The same for the VO2 relative to body mass.}
 #' \item{work_rate_peak}{The peak work rate (maximal aerobic power), in watts. See `Peak work rate`.}
@@ -277,8 +275,9 @@ vo2_max <- function(
 #' \item{expected_increase}{The increase in VO2 before the end of the test, in the same unit.}
 #' \item{test_duration}{The duration of the test, in seconds, without the baseline.}
 #' \item{averaging}{How VO2 and RER were averaged.}
-#' \item{plot}{The plot, if `plot = TRUE`.}
-#' The units of the columns of the file are in the `units` attribute. With `age`, `lactate` or `rpe`, the attribute
+#' The units of the columns are in the `units` attribute, named by column. [autoplot()] draws VO2 against the work
+#' rate (or the time) with the highest value and the lines of the plateau test. With `age`, `lactate` or `rpe`, the
+#' attribute
 #' `secondary_criteria` is a tibble with one row per criterion and cut-off: `criterion`, `value`, `cutoff`, `met`,
 #' `rule` (the cut-off in words) and `source` (`"classical"` or `"Wagner et al. (2020)"`).
 #'
@@ -311,15 +310,16 @@ vo2_max <- function(
 #' )
 #'
 #' ## analyze VO2max
-#' perform_max(
+#' results <- perform_max(
 #'   .data = data_ramp_outliers,
 #'   vo2_column = "VO2",
 #'   vo2_relative_column = "VO2/Kg",
 #'   heart_rate_column = "HR",
 #'   rer_column = "R",
-#'   plot = FALSE,
 #'   verbose = FALSE
 #' )
+#' results
+#' autoplot(results)
 #'
 #' ## with the age, the secondary criteria are reported (and not used)
 #' results <- perform_max(
@@ -345,7 +345,6 @@ perform_max <- function(
   age = NULL,
   lactate = NULL,
   rpe = NULL,
-  plot = TRUE,
   verbose = TRUE
 ) {
   average_method <- match.arg(average_method)
@@ -445,15 +444,25 @@ perform_max <- function(
     }
   }
 
-  if (plot) {
-    ## where the highest average was, on the axis of the plot
-    top <- which.max(averaged[[vo2_column]])
-    peak_x <- if (has_work_rate) averaged$work_rate[top] else averaged[[1]][top]
-    max_plot <- plot_max(breaths, vo2_column, out, level$lines, unit_of(.data, vo2_column), peak_x, plateau_cutoff)
-    out$plot <- list(max_plot)
-  }
-
+  ## what autoplot() draws: the breaths, the lines of the plateau test, and where the highest average was
+  top <- which.max(averaged[[vo2_column]])
+  attr(out, "behind") <- list(
+    breaths = breaths, vo2_column = vo2_column, lines = level$lines, unit = vo2_unit,
+    peak_x = if (has_work_rate) averaged$work_rate[top] else averaged[[1]][top], cutoff = plateau_cutoff
+  )
+  class(out) <- c("whippr_max", class(out))
   out
+}
+
+#' @rdname perform_max
+#' @param object The result of `perform_max()` or `vo2_max()`.
+#' @param ... Not used.
+#' @export
+autoplot.whippr_max <- function(object, ...) {
+  behind <- attr(object, "behind")
+  plot_max(
+    behind$breaths, behind$vo2_column, object, behind$lines, behind$unit, behind$peak_x, behind$cutoff
+  )
 }
 
 #' The secondary criteria of a maximal test

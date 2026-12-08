@@ -107,7 +107,7 @@ max_test |>
   select(vo2max_absolute, vo2max_relative, work_rate_peak, heart_rate_max, rer_max, plateau, averaging) |>
   as_table()
 
-max_test$plot[[1]]
+autoplot(max_test)
 ```
 
 Only the test itself is analysed: the baseline, the recovery and the outliers are left out. `vo2max_absolute` is the
@@ -225,7 +225,7 @@ along the test one breath at a time, so the highest one can start at any breath.
 ramp_clean <- detect_outliers(ramp_test, test_type = "incremental", verbose = FALSE)
 
 highest <- function(length, unit) {
-  perform_max(ramp_clean, average_length = length, average_unit = unit, plot = FALSE, verbose = FALSE)$vo2max_absolute
+  perform_max(ramp_clean, average_length = length, average_unit = unit, verbose = FALSE)$vo2max_absolute
 }
 
 averages <- expand_grid(unit = c("seconds", "breaths"), length = c(5, 10, 15, 20, 30, 45, 60)) |>
@@ -263,7 +263,7 @@ seconds <- averages |> filter(unit == "seconds")
 short <- seconds |> filter(length == 5) |> pull(vo2)
 long <- seconds |> filter(length == 60) |> pull(vo2)
 drop <- 100 * (short - long) / short
-bins <- perform_max(ramp_clean, average_method = "bin", plot = FALSE, verbose = FALSE)$vo2max_absolute
+bins <- perform_max(ramp_clean, average_method = "bin", verbose = FALSE)$vo2max_absolute
 ```
 
 In this test the highest V̇O<sub>2</sub> is `r round(short)` mL/min with 5-s averages and `r round(long)` mL/min
@@ -287,7 +287,7 @@ the averages start. With fixed 30-s blocks (bins) counted from the start of the 
 the highest 30 seconds. Change the average with `average_method`, `average_length` and `average_unit`:
 
 ```{r}
-perform_max(ramp_clean, average_length = 15, average_unit = "breaths", plot = FALSE, verbose = FALSE) |>
+perform_max(ramp_clean, average_length = 15, average_unit = "breaths", verbose = FALSE) |>
   select(vo2max_absolute, plateau, averaging) |>
   as_table()
 ```
@@ -356,10 +356,10 @@ simulate_ramp <- function(w_prime, seed = NULL, noise = 70) {
     seed = seed
   )
 }
-analyse <- function(test, plot = FALSE) {
+analyse <- function(test) {
   vo2_max(
     test, incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20,
-    ramp_increase = 25, plot = plot, verbose = FALSE
+    ramp_increase = 25, verbose = FALSE
   )
 }
 
@@ -380,8 +380,8 @@ last breath, taken just before exhaustion, so its peak work rate can read a watt
 half, so plateau":
 
 ```{r plateau-example}
-plateau_test <- analyse(simulate_ramp(w_prime = 20, seed = 1), plot = TRUE)
-plateau_test$plot[[1]]
+plateau_test <- analyse(simulate_ramp(w_prime = 20, seed = 1))
+autoplot(plateau_test)
 ```
 
 Now 200 tests of each kind:
@@ -488,7 +488,6 @@ max_criteria <- vo2_max(
   work_rate_magic = TRUE,
   baseline_intensity = 20,
   ramp_increase = 25,
-  plot = FALSE,
   verbose = FALSE
 )
 
@@ -602,7 +601,7 @@ step_max |>
   select(vo2max_absolute, work_rate_peak, heart_rate_max, rer_max, plateau, final_increase, expected_increase, test_duration) |>
   as_table()
 
-step_max$plot[[1]]
+autoplot(step_max)
 ```
 
 On the x-axis the work rate is **linearised**: a straight line through the work rates at the end of each step, so
@@ -740,7 +739,6 @@ max_given <- vo2_max(
   work_rate_magic = TRUE,
   baseline_intensity = 20,
   ramp_increase = 25,
-  plot = FALSE,
   verbose = FALSE
 )
 ```
@@ -752,7 +750,7 @@ counted as the test (the end of the file is given as `test_end`):
 analyse_end <- function(data, test_end = NULL) {
   vo2_max(
     data, incremental_type = "ramp", baseline_length = 240, test_end = test_end, work_rate_magic = TRUE,
-    baseline_intensity = 20, ramp_increase = 25, plot = FALSE, verbose = FALSE
+    baseline_intensity = 20, ramp_increase = 25, verbose = FALSE
   )
 }
 ends <- bind_rows(

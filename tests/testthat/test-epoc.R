@@ -12,7 +12,7 @@ true_epoc <- function(sim) {
 
 test_that("after moderate exercise, one exponential describes the recovery", {
   moderate <- delayed_exponential(100)
-  res <- epoc(moderate, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE)
+  res <- epoc(moderate, exercise_end = 960, baseline_vo2 = baseline)
   expect_named(res, c(
     "epoc", "recovery_duration", "baseline_vo2", "end_exercise_vo2", "model", "f_p", "recovery_vo2", "time_delay",
     "amplitude_fast", "tau_fast", "volume_fast", "amplitude_slow", "tau_slow", "volume_slow"
@@ -34,7 +34,7 @@ test_that("after moderate exercise, one exponential describes the recovery", {
 test_that("the volumes are in litres and the rates in the unit of the file, and the result says so", {
   moderate <- delayed_exponential(100)
   expect_message(
-    res <- epoc(moderate, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE),
+    res <- epoc(moderate, exercise_end = 960, baseline_vo2 = baseline),
     "EPOC: [0-9.]+ L of O2 in 20.0 min of recovery, above a baseline of 752 mL/min"
   )
   units <- attr(res, "units")
@@ -45,16 +45,16 @@ test_that("the volumes are in litres and the rates in the unit of the file, and 
   litres <- moderate
   litres$VO2 <- litres$VO2 / 1000
   attr(litres, "units")[["VO2"]] <- "L/min"
-  in_litres <- epoc(litres, exercise_end = 960, baseline_vo2 = baseline / 1000, plot = FALSE, verbose = FALSE)
+  in_litres <- epoc(litres, exercise_end = 960, baseline_vo2 = baseline / 1000, verbose = FALSE)
   expect_equal(in_litres$epoc, res$epoc, tolerance = 1e-3)
   expect_equal(in_litres$end_exercise_vo2, res$end_exercise_vo2 / 1000)
   expect_equal(attr(in_litres, "units")[["baseline_vo2"]], "L/min")
-  expect_silent(epoc(moderate, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE, verbose = FALSE))
+  expect_silent(epoc(moderate, exercise_end = 960, baseline_vo2 = baseline, verbose = FALSE))
 })
 
 test_that("after heavy exercise, a slow component needs a second exponential", {
   heavy <- delayed_exponential(200)
-  res <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE)
+  res <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline)
   expect_equal(res$model, "bi")
   expect_lt(res$f_p, 0.05)
   expect_equal(res$epoc, true_epoc(heavy), tolerance = 0.03)
@@ -69,14 +69,14 @@ test_that("after heavy exercise, a slow component needs a second exponential", {
 
 test_that("a recording that ends too early says so, and the baseline counts", {
   short <- recovery_of(200, recovery = 120)
-  expect_message(epoc(short, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE), "still above the baseline")
+  expect_message(epoc(short, exercise_end = 960, baseline_vo2 = baseline), "still above the baseline")
   # a higher baseline takes its area off the EPOC
   sim <- recovery_of(100)
-  low <- epoc(sim, 960, baseline, plot = FALSE)
-  high <- epoc(sim, 960, baseline + 60, plot = FALSE)
+  low <- epoc(sim, 960, baseline)
+  high <- epoc(sim, 960, baseline + 60)
   expect_equal(low$epoc - high$epoc, 60 * low$recovery_duration / 60 / 1000)
   # the end of the recovery can be set
-  expect_equal(epoc(sim, 960, baseline, recovery_end = 1560, plot = FALSE)$recovery_duration, 600)
+  expect_equal(epoc(sim, 960, baseline, recovery_end = 1560)$recovery_duration, 600)
 })
 
 test_that("bad inputs give clear errors", {
@@ -89,18 +89,20 @@ test_that("bad inputs give clear errors", {
 
 test_that("the plot shows the EPOC", {
   res <- epoc(recovery_of(200), exercise_end = 960, baseline_vo2 = baseline)
-  expect_s3_class(res$plot[[1]], "ggplot")
-  expect_true(any(grepl("^EPOC [0-9.]+ L$", plot_text(res$plot[[1]]))))
-  expect_equal(res$plot[[1]]$labels$y, gas_label("VO2 (mL/min)"))
+  expect_s3_class(res, "whippr_epoc")
+  plot <- autoplot(res)
+  expect_s3_class(plot, "ggplot")
+  expect_true(any(grepl("^EPOC [0-9.]+ L$", plot_text(plot))))
+  expect_equal(plot$labels$y, gas_label("VO2 (mL/min)"))
 })
 
 test_that("breaths flagged as outliers are left out of the recovery", {
   heavy <- recovery_of(200)
-  clean <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE)
+  clean <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline)
   wrong <- which(heavy$t > 1000)[seq(5, 50, by = 5)]
   heavy$VO2[wrong] <- heavy$VO2[wrong] + 2000
   heavy$outlier <- seq_len(nrow(heavy)) %in% wrong
-  flagged <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE)
+  flagged <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline)
   expect_equal(flagged$epoc, clean$epoc, tolerance = 0.05)
   expect_equal(flagged$model, clean$model)
 })
@@ -108,7 +110,7 @@ test_that("breaths flagged as outliers are left out of the recovery", {
 test_that("with phase I in the recovery, the EPOC is still the area above the baseline", {
   for (work_rate in c(100, 200)) {
     sim <- recovery_of(work_rate)
-    res <- epoc(sim, exercise_end = 960, baseline_vo2 = baseline, plot = FALSE, verbose = FALSE)
+    res <- epoc(sim, exercise_end = 960, baseline_vo2 = baseline, verbose = FALSE)
     expect_equal(res$epoc, true_epoc(sim), tolerance = 0.03)
   }
 })

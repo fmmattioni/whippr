@@ -55,14 +55,16 @@ out the values that are relative to it.}
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
-a \code{\link[tibble:tibble-package]{tibble}} containing one row and the nested columns:
+a \code{\link[tibble:tibble-package]{tibble}} of class \code{whippr_kinetics} containing one row and the nested
+columns:
+\item{data_processed}{The processed data, \code{.data}.}
 \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
 \item{model_summary}{The parameters of the model, with their confidence intervals.}
 \item{model_derived}{The values derived from the parameters, with their unit.}
 \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
-\item{plot_model}{The final plot of the fitted \code{model}.}
-\item{plot_window}{The plot of \code{fit_window}.}
+
+Plot it with \link[=autoplot.whippr_kinetics]{autoplot()}.
 }
 \description{
 Performs the fitting process for the VO2 kinetics analysis. At this point, the data should already have been

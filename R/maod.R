@@ -17,7 +17,6 @@
 #'   al., 2010). Default (`NULL`) fits the intercept too, as Medbø et al. (1988) did.
 #' @param body_mass Body mass, in kg, for the MAOD in mL/kg. Default to `NULL`.
 #' @param vo2_column The name (quoted) of the VO2 column. Default to `"VO2"`.
-#' @param plot Whether to draw the line and the bout. Default to `TRUE`.
 #' @param verbose A boolean indicating whether messages should be printed in the console. Default to `TRUE`.
 #'
 #' @details # The method
@@ -64,7 +63,8 @@
 #' @return a [tibble][tibble::tibble-package] with one row. Two kinds of columns hold oxygen: the rates (`slope`,
 #'   `intercept`, `demand`) are in the unit of `vo2_column`, mL/min or L/min, and the volumes (`accumulated_demand`,
 #'   `accumulated_vo2`, `maod`, `maod_low`, `maod_high`) are in litres (L) whatever the unit of the file. The attribute
-#'   `units` of the result gives the unit of every column, and a message gives the MAOD with its unit.
+#'   `units` of the result gives the unit of every column, and a message gives the MAOD with its unit. [autoplot()]
+#'   draws the line and the bout.
 #' \item{slope}{The slope of the line, in the unit of VO2 per W.}
 #' \item{intercept}{The VO2 of the line at 0 W, a rate, in the unit of VO2.}
 #' \item{n_points}{The number of steady states.}
@@ -75,7 +75,6 @@
 #' \item{maod}{The deficit, a volume, in L.}
 #' \item{maod_low, maod_high}{The limits of its confidence interval from the line (95 percent), in L.}
 #' \item{maod_relative}{The deficit per kg of body mass, in mL/kg, with `body_mass`.}
-#' \item{plot}{The plot, with `plot = TRUE`.}
 #'
 #' @references
 #' Medbø, J. I., Mohn, A.-C., Tabata, I., Bahr, R., Vaage, O., & Sejersted, O. M. (1988). Anaerobic capacity
@@ -98,10 +97,11 @@
 #' steady <- data.frame(work_rate = seq(30, 160, length.out = 10))
 #' steady$VO2 <- 552 + 10 * steady$work_rate + rnorm(10, 0, 40)
 #'
-#' maod(
+#' deficit <- maod(
 #'   bout, steady, bout_start = 300, bout_end = 450, bout_work_rate = 350, vo2_rest = 552,
 #'   body_mass = 70
 #' )
+#' autoplot(deficit)
 maod <- function(
   .data,
   steady_state,
@@ -111,7 +111,6 @@ maod <- function(
   vo2_rest = NULL,
   body_mass = NULL,
   vo2_column = "VO2",
-  plot = TRUE,
   verbose = TRUE
 ) {
   check_read_data(.data)
@@ -191,19 +190,25 @@ maod <- function(
     ))
   }
 
-  if (plot) {
-    bout <- data.frame(x = time[in_bout] - bout_start, y = vo2[in_bout])
-    out$plot <- list(plot_maod(points, bout, out, bout_work_rate, vo2_rest, vo2_column, rate))
-  }
+  ## what autoplot() draws
+  attr(out, "behind") <- list(
+    points = points, bout = data.frame(x = time[in_bout] - bout_start, y = vo2[in_bout]),
+    bout_work_rate = bout_work_rate, vo2_rest = vo2_rest, vo2_column = vo2_column
+  )
+  class(out) <- c("whippr_maod", class(out))
   out
 }
 
-## The VO2 column must exist and be absolute: a VO2 per kg would give the volumes in L/kg
-check_vo2_column <- function(.data, vo2_column) {
-  if (!vo2_column %in% names(.data)) stop("It looks like the column ", vo2_column, " does not exist.", call. = FALSE)
-  if (grepl("kg", tolower(unit_of(.data, vo2_column)))) {
-    stop("`", vo2_column, "` is per kg: give the column of absolute VO2.", call. = FALSE)
-  }
+#' @rdname maod
+#' @param object The result of `maod()`.
+#' @param ... Not used.
+#' @export
+autoplot.whippr_maod <- function(object, ...) {
+  behind <- attr(object, "behind")
+  plot_maod(
+    behind$points, behind$bout, object, behind$bout_work_rate, behind$vo2_rest, behind$vo2_column,
+    attr(object, "units")[["demand"]]
+  )
 }
 
 ## The area under a rate per minute (VO2, or g/min of fat) from `from` to `to`, with the time in seconds: the values

@@ -4,7 +4,7 @@ bout <- simulate_vo2(duration = c(300, 150), work_rate = c(20, 350), seed = 1)
 exact <- data.frame(work_rate = seq(30, 160, length.out = 10))
 exact$VO2 <- unloaded + 10 * exact$work_rate
 maod_of <- function(steady = exact, ...) {
-  maod(bout, steady, bout_start = 300, bout_end = 450, bout_work_rate = 350, plot = FALSE, ...)
+  maod(bout, steady, bout_start = 300, bout_end = 450, bout_work_rate = 350, ...)
 }
 ## the true deficit: the demand of 350 W for 150 s minus the area under the response without noise, in litres
 true_uptake <- sum(
@@ -57,7 +57,7 @@ test_that("a resting VO2 fixes the intercept, and the interval holds the true de
 test_that("few steady states give a warning, and a bout outside 2 to 3 min a message", {
   expect_warning(maod_of(exact[1:5, ]), "fewest for a reliable line")
   expect_message(
-    maod(bout, exact, bout_start = 300, bout_end = 400, bout_work_rate = 350, plot = FALSE), "lasted 100 s"
+    maod(bout, exact, bout_start = 300, bout_end = 400, bout_work_rate = 350), "lasted 100 s"
   )
   expect_no_message(maod_of(), message = "lasted")
   expect_silent(maod_of(verbose = FALSE))
@@ -76,8 +76,9 @@ test_that("bad inputs give clear errors", {
 
 test_that("the plot shows the line and the deficit", {
   res <- maod(bout, exact, bout_start = 300, bout_end = 450, bout_work_rate = 350, body_mass = 70)
-  expect_s3_class(res$plot[[1]], "patchwork")
-  expect_true(any(grepl("L$", plot_text(res$plot[[1]][[2]]))))
+  expect_s3_class(res, "whippr_maod")
+  expect_s3_class(autoplot(res), "patchwork")
+  expect_true(any(grepl("L$", plot_text(autoplot(res)[[2]]))))
 })
 
 test_that("breaths flagged as outliers are left out of the bout", {
@@ -85,6 +86,6 @@ test_that("breaths flagged as outliers are left out of the bout", {
   wrong <- which(spiked$t > 330 & spiked$t < 420)[c(3, 9, 15)]
   spiked$VO2[wrong] <- spiked$VO2[wrong] + 3000
   spiked$outlier <- seq_len(nrow(spiked)) %in% wrong
-  flagged <- maod(spiked, exact, bout_start = 300, bout_end = 450, bout_work_rate = 350, plot = FALSE)
+  flagged <- maod(spiked, exact, bout_start = 300, bout_end = 450, bout_work_rate = 350)
   expect_equal(flagged$maod, true_maod, tolerance = 0.03)
 })

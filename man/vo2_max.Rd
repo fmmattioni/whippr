@@ -20,7 +20,6 @@ vo2_max(
   age = NULL,
   lactate = NULL,
   rpe = NULL,
-  plot = TRUE,
   verbose = TRUE,
   ...
 )
@@ -65,14 +64,12 @@ test and per step for a step test. Default to \code{NULL}: half of the increase 
 \item{lactate, rpe}{The peak blood lactate after the test, in mmol/L, and the rating of perceived exertion at its
 end, on the Borg scale from 6 to 20, for the secondary criteria. Default to \code{NULL}.}
 
-\item{plot}{A boolean indicating whether to produce a plot with the summary results. Default to \code{TRUE}.}
-
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 
 \item{...}{Arguments passed onto \code{incremental_normalize()}: the protocol of the test.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} containing one row and the following columns:
+a \code{whippr_max} \link[tibble:tibble-package]{tibble} containing one row and the following columns:
 \item{vo2max_absolute}{The highest VO2. It is a VO2max when \code{plateau} is \code{TRUE}, and a VO2peak otherwise.}
 \item{vo2max_relative}{The same for the VO2 relative to body mass.}
 \item{work_rate_peak}{The peak work rate (maximal aerobic power), in watts. See \verb{Peak work rate}.}
@@ -84,8 +81,9 @@ ramp test, from the next-to-last to the last completed step of a step test.}
 \item{expected_increase}{The increase in VO2 before the end of the test, in the same unit.}
 \item{test_duration}{The duration of the test, in seconds, without the baseline.}
 \item{averaging}{How VO2 and RER were averaged.}
-\item{plot}{The plot, if \code{plot = TRUE}.}
-The units of the columns of the file are in the \code{units} attribute. With \code{age}, \code{lactate} or \code{rpe}, the attribute
+The units of the columns are in the \code{units} attribute, named by column. \code{\link[=autoplot]{autoplot()}} draws VO2 against the work
+rate (or the time) with the highest value and the lines of the plateau test. With \code{age}, \code{lactate} or \code{rpe}, the
+attribute
 \code{secondary_criteria} is a tibble with one row per criterion and cut-off: \code{criterion}, \code{value}, \code{cutoff}, \code{met},
 \code{rule} (the cut-off in words) and \code{source} (\code{"classical"} or \code{"Wagner et al. (2020)"}).
 }
@@ -207,6 +205,7 @@ results <- vo2_max(
   verbose = FALSE
 )
 results
+autoplot(results)
 }
 \references{
 Bruggisser, F., Wagner, J., Niemeyer, M., Schoch, R., Schwendinger, F., Schmidt-Trucksass, A., & Knaier, R. (2024).

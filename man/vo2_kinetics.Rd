@@ -95,9 +95,8 @@ out the values that are relative to it.}
 \item{verbose}{A boolean indicating whether messages should be printed in the console. Default to \code{TRUE}.}
 }
 \value{
-a \link[tibble:tibble-package]{tibble} containing one row and the nested columns:
+a \link[tibble:tibble-package]{tibble} of class \code{whippr_kinetics} containing one row and the nested columns:
 \item{data_outliers}{The raw data containing additional columns that identify breaths as outliers.}
-\item{plot_outliers}{A \code{patchwork} object to display outliers from every transition.}
 \item{data_processed}{The processed data that were fitted.}
 \item{data_fitted}{The time and VO2 that were fitted, with the fitted values and the residuals.}
 \item{model}{A \code{nls} object. The model used in the VO2 kinetics fitting.}
@@ -105,10 +104,9 @@ a \link[tibble:tibble-package]{tibble} containing one row and the nested columns
 \item{model_derived}{The values derived from the parameters (\code{term}, \code{estimate} and \code{unit}). See
 \code{?perform_kinetics}.}
 \item{fit_window}{The fits over windows of growing length, when the end of phase II was looked for.}
-\item{plot_model}{The final plot of the fitted \code{model}.}
-\item{plot_window}{The plot of \code{fit_window}.}
 
-Check the analysis with \code{\link[=kinetics_checks]{kinetics_checks()}}, \code{\link[=kinetics_transitions]{kinetics_transitions()}} and \code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
+Plot it with \link[=autoplot.whippr_kinetics]{autoplot()}, and check the analysis with \code{\link[=kinetics_checks]{kinetics_checks()}},
+\code{\link[=kinetics_transitions]{kinetics_transitions()}} and \code{\link[=kinetics_diagnostics]{kinetics_diagnostics()}}.
 }
 \description{
 It performs the whole process of the VO2 kinetics data analysis, which includes:
@@ -132,13 +130,14 @@ The function works like the following sequence:
 \itemize{
 \item \code{detect_outliers( )} = separates the data into the transitions, draws a band around the response of each one,
 and flags the breaths outside the band as outliers.
-\item \code{autoplot( )} = plots each transition identifying outliers.
 \item \code{process_data( )} = removes the outliers, interpolates each transition,
 ensemble-averages all the transitions into one, and performs a bin-average.
 Time zero is the onset of the transition.
 \item \code{perform_kinetics( )} = performs the VO2 kinetics fitting based on the \strong{fit_} parameters given.
-It also plots the final fit.
 }
+
+\link[=autoplot.whippr_kinetics]{autoplot()} draws the fit, the derived values, the outliers of each transition and the
+search for the end of phase II.
 }
 \section{VO2 kinetics}{
 Three phases are seen in the VO2 response to a step increase in work rate (Whipp et al., 1982):
@@ -180,8 +179,8 @@ time constant, its confidence interval and the scatter around the fit rise (Murg
 studies the end of phase II is judged by eye from these curves. With \code{fit_transition_length = "auto"} it is
 found from the time constant: a flat level followed by a straight rise is fitted to it, and phase II ends at
 the bend when the time constant rises by more than 15\%. This rule is a choice of this package, so always look
-at \code{plot_window}, which draws the level line and the rising line over the time constants, and give
-\code{fit_transition_length} in seconds if you read the curves differently.
+at \code{autoplot(x, type = "window")}, which draws the level line and the rising line over the time constants, and
+give \code{fit_transition_length} in seconds if you read the curves differently.
 
 With \code{fit_model = "bi"} a second exponential with its own time delay is fitted for the slow component, over
 the whole transition (Barstow and Mole, 1991; Bell et al., 2001). The amplitude of the slow component is then

@@ -289,7 +289,7 @@ recovery <- vo2_kinetics(
 
 recovery$model_summary[[1]]
 recovery$model_derived[[1]]
-recovery$plot_model[[1]]
+autoplot(recovery)
 ```
 
 ```{r recovery-values, include = FALSE}
@@ -343,7 +343,7 @@ baseline_20w <- df |>
 baseline_20w
 
 example_epoc <- epoc(df, exercise_end = 720, baseline_vo2 = baseline_20w, recovery_end = 1080)
-example_epoc$plot[[1]]
+autoplot(example_epoc)
 ```
 
 ```{r epoc-example-values, include = FALSE}
@@ -514,7 +514,7 @@ compared <- bouts |>
   unnest(result) |>
   select(work_rate, epoc, model, tau_fast, volume_fast, tau_slow, volume_slow)
 
-bouts$result[[2]]$plot[[1]]
+autoplot(bouts$result[[2]])
 ```
 
 ```{r epoc-simulated-table, echo = FALSE}
@@ -588,7 +588,7 @@ heavy <- bouts$data[[2]]
 
 baseline_error <- tibble(error = c(-50, 0, 50)) |>
   mutate(epoc = map_dbl(error, \(e) {
-    epoc(heavy, exercise_end = 960, baseline_vo2 = baseline_sim + e, plot = FALSE, verbose = FALSE)$epoc
+    epoc(heavy, exercise_end = 960, baseline_vo2 = baseline_sim + e, verbose = FALSE)$epoc
   }))
 ```
 
@@ -618,7 +618,7 @@ recording that stops early misses part of the EPOC, and `epoc()` says so when VÌ
 baseline in the last minute of the data. The heavy bout, cut 2 minutes into the recovery:
 
 ```{r epoc-short, message = TRUE}
-short <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline_sim, recovery_end = 960 + 120, plot = FALSE)
+short <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline_sim, recovery_end = 960 + 120)
 ```
 
 Two minutes catch `r round(100 * round(short$epoc, 2) / round(results$epoc[2], 2))`% of the EPOC that 20 minutes

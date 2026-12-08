@@ -160,7 +160,7 @@ kinetics <- vo2_kinetics(
 kinetics$model_summary[[1]] |>
   select(term, estimate, conf_low, conf_high)
 
-kinetics$plot_model[[1]]
+autoplot(kinetics)
 ```
 
 ```{r, include = FALSE}
@@ -223,7 +223,7 @@ max_test <- vo2_max(
 max_test |>
   select(vo2max_absolute, vo2max_relative, work_rate_peak, heart_rate_max, rer_max, plateau)
 
-max_test$plot[[1]]
+autoplot(max_test)
 ```
 
 The highest 30-s average was `r round(max_test$vo2max_absolute)` mL/min, or

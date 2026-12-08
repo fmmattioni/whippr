@@ -1,20 +1,26 @@
 #' Plot a VO2 kinetics analysis
 #'
-#' `type = "fit"` (the default) draws the fitted model over the data, the plot in `plot_model`. `type = "derived"`
-#' draws each value of `model_derived` on the data, one panel each:
+#' The plot is drawn when it is asked for, in the style set at that time (see [theme_whippr()]).
 #'
-#' * **Mean response time**: the model at TD + \eqn{\tau}, where it has covered 63% of its rise.
-#' * **Time to steady state**: the model at TD + 4\eqn{\tau}, where it has covered 98% of its rise, and the level it is
-#'   heading to.
-#' * **O2 deficit** (moderate domain): the area between the step in what the work needs and one exponential without
-#'   time delay, fitted from the onset.
-#' * **Gain** (with `protocol_work_rates`): the rise of phase II per watt of the step, against the 10 mL/min per W
-#'   that moderate cycling costs (Rossiter, 2011) when VO2 is in mL/min. In the heavy and severe domains, also the gain
-#'   at the end of exercise, with the slow component.
-#' * **Slow component** (heavy and severe domains): VO2 at the end of exercise above the level of phase II.
+#' * `type = "fit"` (the default): the fitted model over the data, with the residuals under it.
+#' * `type = "outliers"`: each transition with the breaths flagged as outliers (the result of [vo2_kinetics()]).
+#' * `type = "window"`: the fits over windows of growing length, when the end of phase II was looked for
+#'   (`fit_transition_length = "auto"`). See `?vo2_kinetics`.
+#' * `type = "derived"`: each value of `model_derived` on the data, one panel each:
 #'
-#' @param object The result of [vo2_kinetics()].
-#' @param type `"fit"` or `"derived"`.
+#'   * **Mean response time**: the model at the mean response time, TD + \eqn{\tau} for one exponential, where it has
+#'     covered 63% of its rise.
+#'   * **Time to steady state**: the model where it has covered 98% of its rise, TD + 4\eqn{\tau} for one
+#'     exponential, and the level it is heading to.
+#'   * **O2 deficit** (moderate domain): the area between the step in what the work needs and the data, from the
+#'     onset to the end of the fit.
+#'   * **Gain** (with `protocol_work_rates`): the rise to the level of phase II per watt of the step, against the 10
+#'     mL/min per W that moderate cycling costs (Rossiter, 2011) when VO2 is in mL/min. In the heavy and severe
+#'     domains, also the gain at the end of exercise, with the slow component.
+#'   * **Slow component** (heavy and severe domains): VO2 at the end of exercise above the level of phase II.
+#'
+#' @param object The result of [vo2_kinetics()] or [perform_kinetics()].
+#' @param type `"fit"`, `"derived"`, `"outliers"` or `"window"`.
 #' @param ... Not used.
 #'
 #' @references
@@ -36,12 +42,27 @@
 #'   verbose = FALSE
 #' )
 #' if (interactive()) autoplot(kinetics, type = "derived")
-autoplot.whippr_kinetics <- function(object, type = c("fit", "derived"), ...) {
+autoplot.whippr_kinetics <- function(object, type = c("fit", "derived", "outliers", "window"), ...) {
   type <- match.arg(type)
-  if (type == "fit") return(object$plot_model[[1]])
+  settings <- attr(object, "kinetics")
+  if (type == "fit") return(plot_kinetics(object))
+  if (type == "outliers") {
+    if (!"data_outliers" %in% names(object)) {
+      stop("The outliers are in the result of `vo2_kinetics()`.", call. = FALSE)
+    }
+    return(plot_outliers(object$data_outliers[[1]]))
+  }
+  if (type == "window") {
+    if (is.null(object$fit_window[[1]])) {
+      stop(
+        "The end of phase II was not looked for, so there are no windows to plot: use ",
+        "`fit_transition_length = \"auto\"`.", call. = FALSE
+      )
+    }
+    return(plot_fit_window(object$fit_window[[1]], settings$fit_end))
+  }
 
   colours <- whippr_colours()
-  settings <- attr(object, "kinetics")
   data <- object$data_processed[[1]]
   vo2_column <- attr(data, "vo2_column")
   unit <- unit_of(data, vo2_column)

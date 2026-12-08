@@ -69,7 +69,7 @@ test_that("it reads the results of vo2_max()", {
     suppressMessages(simulate_vo2(c(240, 1200), c(20, 20), c(20, 520), vo2max = vo2max, seed = seed)) |>
       vo2_max(
         incremental_type = "ramp", has_baseline = TRUE, baseline_length = 240, work_rate_magic = TRUE,
-        baseline_intensity = 20, ramp_increase = 25, plot = FALSE, verbose = FALSE
+        baseline_intensity = 20, ramp_increase = 25, verbose = FALSE
       )
   }
   first <- ramp(3300, 1)
