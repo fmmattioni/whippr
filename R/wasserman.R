@@ -9,12 +9,31 @@
 #' (quoted) of the columns of the oxygen uptake, carbon dioxide output, ventilation, heart rate, tidal volume, and
 #' end-tidal pressures of O2 and CO2. The defaults are the names of COSMED files. A panel whose columns are missing
 #' is left out.
-#' @param mvv The maximal voluntary ventilation, in L/min, drawn in panel 5. Default to `NULL`.
+#' @param mvv The maximal voluntary ventilation, in L/min, drawn in panel 5 with 85% of it. Default to `NULL`.
+#' @param age The age, in years, for the predicted maximal heart rate (220 - age) in panel 2. Default to `NULL`.
 #' @param bins The length of the averages that are drawn, in seconds. Default to `10`.
 #'
 #' @details
 #' The whole file is drawn, baseline and recovery included, without the outliers; the grey lines mark the start and
 #' the end of the test.
+#'
+#' Dashed lines and grey bands mark the target values of Glaab and Taube (2022, Table 1), so that each panel can be
+#' read against them:
+#'
+#' * Panel 1: the work rate axis is scaled at 10 mL/min of VO2 per W, from the VO2 and the work rate of the last
+#'   minute before the test. A VO2 that rises parallel to the grey work rate line rises by 10 mL/min per W. In a
+#'   ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the work rate over the ramp, as in
+#'   [incremental_indices()]), is written in the panel.
+#' * Panel 2: the predicted maximal heart rate, 220 - age, when `age` is given.
+#' * Panel 3: the band of 50 to 65% of the peak VO2, where the gas exchange threshold usually lies.
+#' * Panel 4: the band of 20 to 30, the ventilatory equivalents at the threshold, and 35, too high at the threshold.
+#' * Panel 5: the work rate axis is scaled by the rule of thumb of 9 L/min at rest plus 9 L/min for each 25 W, so
+#'   that the work rate line is the expected VE; and the MVV and 85% of it (a breathing reserve of 15%), when `mvv`
+#'   is given.
+#' * Panel 6: lines of slopes 25 to 30 (normal) and 35 (steep), from the last minute before the test.
+#' * Panel 7: 40 mmHg, the PETCO2 during exercise, and 90 mmHg, the PETO2 at rest.
+#' * Panel 8: an RER of 1.0 and 1.1.
+#' * Panel 9: breathing frequencies of 20 and 50 per minute.
 #'
 #' @details # How to read it
 #'
@@ -109,6 +128,7 @@ plot_wasserman <- function(
   peto2_column = "PetO2",
   petco2_column = "PetCO2",
   mvv = NULL,
+  age = NULL,
   bins = 10
 ) {
   if (is.null(attr(.data, "normalized"))) {
@@ -138,7 +158,9 @@ plot_wasserman <- function(
   breaths$vco2 <- breaths$vco2 / per_litre
   if ("vt" %in% names(breaths) && grepl("^ml", tolower(unit_of(.data, vt_column)))) breaths$vt <- breaths$vt / 1000
   if ("work_rate" %in% names(.data)) breaths$work_rate <- .data$work_rate
-  test <- breaths$time[.data$protocol_phase %in% c("ramp", "step")]
+  ## averaged data have no protocol phase: all their rows are the test
+  in_test <- if ("protocol_phase" %in% names(.data)) .data$protocol_phase %in% c("ramp", "step") else TRUE
+  test <- breaths$time[in_test]
   data <- as.data.frame(perform_average(as.data.frame(interpolate(breaths[kept, ])), type = "bin", bins = bins))
   data$minute <- data$time / 60
   marks <- c(if (isTRUE(attr(.data, "has_baseline"))) 0, max(test)) / 60
@@ -184,14 +206,16 @@ plot_wasserman <- function(
       ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.03, room)))
     )
   }
-  ## a second variable on the right-hand axis, rescaled to the range of the first; the axis takes its color
-  second_axis <- function(first, second, name, colour, as_line = FALSE) {
+  ## a second variable on the right-hand axis, rescaled to the range of the first; the axis takes its color. `per`
+  ## (units of the first per unit of the second) and `at` (a point, as c(second, first)) fix the scale instead
+  second_axis <- function(first, second, name, colour, as_line = FALSE, per = NULL, at = NULL) {
     from <- range(data[[second]], na.rm = TRUE)
     to <- range(data[[first]], na.rm = TRUE)
-    scale <- diff(to) / diff(from)
+    scale <- if (is.null(per)) diff(to) / diff(from) else per
     if (!is.finite(scale) || scale == 0) scale <- 1
+    if (is.null(at)) at <- c(from[1], to[1])
     scaled <- data
-    scaled[[second]] <- (data[[second]] - from[1]) * scale + to[1]
+    scaled[[second]] <- (data[[second]] - at[1]) * scale + at[2]
     list(
       if (as_line) {
         ggplot2::geom_line(
@@ -201,7 +225,7 @@ plot_wasserman <- function(
         points(second, colour, scaled)
       },
       ggplot2::scale_y_continuous(
-        sec.axis = ggplot2::sec_axis(~ (. - to[1]) / scale + from[1], name = gas_label(name))
+        sec.axis = ggplot2::sec_axis(~ (. - at[2]) / scale + at[1], name = gas_label(name))
       ),
       ggplot2::theme(
         axis.title.y.right = ggplot2::element_text(colour = colour),
@@ -209,56 +233,138 @@ plot_wasserman <- function(
       )
     )
   }
+  ## the target values: a dashed line, or a band, named at the left, or at the right where the rest is crowded
+  name_at <- function(y, label, right, vjust) {
+    ggplot2::annotate(
+      "text", x = if (right) Inf else -Inf, y = y, label = label, hjust = if (right) 1.1 else -0.1, vjust = vjust,
+      size = 2.6, colour = colours[["muted"]]
+    )
+  }
+  target <- function(y, label, right = FALSE) {
+    list(
+      ggplot2::geom_hline(yintercept = y, colour = colours[["muted"]], linewidth = 0.4, linetype = "22"),
+      name_at(y, label, right, vjust = -0.5)
+    )
+  }
+  band <- function(lower, upper, label, right = FALSE) {
+    list(
+      ggplot2::annotate(
+        "rect", xmin = -Inf, xmax = Inf, ymin = lower, ymax = upper, fill = colours[["faint"]], alpha = 0.35
+      ),
+      name_at(upper, label, right, vjust = 1.5)
+    )
+  }
+  ## the last minute before the test (or its first bin): where the scaled work rate and the slopes start
+  before <- data$time >= min(test) - 60 & data$time < min(test)
+  if (!any(before)) before <- data$time == min(data$time[data$time >= min(test)])
+  start <- vapply(data[before, , drop = FALSE], mean, numeric(1), na.rm = TRUE)
 
   data$eq_o2 <- data$ve / data$vo2
   data$eq_co2 <- data$ve / data$vco2
   data$rer <- data$vco2 / data$vo2
   if (has("vo2", "hr")) data$o2_pulse <- 1000 * data$vo2 / data$hr
   work_rate <- has("work_rate")
+  ## the rise of VO2 per watt over a ramp, in mL/min per W, as in incremental_indices()
+  gain <- NULL
+  if (work_rate && identical(attr(.data, "incremental_type"), "ramp")) {
+    ramp <- in_test & kept & stats::complete.cases(breaths[c("work_rate", "vo2")])
+    gain <- straight_line(breaths$work_rate[ramp], 1000 * breaths$vo2[ramp])[["slope"]]
+  }
+  peak <- max(data$vo2, na.rm = TRUE)
+  end_vco2 <- max(data$vco2, na.rm = TRUE)
+  slope_end <- function(slope) start[["ve"]] + slope * (end_vco2 - start[["vco2"]])
 
   panels <- list(
     panel(
       1, "VO2 and VCO2", "minute",
-      if (work_rate) second_axis("vo2", "work_rate", "Work rate (W)", colours[["muted"]], as_line = TRUE),
+      if (work_rate) {
+        second_axis(
+          "vo2", "work_rate", "Work rate (W), at 10 mL/min per W", colours[["muted"]], as_line = TRUE, per = 0.01,
+          at = start[c("work_rate", "vo2")]
+        )
+      },
       pair("vo2", "vco2", c("VO2", "VCO2"), room = if (work_rate) 0.55 else 0.26),
+      ## the measured rise at the top, right of the start of the test, where a ramp leaves room: in short lines
+      if (!is.null(gain)) {
+        at <- max(0, min(data$minute)) + 0.02 * diff(range(data$minute))
+        list(
+          ggplot2::annotate(
+            "text", x = at, y = Inf, hjust = 0, vjust = 1.4, size = 2.8, fontface = "bold",
+            colour = colours[["ink"]], label = sprintf("dVO2/dWR %.1f", gain)
+          ),
+          ggplot2::annotate(
+            "text", x = at, y = Inf, hjust = 0, vjust = c(3, 4.5), size = 2.6, colour = colours[["muted"]],
+            label = c("mL/min per W", "grey line: 10")
+          )
+        )
+      },
       y_label = "L/min"
     ),
     if (has("hr")) {
       panel(
-        2, "Heart rate and O2 pulse", "minute", points("hr", colours[["curve"]]),
+        2, "Heart rate and O2 pulse", "minute",
+        if (!is.null(age)) target(220 - age, sprintf("220 - age: %g", 220 - age)),
+        points("hr", colours[["curve"]]),
         second_axis("hr", "o2_pulse", "O2 pulse (mL/beat)", colours[["second"]]),
         y_label = "Heart rate (beats/min)"
       )
     },
     panel(
-      3, "VCO2 and heart rate against VO2", "vo2", points("vco2", colours[["curve"]]),
+      3, "VCO2 and heart rate against VO2", "vo2",
+      ggplot2::annotate(
+        "rect", xmin = 0.5 * peak, xmax = 0.65 * peak, ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.35
+      ),
+      ggplot2::annotate(
+        "text", x = 0.5 * peak, y = Inf, label = "50\u201365%\nof the peak", hjust = 1.1, vjust = 1.3, size = 2.6,
+        colour = colours[["muted"]], lineheight = 0.9
+      ),
+      points("vco2", colours[["curve"]]),
       if (has("hr")) second_axis("vco2", "hr", "Heart rate (beats/min)", colours[["second"]]),
       x_label = "VO2 (L/min)", y_label = "VCO2 (L/min)", against_time = FALSE
     ),
-    panel(4, "Ventilatory equivalents", "minute", pair("eq_o2", "eq_co2", c("VE/VO2", "VE/VCO2"))),
+    panel(
+      4, "Ventilatory equivalents", "minute", band(20, 30, "20\u201330", right = TRUE),
+      target(35, "35", right = TRUE),
+      pair("eq_o2", "eq_co2", c("VE/VO2", "VE/VCO2"))
+    ),
     panel(
       5, "Ventilation", "minute",
-      if (work_rate) second_axis("ve", "work_rate", "Work rate (W)", colours[["muted"]], as_line = TRUE),
-      points("ve", colours[["curve"]]),
-      if (!is.null(mvv)) {
-        list(
-          ggplot2::geom_hline(yintercept = mvv, colour = colours[["ink"]], linewidth = 0.4, linetype = "22"),
-          ggplot2::annotate(
-            "text", x = min(data$minute), y = mvv, label = "MVV", hjust = 0, vjust = -0.5, size = 2.6,
-            colour = colours[["ink"]]
-          )
+      if (work_rate) {
+        second_axis(
+          "ve", "work_rate", "Work rate (W), at 9 L/min per 25 W", colours[["muted"]], as_line = TRUE, per = 9 / 25,
+          at = c(0, 9)
         )
       },
+      if (!is.null(mvv)) list(target(mvv, "MVV"), target(0.85 * mvv, "85% of MVV")),
+      points("ve", colours[["curve"]]),
       y_label = "VE (L/min)"
     ),
     panel(
-      6, "VE against VCO2", "vco2", points("ve", colours[["curve"]]), x_label = "VCO2 (L/min)", y_label = "VE (L/min)",
-      against_time = FALSE
+      6, "VE against VCO2", "vco2",
+      ggplot2::annotate(
+        "polygon", x = c(start[["vco2"]], end_vco2, end_vco2), y = slope_end(c(0, 25, 30)), fill = colours[["faint"]],
+        alpha = 0.35
+      ),
+      ggplot2::annotate(
+        "segment", x = start[["vco2"]], xend = end_vco2, y = start[["ve"]], yend = slope_end(35),
+        colour = colours[["muted"]], linewidth = 0.4, linetype = "22"
+      ),
+      ggplot2::annotate(
+        "text", x = end_vco2, y = slope_end(c(25, 35)), label = c("slope 25\u201330", "35"), hjust = 1,
+        vjust = c(1.6, -0.5), size = 2.6, colour = colours[["muted"]]
+      ),
+      points("ve", colours[["curve"]]), x_label = "VCO2 (L/min)", y_label = "VE (L/min)", against_time = FALSE
     ),
     if (has("peto2", "petco2")) {
-      panel(7, "End-tidal pressures", "minute", pair("peto2", "petco2", c("PETO2", "PETCO2")), y_label = "mmHg")
+      panel(
+        7, "End-tidal pressures", "minute", target(40, "40", right = TRUE), target(90, "90", right = TRUE),
+        pair("peto2", "petco2", c("PETO2", "PETCO2")), y_label = "mmHg"
+      )
     },
-    panel(8, "Respiratory exchange ratio", "minute", points("rer", colours[["curve"]]), y_label = "RER"),
+    panel(
+      8, "Respiratory exchange ratio", "minute", target(1, "1.0"), target(1.1, "1.1"),
+      points("rer", colours[["curve"]]), y_label = "RER"
+    ),
     if (has("vt")) {
       panel(
         9, "Tidal volume against VE", "ve", points("vt", colours[["curve"]]),

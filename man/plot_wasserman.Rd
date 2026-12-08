@@ -14,6 +14,7 @@ plot_wasserman(
   peto2_column = "PetO2",
   petco2_column = "PetCO2",
   mvv = NULL,
+  age = NULL,
   bins = 10
 )
 }
@@ -26,7 +27,9 @@ plot_wasserman(
 end-tidal pressures of O2 and CO2. The defaults are the names of COSMED files. A panel whose columns are missing
 is left out.}
 
-\item{mvv}{The maximal voluntary ventilation, in L/min, drawn in panel 5. Default to \code{NULL}.}
+\item{mvv}{The maximal voluntary ventilation, in L/min, drawn in panel 5 with 85\% of it. Default to \code{NULL}.}
+
+\item{age}{The age, in years, for the predicted maximal heart rate (220 - age) in panel 2. Default to \code{NULL}.}
 
 \item{bins}{The length of the averages that are drawn, in seconds. Default to \code{10}.}
 }
@@ -40,6 +43,25 @@ Glaab and Taube (2022). It shows on one page how the heart, the lungs and the ga
 \details{
 The whole file is drawn, baseline and recovery included, without the outliers; the grey lines mark the start and
 the end of the test.
+
+Dashed lines and grey bands mark the target values of Glaab and Taube (2022, Table 1), so that each panel can be
+read against them:
+\itemize{
+\item Panel 1: the work rate axis is scaled at 10 mL/min of VO2 per W, from the VO2 and the work rate of the last
+minute before the test. A VO2 that rises parallel to the grey work rate line rises by 10 mL/min per W. In a
+ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the work rate over the ramp, as in
+\code{\link[=incremental_indices]{incremental_indices()}}), is written in the panel.
+\item Panel 2: the predicted maximal heart rate, 220 - age, when \code{age} is given.
+\item Panel 3: the band of 50 to 65\% of the peak VO2, where the gas exchange threshold usually lies.
+\item Panel 4: the band of 20 to 30, the ventilatory equivalents at the threshold, and 35, too high at the threshold.
+\item Panel 5: the work rate axis is scaled by the rule of thumb of 9 L/min at rest plus 9 L/min for each 25 W, so
+that the work rate line is the expected VE; and the MVV and 85\% of it (a breathing reserve of 15\%), when \code{mvv}
+is given.
+\item Panel 6: lines of slopes 25 to 30 (normal) and 35 (steep), from the last minute before the test.
+\item Panel 7: 40 mmHg, the PETCO2 during exercise, and 90 mmHg, the PETO2 at rest.
+\item Panel 8: an RER of 1.0 and 1.1.
+\item Panel 9: breathing frequencies of 20 and 50 per minute.
+}
 }
 \section{How to read it}{
 The panels are read in three groups of three, each from rest through exercise to recovery (Glaab and Taube,

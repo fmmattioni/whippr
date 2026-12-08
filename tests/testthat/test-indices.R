@@ -242,6 +242,17 @@ test_that("the nine-panel plot of Wasserman is drawn", {
   fewer <- plot_wasserman(simulate_gas(), heart_rate_column = "FC", peto2_column = "x", vt_column = "y")
   expect_length(fewer$patches$plots, 5)
 
+  # the values to look for are drawn on the panels: the predicted heart rate only with the age
+  texts <- panels_text(plot)
+  expect_true(all(c("MVV", "85% of MVV", "1.1", "35", "40", "90") %in% texts))
+  expect_false(any(grepl("220 - age", texts)))
+  expect_true("220 - age: 180" %in% panels_text(plot_wasserman(simulate_gas(), age = 40)))
+  # panel 1: the measured rise of VO2 per watt of a ramp, against the grey line of 10 mL/min per W
+  expect_true(all(c("dVO2/dWR 10.0", "mL/min per W", "grey line: 10") %in% plot_text(first)))
+  steps <- simulate_gas()
+  attr(steps, "incremental_type") <- "step"
+  expect_false(any(grepl("dVO2/dWR", plot_text(plot_wasserman(steps)$patches$plots[[1]]))))
+
   expect_error(plot_wasserman(simulate_gas(), ve_column = "V'E"), "needs at least VO2, VCO2 and VE")
   expect_error(plot_wasserman(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
 })
