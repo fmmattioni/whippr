@@ -60,6 +60,14 @@ kinetics$model_summary[[1]]
 kinetics$model_derived[[1]]
 ```
 
+`autoplot(type = "derived")` draws each value on the data, one panel each; the sections below explain them. The gain
+needs `protocol_work_rates` and the slow component a heavy or severe bout, so this example has three panels (see
+[gain](#gain) and [heavy and severe exercise](kinetics-heavy.html#the-slow-component) for the others):
+
+```{r derived-plot, fig.width = 9, fig.height = 8}
+autoplot(kinetics, type = "derived")
+```
+
 ```{r values, include = FALSE}
 ## the estimate of a term (model_summary) or of a value (model_derived)
 value <- function(table, name) {
@@ -119,18 +127,20 @@ kinetics_checks(no_delay) |>
 
 Use the model with no delay for the mean response time of Whipp et al., and the phase II fit for the time constant.
 
-Whipp et al. (1982) used this model for moderate exercise, where V̇O<sub>2</sub> reaches a steady state. Fit it over
-data that reach that steady state; the "Fit window" line of `kinetics_checks()` says whether they do. The same model
-is the one [Gravelle et al. (2012)](https://doi.org/10.1152/japplphysiol.00884.2011) used for heart rate: give the heart
-rate column to `vo2_column` with `fit_time_delay = FALSE`. The example file has no heart rate.
+[Whipp et al. (1982)](https://doi.org/10.1152/jappl.1982.52.6.1506) used this model for moderate exercise, where
+V̇O<sub>2</sub> reaches a steady state. Fit it over data that reach that steady state; the "Fit window" line of
+`kinetics_checks()` says whether they do. The same model is the one [Gravelle et al.
+(2012)](https://doi.org/10.1152/japplphysiol.00884.2011) used for heart rate: give the heart rate column to `vo2_column`
+with `fit_time_delay = FALSE`. The example file has no heart rate.
 
 ## Time to steady state
 
 `time_to_steady_state` is TD + 4 tau. After four time constants the exponential has covered
 `r round(100 * (1 - exp(-4)), 1)`% of its rise (see [what the time constant
-means](kinetics-moderate.html#what-the-time-constant-means)), so Bell et al. (2001) fitted at least that far, and [Keir
-et al. (2014)](https://doi.org/10.1113/expphysiol.2014.080812) took the steady state from that time on. It is a
-convention, not a measurement. Here it is `r round(value(derived_on, "time_to_steady_state"))` s.
+means](kinetics-moderate.html#what-the-time-constant-means)), so [Bell et al.
+(2001)](https://doi.org/10.1113/eph8602150) fitted at least that far, and [Keir et al.
+(2014)](https://doi.org/10.1113/expphysiol.2014.080812) took the steady state from that time on. It is a convention, not
+a measurement. Here it is `r round(value(derived_on, "time_to_steady_state"))` s.
 
 Take it from the phase II fit. With no time delay it is simply 4 tau
 (`r round(value(derived_none, "time_to_steady_state"))` s here), which counts phase I as if it were part of the
@@ -142,10 +152,9 @@ rising with the slow component.
 At the start of exercise the muscles need more energy at once, but V̇O<sub>2</sub> lags behind. The O<sub>2</sub>
 deficit is the oxygen that was not taken up during that lag; it is covered by the breakdown of phosphocreatine, by
 glycolysis that ends in lactate, and by the oxygen stored in the body ([Rossiter
-2011](https://doi.org/10.1002/cphy.c090010)). In a picture, it is the area between what
-the work needs, a step up at the onset, and what V̇O<sub>2</sub> delivers. A simulated step from 20 to 100 W, where the
-true response is known, shows it (the simulator is explained in [a V̇O<sub>2</sub> simulator for
-teaching](simulator.html)):
+2011](https://doi.org/10.1002/cphy.c090010)). In a picture, it is the area between what the work needs, a step up at the
+onset, and what V̇O<sub>2</sub> delivers. A simulated step from 20 to 100 W, where the response without noise is known,
+shows it (the simulator is explained in [a V̇O<sub>2</sub> simulator for teaching](simulator.html)):
 
 ```{r deficit-simulated}
 step <- simulate_vo2(duration = c(120, 300), work_rate = c(20, 100), seed = 1)
@@ -201,12 +210,12 @@ green area has the same size as that rectangle: the O<sub>2</sub> deficit is the
 each phase by its share of the rise: `r share_1` &times; `r truth$phase1_tau` s for phase I, plus `r 1 - share_1`
 &times; (`r truth$time_delay` + `r truth$tau`) s for phase II, `r mrt` s.
 
-For moderate exercise, Whipp et al. (1982) showed the deficit to be the rise in V̇O<sub>2</sub> times the time
-constant of the model with no delay, fitted from the onset, and warned against the phase II fit, which leaves out the
-data of phase I. So `o2_deficit` always comes from that model, fitted over the same data, whatever model gives the time
-constant. V̇O<sub>2</sub> is a rate, a volume of oxygen per minute, and the deficit is a volume: a rate times a time.
-`model_derived` gives it in the unit of V̇O<sub>2</sub> times minutes (`VO2 unit x min`): with V̇O<sub>2</sub> in
-mL/min, the deficit is in mL.
+For moderate exercise, [Whipp et al. (1982)](https://doi.org/10.1152/jappl.1982.52.6.1506) showed the deficit to be the
+rise in V̇O<sub>2</sub> times the time constant of the model with no delay, fitted from the onset, and warned against
+the phase II fit, which leaves out the data of phase I. So `o2_deficit` always comes from that model, fitted over the
+same data, whatever model gives the time constant. V̇O<sub>2</sub> is a rate, a volume of oxygen per minute, and the
+deficit is a volume: a rate times a time. `model_derived` gives it in the unit of V̇O<sub>2</sub> times minutes
+(`VO2 unit x min`): with V̇O<sub>2</sub> in mL/min, the deficit is in mL.
 
 ```{r deficit, include = FALSE}
 deficit <- value(derived_on, "o2_deficit")
@@ -221,7 +230,7 @@ whippr does not give the deficit for heavy and severe exercise. There the slow c
 the level that the steady-state requirement predicts, and the accumulated O<sub>2</sub> deficit computed from that
 requirement became negative within 10 minutes of heavy exercise ([Özyener et al.
 2003](https://doi.org/10.1007/s00421-003-0870-y)). Above the lactate threshold the deficit cannot be computed from the
-rise and the response time (Rossiter 2011).
+rise and the response time ([Rossiter 2011](https://doi.org/10.1002/cphy.c090010)).
 
 ## Gain
 
@@ -230,7 +239,7 @@ rise and the response time (Rossiter 2011).
 needs the two work rates, given with `protocol_work_rates`. The example file does not hold the work rate, so here are
 three simulated transitions from 20 to 100 W, for a simulated participant whose gain is 10 mL/min per W:
 
-```{r gain}
+```{r gain, fig.width = 9, fig.height = 8}
 simulated <- simulate_vo2(duration = rep(360, 6), work_rate = rep(c(20, 100), 3), seed = 1)
 
 gain_fit <- vo2_kinetics(
@@ -245,6 +254,7 @@ gain_fit <- vo2_kinetics(
 )
 
 gain_fit$model_derived[[1]]
+autoplot(gain_fit, type = "derived")
 ```
 
 ```{r gain-values, include = FALSE}
@@ -258,9 +268,10 @@ The gain comes out at `r sprintf("%.1f", value(gain_fit$model_derived[[1]], "gai
 response: the model with no delay follows the rise of phase I, which the simulator has as measured data do.
 
 For moderate cycling, [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found 11.5
-&plusmn; 0.8 mL/min per W in six men, and Rossiter (2011) gives about 10 mL/min per W below the lactate threshold. A gain
-far from these values is a reason to check the work rates you gave. Above the threshold whippr also gives
-`end_exercise_gain`, which includes the slow component (see [heavy and severe exercise](kinetics-heavy.html)).
+&plusmn; 0.8 mL/min per W in six men, and [Rossiter (2011)](https://doi.org/10.1002/cphy.c090010) gives about 10 mL/min
+per W below the lactate threshold. A gain far from these values is a reason to check the work rates you gave. Above the
+threshold whippr also gives `end_exercise_gain`, which includes the slow component (see [heavy and severe
+exercise](kinetics-heavy.html)).
 
 ## Recovery
 
@@ -296,15 +307,16 @@ As at the onset, the first 20 s are left out of the fit, as [Özyener et al.
 mL/min, against a baseline of `r round(value(summary_on, "baseline"))` mL/min before exercise. The fall,
 `r round(-value(summary_off, "Amp"))` mL/min, matches the rise, `r round(value(summary_on, "Amp"))` mL/min.
 
-In moderate exercise Özyener et al. (2001) found similar time constants at the onset and in recovery (33 &plusmn; 16 and
-29 &plusmn; 6 s, in six men). In this participant they differ: `r sprintf("%.1f", tau_on$estimate)` s (95% interval
-`r sprintf("%.1f", tau_on$conf_low)` to `r sprintf("%.1f", tau_on$conf_high)` s) at the onset and
-`r sprintf("%.1f", tau_off$estimate)` s (`r sprintf("%.1f", tau_off$conf_low)` to
-`r sprintf("%.1f", tau_off$conf_high)` s) in recovery, from two transitions only. Compare the two with their intervals
-before you call a response asymmetric.
+In moderate exercise [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found similar time
+constants at the onset and in recovery (33 &plusmn; 16 and 29 &plusmn; 6 s, in six men). In this participant they
+differ: `r sprintf("%.1f", tau_on$estimate)` s (95% interval `r sprintf("%.1f", tau_on$conf_low)` to
+`r sprintf("%.1f", tau_on$conf_high)` s) at the onset and `r sprintf("%.1f", tau_off$estimate)` s
+(`r sprintf("%.1f", tau_off$conf_low)` to `r sprintf("%.1f", tau_off$conf_high)` s) in recovery, from two transitions
+only. Compare the two with their intervals before you call a response asymmetric.
 
-After heavy exercise Özyener et al. (2001) still needed only one exponential; after exercise above critical power they
-needed two that start together, `fit_model = "bi"`. See [heavy and severe exercise](kinetics-heavy.html#recovery).
+After heavy exercise [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) still needed only
+one exponential; after exercise above critical power they needed two that start together, `fit_model = "bi"`. See [heavy
+and severe exercise](kinetics-heavy.html#recovery).
 
 ## Excess oxygen after exercise
 
@@ -317,8 +329,9 @@ proposed names such as EPOC, which describe what is measured without implying a 
 
 `epoc()` measures it as the area between V̇O<sub>2</sub> and a **baseline** that you give, from the end of exercise to
 the end of the recording, with the breaths joined by straight lines. Every breath counts, and stretches below the
-baseline count against it, so the noise of the breaths cancels out. It also fits one or two exponentials to the fall
-of V̇O<sub>2</sub>, as Özyener et al. (2001) did, and gives the volume of oxygen under each.
+baseline count against it, so the noise of the breaths cancels out. It also fits one or two exponentials to the fall of
+V̇O<sub>2</sub>, as [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) did, and gives the
+volume of oxygen under each.
 
 In the example file, the first bout ended at 12 minutes and was followed by 6 minutes at 20 W before the next one. The
 recovery was pedalling at 20 W, so the baseline must be V̇O<sub>2</sub> at 20 W too: here the mean of the 2 minutes
@@ -528,15 +541,15 @@ results <- bind_rows(bouts$result)
 heavy_result <- results[2, ]
 ```
 
-The heavy bout leaves an EPOC `r sprintf("%.1f", round(results$epoc[2], 2) / round(results$epoc[1], 2))` times as
-large as the moderate one (`r sprintf("%.2f", results$epoc[2])` against `r sprintf("%.2f", results$epoc[1])` L), and
-its fall needs two exponentials: the F test of one against two (see [checking a kinetics
+The heavy bout leaves an EPOC `r sprintf("%.1f", round(results$epoc[2], 2) / round(results$epoc[1], 2))` times as large
+as the moderate one (`r sprintf("%.2f", results$epoc[2])` against `r sprintf("%.2f", results$epoc[1])` L), and its fall
+needs two exponentials: the F test of one against two (see [checking a kinetics
 analysis](kinetics-checking.html#slow-component)) keeps the second only when it is clearly better. Here the simulator
-and the studies part ways. Özyener et al. (2001) found one exponential enough after moderate and heavy cycling, and
-needed two only after cycling above critical power, with a first time constant of 29 to 42 s at every intensity and a
-second of 460 and 539 s. The simulator lets the slow component fall with its own time
-constant of `r simulation$slow_tau` s, so it needs two exponentials after this heavy bout, and its recovery is
-shorter than a measured one would be.
+and the studies part ways. [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) found one
+exponential enough after moderate and heavy cycling, and needed two only after cycling above critical power, with a
+first time constant of 29 to 42 s at every intensity and a second of 460 and 539 s. The simulator lets the slow
+component fall with its own time constant of `r simulation$slow_tau` s, so it needs two exponentials after this heavy
+bout, and its recovery is shorter than a measured one would be.
 
 Read the two components with care. The second exponential has a time constant of
 `r round(heavy_result$tau_slow)` s, where the simulator used `r simulation$slow_tau` s: a small slow component in noisy
@@ -555,17 +568,20 @@ al. 2006](https://doi.org/10.1080/02640410600552064)).
 
 ### The baseline you give
 
-The EPOC is a difference, so it is only as good as the baseline. Studies define it in different ways (Børsheim and
-Bahr 2003):
+The EPOC is a difference, so it is only as good as the baseline. Studies define it in different ways ([Børsheim and
+Bahr 2003](https://doi.org/10.2165/00007256-200333140-00002)):
 
 * The most careful is a **control day**: the same hours at rest without exercise, so that the time of day cancels out
-  ([Bahr and Sejersted 1991](https://doi.org/10.1016/0026-0495(91)90012-l); LaForgia et al. 2006).
+  ([Bahr and Sejersted 1991](https://doi.org/10.1016/0026-0495(91)90012-l); [LaForgia et al.
+  2006](https://doi.org/10.1080/02640410600552064)).
 * A **single resting value** measured before exercise is the usual shortcut. It matters little for an EPOC that is over
-  within 30 minutes (LaForgia et al. 2006). But the value can be raised when the test is anticipated, which makes
-  the EPOC too small (Børsheim and Bahr 2003).
-* Measure baseline and recovery in the same position: resting V̇O<sub>2</sub> is lower lying down than seated
-  (Børsheim and Bahr 2003). Similarly, a recovery spent pedalling at 20 W, as Özyener et al. (2001) did, needs
-  the V̇O<sub>2</sub> of pedalling at 20 W as its baseline, as above.
+  within 30 minutes ([LaForgia et al. 2006](https://doi.org/10.1080/02640410600552064)). But the value can be raised
+  when the test is anticipated, which makes the EPOC too small ([Børsheim and Bahr
+  2003](https://doi.org/10.2165/00007256-200333140-00002)).
+* Measure baseline and recovery in the same position: resting V̇O<sub>2</sub> is lower lying down than seated ([Børsheim
+  and Bahr 2003](https://doi.org/10.2165/00007256-200333140-00002)). Similarly, a recovery spent pedalling at 20 W, as
+  [Özyener et al. (2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) did, needs the V̇O<sub>2</sub> of
+  pedalling at 20 W as its baseline, as above.
 
 A small error in the baseline adds up over a long recovery, because the error is a rate too. The heavy bout again,
 with a baseline 50 mL/min too low or too high:
@@ -596,12 +612,13 @@ Over 20 minutes, 50 mL/min adds up to 50 &times; 20 = 1000 mL: a litre either wa
 
 ### How long to record
 
-Until V̇O<sub>2</sub> is back at the baseline. In Özyener et al. (2001) that took a few minutes after moderate cycling
-and up to about 20 minutes after heavy and severe cycling. After long, hard exercise a slow part lasts hours: after 80
-minutes at 29, 50 and 75% of V̇O<sub>2max</sub>, V̇O<sub>2</sub> stayed above a control day for 0.3, 3.3 and 10.5 hours,
-and the EPOC was 1.3, 5.7 and 30.1 L (six young men; Bahr and Sejersted 1991). A recording that stops early misses part
-of the EPOC, and `epoc()` says so when V̇O<sub>2</sub> was still above the baseline in the last minute of the data. The
-heavy bout, cut 2 minutes into the recovery:
+Until V̇O<sub>2</sub> is back at the baseline. In [Özyener et al.
+(2001)](https://doi.org/10.1111/j.1469-7793.2001.t01-1-00891.x) that took a few minutes after moderate cycling and up to
+about 20 minutes after heavy and severe cycling. After long, hard exercise a slow part lasts hours: after 80 minutes at
+29, 50 and 75% of V̇O<sub>2max</sub>, V̇O<sub>2</sub> stayed above a control day for 0.3, 3.3 and 10.5 hours, and the
+EPOC was 1.3, 5.7 and 30.1 L (six young men; [Bahr and Sejersted 1991](https://doi.org/10.1016/0026-0495(91)). A
+recording that stops early misses part of the EPOC, and `epoc()` says so when V̇O<sub>2</sub> was still above the
+baseline in the last minute of the data. The heavy bout, cut 2 minutes into the recovery:
 
 ```{r epoc-short, message = TRUE}
 short <- epoc(heavy, exercise_end = 960, baseline_vo2 = baseline_sim, recovery_end = 960 + 120, plot = FALSE)

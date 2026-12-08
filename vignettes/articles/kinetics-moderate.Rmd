@@ -53,7 +53,7 @@ you report.
 
 ## What happens when the work rate steps up
 
-The clearest way to see the response is a simulation, because there the true answer is known. `simulate_vo2()` makes
+The clearest way to see the response is a simulation, because there the response without noise is known. `simulate_vo2()` makes
 breath-by-breath data for any protocol (see [a V̇O<sub>2</sub> simulator for teaching](simulator.html)). Here it
 simulates 2 minutes at 20 W and then 5 minutes at 100 W on a cycle ergometer, for its default participant, a fit young
 adult of 70 kg:
@@ -70,7 +70,7 @@ step <- simulate_vo2(duration = c(120, 300), work_rate = c(20, 100), seed = 1)
 step
 ```
 
-Each row is a breath. `VO2` is what a metabolic cart would measure; `VO2_true` is the response the breaths scatter
+Each row is a breath. `VO2` is what a metabolic cart would measure; `VO2_noise_free` is the response the breaths scatter
 around, which a real test never shows you.
 
 ```{r step-values, include = FALSE}
@@ -80,7 +80,7 @@ amp <- truth$gain * (100 - 20)
 td <- truth$time_delay
 tau <- truth$tau
 share_1 <- truth$phase1_fraction
-## the true response, second by second, from the onset of exercise: a share of the rise at once (phase I), the rest
+## the noise-free response, second by second, from the onset of exercise: a share of the rise at once (phase I), the rest
 ## after the time delay (phase II)
 curve <- tibble(time = seq(-120, 300, by = 0.5)) |>
   mutate(
@@ -117,7 +117,7 @@ step |>
   ) +
   annotate("segment", x = 0, xend = td, y = base - 110, yend = base - 110, colour = colours[["second"]],
            linewidth = 0.7, arrow = arrow(ends = "both", length = unit(3, "pt"))) +
-  annotate("text", x = td + 5, y = base - 110, label = sprintf("time delay, %g s", td), hjust = 0, size = 3.2,
+  annotate("text", x = td + 5, y = base - 110, label = sprintf("end of phase I, %g s", td), hjust = 0, size = 3.2,
            colour = colours[["second"]]) +
   annotate("segment", x = 210, xend = 210, y = base, yend = base + amp, colour = colours[["second"]],
            linewidth = 0.7, arrow = arrow(ends = "both", length = unit(3, "pt"))) +
@@ -130,7 +130,7 @@ step |>
   scale_x_continuous(breaks = seq(-120, 300, by = 60)) +
   labs(
     title = "A step from 20 to 100 W, simulated",
-    subtitle = "Grey, the breaths; blue, the true response they scatter around",
+    subtitle = "Grey, the breaths; blue, the noise-free response they scatter around",
     x = "Time from the onset of exercise (s)", y = gas_label("VO2 (mL/min)")
   ) +
   theme_whippr()
@@ -140,17 +140,17 @@ step |>
 studied six participants, each of whom repeated a step to 100 W eight times.
 
 * The **baseline** is V̇O<sub>2</sub> before the step: here `r round(base)` mL/min, pedalling at 20 W.
-* **Phase I** covers the first seconds (about 20 in their data). The heart pumps more blood through the lungs at
-  once, so more oxygen is taken up at the mouth, before the blood coming back from the working muscles has reached the
-  lungs (Whipp et al. 1982; Poole and Jones 2012). In the simulator phase I lasts `r td` s and brings
+* **Phase I** covers the first seconds (about 20 in their data). The heart pumps more blood through the lungs at once,
+  so more oxygen is taken up at the mouth, before the blood coming back from the working muscles has reached the lungs
+  ([Whipp et al. 1982](https://doi.org/10.1152/jappl.1982.52.6.1506); [Poole and Jones
+  2012](https://doi.org/10.1002/cphy.c100072)). In the simulator phase I lasts `r td` s and brings
   `r round(100 * share_1)`% of the rise, most of it in the first 10 s. In steps from unloaded pedalling, phase I gave
-  19% of the rise in the data of Whipp et al., and 25 and 28% in the work of
-  [Benson et al. (2013](https://doi.org/10.1152/japplphysiol.00184.2013),
-  [2017)](https://doi.org/10.1152/japplphysiol.00988.2016). One exponential does not describe phase I, so the fit
-  below leaves the first 20 s of the data out.
+  19% of the rise in the data of Whipp et al., and 25 and 28% in the work of [Benson et al.
+  (2013](https://doi.org/10.1152/japplphysiol.00184.2013), [2017)](https://doi.org/10.1152/japplphysiol.00988.2016). One
+  exponential does not describe phase I, so the fit below leaves the first 20 s of the data out.
 * **Phase II** is an exponential rise that reflects the oxygen uptake of the muscles, seen at the mouth with a delay.
-  In the simulator it starts at the end of phase I, its **time delay** (TD), `r td` s after the onset, and brings the
-  other `r round(100 * (1 - share_1))`% of the rise.
+  In the simulator it starts at the end of phase I, `r td` s after the onset, and brings the other
+  `r round(100 * (1 - share_1))`% of the rise.
 * The **steady state**, or phase III, is where V̇O<sub>2</sub> levels off at the new requirement. The **amplitude** is
   the size of the rise, from the baseline to the steady state: `r amp` mL/min here.
 
@@ -158,7 +158,7 @@ studied six participants, each of whom repeated a step to 100 W eight times.
 
 The speed of phase II is described by its **time constant**, τ (the Greek letter tau). It is the time phase II takes to
 cover 63% of its rise. After a second τ, V̇O<sub>2</sub> has covered 63% of what was left, 86% of the whole rise; after
-three, 95%; after four, 98% (Poole and Jones 2012):
+three, 95%; after four, 98% ([Poole and Jones 2012](https://doi.org/10.1002/cphy.c100072)):
 
 ```{r tau, echo = FALSE, fig.height = 4.4}
 ## each time constant of phase II, and the share of the rise of phase II covered by then
@@ -183,7 +183,7 @@ curve |>
   answer(
     marks$time[1], marks$vo2[1], label_x = marks$time[1] + 22, label_y = start_2 + 0.15 * amp,
     value = sprintf("63%% after one τ of %g s", tau),
-    detail = sprintf("%g s from the onset: the %g-s delay plus τ", td + tau, td), curvature = -0.3, gap = 2.5
+    detail = sprintf("%g s from the onset: the end of phase I plus τ", td + tau), curvature = -0.3, gap = 2.5
   ) +
   labs(
     title = "What the time constant means",
@@ -195,9 +195,10 @@ curve |>
 
 The rise is fast at first and slows down as V̇O<sub>2</sub> nears the steady state, because its speed is in proportion
 to the distance still to go. So a single number, τ, describes the whole curve: a smaller τ means a faster response.
-After four time constants the rise is practically over, which is why whippr reports TD + 4τ as the time to steady
-state. In healthy young adults cycling, τ is usually 20 to 30 s; across groups and conditions it ranges from about
-10 s to more than 100 s (Poole and Jones 2012).
+After four time constants the rise is practically over, which is why whippr reports TD + 4τ, the time delay of the fit
+(see [the model](#the-model)) plus four time constants, as the time to steady state. In healthy young adults cycling,
+τ is usually 20 to 30 s; across groups and conditions it ranges from about 10 s to more than 100 s ([Poole and Jones
+2012](https://doi.org/10.1002/cphy.c100072)).
 
 ## The model
 
@@ -205,8 +206,9 @@ Phase II is described by one exponential with a time delay:
 
 $$\dot{V}O_2(t) = baseline + Amp \cdot \left(1 - e^{-(t - TD)/\tau}\right)$$
 
-where `t` is the time from the onset, and V̇O<sub>2</sub> stays at the baseline until `t` reaches `TD`. In the output
-of whippr:
+where `t` is the time from the onset, and V̇O<sub>2</sub> stays at the baseline until `t` reaches `TD`. `TD` is where
+the fitted curve leaves the baseline. It is not the end of phase I, and it can be short, or even negative (see [why the
+time delay can be short, or negative](#why-the-time-delay-can-be-short-or-negative)). In the output of whippr:
 
 * `baseline` is V̇O<sub>2</sub> before the step. whippr does not fit it: it is the mean of the last
   `fit_baseline_length` seconds before the onset (120 s by default). Its row in the output gives that mean with its
@@ -361,7 +363,7 @@ it, such as the rest between two heavy bouts, look within each file only (see `?
 different visits are averaged like those of one visit, so check that they are alike before you trust the average:
 [checking a kinetics analysis](kinetics-checking.html#one-transition-against-the-others) shows how.
 
-## Does the fit find the truth?
+## Does the fit find the simulated values?
 
 A fit always returns numbers, even wrong ones. To see whether they are right, fit data where the answer is known: three
 simulated transitions from 20 to 100 W, with the timing of the example file.
@@ -397,7 +399,9 @@ found <- simulated_fit$model_summary[[1]] |>
 ```{r simulated-table, echo = FALSE}
 found |>
   mutate(
-    term = c("Baseline (mL/min)", "Amplitude (mL/min)", "Time delay (s)", "Time constant (s)"),
+    term = c(
+      "Baseline (mL/min)", "Amplitude (mL/min)", "Time delay (s); simulated: end of phase I", "Time constant (s)"
+    ),
     interval = sprintf("%.1f to %.1f", conf_low, conf_high)
   ) |>
   select(term, simulated, estimate, interval) |>
@@ -415,23 +419,161 @@ simulated_td <- simulated_fit$model_summary[[1]] |> filter(term == "TD")
 ```
 
 The simulated time constant is `r tau` s, and the fit gives
-`r sprintf("%.1f s (%.1f to %.1f s)", simulated_tau$estimate, simulated_tau$conf_low, simulated_tau$conf_high)`:
-close, but not exactly the truth, because the breaths scatter.
+`r sprintf("%.1f s (%.1f to %.1f s)", simulated_tau$estimate, simulated_tau$conf_low, simulated_tau$conf_high)`: close
+to the simulated value, but not exactly, because the breaths scatter.
 
 The time delay is another matter. The fit gives
 `r sprintf("%.1f s (%.1f to %.1f s)", simulated_td$estimate, simulated_td$conf_low, simulated_td$conf_high)`, well
-short of the `r td` s at which phase II starts in the simulation. The fitted curve starts from the baseline, but when
-phase II starts, phase I has already lifted V̇O<sub>2</sub> by `r round(100 * share_1)`% of the rise. To pass
-through those data the curve has to start earlier, by −τ × ln(1 − `r share_1`) =
-`r round(-tau * log(1 - share_1), 1)` s, at about `r round(td + tau * log(1 - share_1), 1)` s. So the TD of a fit
-is where its curve leaves the baseline, not the end of phase I.
+short of the end of phase I, `r td` s after the onset, where phase II starts in the simulation. The fitted curve starts
+from the baseline, but when phase II starts, phase I has already lifted V̇O<sub>2</sub> by `r round(100 * share_1)`% of
+the rise. To pass through those data the curve has to start earlier, by −τ × ln(1 − `r share_1`) =
+`r round(-tau * log(1 - share_1), 1)` s, at about `r round(td + tau * log(1 - share_1), 1)` s
+([Rossiter 2011](https://doi.org/10.1002/cphy.c090010); [Francescato and Cettolo
+2021](https://doi.org/10.1152/japplphysiol.00154.2021)). So the TD of a fit is where its curve leaves the baseline, not
+the end of phase I.
+
+### Why the time delay can be short, or negative
+
+A fitted time delay of a few seconds, or even below zero, often surprises students. It is not an error. The time delay
+of the fit is not a time that the body measures: it is where the fitted curve, followed back in time, meets the
+baseline. It is not the length of phase I ([Benson et al. 2013](https://doi.org/10.1152/japplphysiol.00184.2013)), and
+it is not the time the blood takes from the muscles to the lungs:
+[Rossiter (2011)](https://doi.org/10.1002/cphy.c090010) says that a time delay found this way has no physiological
+equivalent. It comes before the real end of phase I, by an amount that depends on both phases.
+
+That amount grows with τ. [Francescato and Cettolo (2021)](https://doi.org/10.1152/japplphysiol.00154.2021) write it as
+the end of phase I minus τ × ln(1 + rise of phase I ÷ rise of phase II), the same formula as above in another form. A
+slow curve rises gently. To climb from the baseline to the level that phase I has already reached, it needs more time,
+so it has to leave the baseline earlier. When τ is long enough, it leaves the baseline before the onset of exercise, and
+the time delay is negative. The code below fits four simulated steps without noise. They have the same phase I and four
+time constants. A slow response needs a longer fit, so the fit ends at 420 s instead of 240 s:
+
+```{r slow-steps}
+slow_taus <- c(25, 40, 60, 80)
+slow_fits <- lapply(slow_taus, \(x) {
+  simulate_vo2(duration = c(360, 420), work_rate = c(20, 100), tau = x, noise = 0, seed = 1) |>
+    vo2_kinetics(
+      intensity_domain = "moderate",
+      protocol_onsets = 360,
+      protocol_baseline_length = 360,
+      protocol_transition_length = 420,
+      fit_transition_length = 420,
+      verbose = FALSE
+    )
+})
+```
+
+```{r slow-steps-values, include = FALSE}
+## the fitted values of each step, and the time delay that the formula gives for it
+slow <- tibble(tau = slow_taus, fit = slow_fits) |>
+  mutate(
+    panel = factor(sprintf("τ = %g s", tau), levels = sprintf("τ = %g s", tau)),
+    baseline = vapply(fit, \(x) with(x$model_summary[[1]], estimate[term == "baseline"]), numeric(1)),
+    amp = vapply(fit, \(x) with(x$model_summary[[1]], estimate[term == "Amp"]), numeric(1)),
+    td_fit = vapply(fit, \(x) with(x$model_summary[[1]], estimate[term == "TD"]), numeric(1)),
+    tau_fit = vapply(fit, \(x) with(x$model_summary[[1]], estimate[term == "tau"]), numeric(1)),
+    td_formula = td + tau * log(1 - share_1)
+  )
+## the 5-s bins of each step, and its fitted curve from where it leaves the baseline
+slow_bins <- slow |>
+  rowwise() |>
+  reframe(panel, fit$data_processed[[1]] |> select(t, VO2)) |>
+  filter(t >= -30, t <= 150)
+slow_curves <- slow |>
+  rowwise() |>
+  reframe(panel, t = seq(td_fit, 150, by = 0.5), VO2 = baseline + amp * (1 - exp(-(t - td_fit) / tau_fit))) |>
+  mutate(part = if_else(t >= 20, "fitted", "extended"))
+## the time constant above which the time delay falls below zero, for the phase I of the simulator
+tau_zero <- -td / log(1 - share_1)
+## one decimal, with a minus sign rather than a hyphen
+one_decimal <- \(x) sub("-", "−", sprintf("%.1f", x))
+```
+
+```{r slow-steps-plot, echo = FALSE, fig.height = 6}
+low <- min(slow$baseline) - 0.32 * max(slow$amp)
+
+ggplot(slow_bins, aes(t, VO2)) +
+  annotate("rect", xmin = 0, xmax = 20, ymin = -Inf, ymax = Inf, fill = colours[["faint"]], alpha = 0.25) +
+  geom_vline(xintercept = 0, colour = colours[["faint"]], linewidth = 0.4) +
+  geom_hline(aes(yintercept = baseline), data = slow, colour = colours[["muted"]], linewidth = 0.3, linetype = "22") +
+  geom_point(shape = 21, size = 1.4, stroke = 0.5, colour = colours[["muted"]], fill = colours[["paper"]]) +
+  geom_line(data = filter(slow_curves, part == "extended"), colour = colours[["curve"]], linewidth = 0.7,
+            linetype = "22") +
+  geom_line(data = filter(slow_curves, part == "fitted"), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_point(aes(td_fit, baseline), data = slow, shape = 21, size = 3.4, stroke = 1.1, fill = colours[["accent"]],
+             colour = colours[["paper"]]) +
+  geom_text(aes(td_fit, baseline - 0.1 * amp, label = paste("TD", one_decimal(td_fit), "s")), data = slow, hjust = 0.2,
+            fontface = "bold", size = 3.8, colour = colours[["ink"]]) +
+  geom_text(aes(td_fit, baseline - 0.21 * amp, label = paste0("formula: ", one_decimal(td_formula), " s")), data = slow,
+            hjust = 0.2, size = 3, colour = colours[["muted"]]) +
+  geom_text(aes(x = 10, y = Inf, label = "left out\nof the fit"), data = slow[1, ], vjust = 1.2, size = 2.9,
+            colour = colours[["muted"]], lineheight = 0.95) +
+  facet_wrap(vars(panel), nrow = 2) +
+  coord_cartesian(xlim = c(-30, 150)) +
+  expand_limits(y = low) +
+  labs(
+    title = "The slower the response, the earlier the curve leaves the baseline",
+    subtitle = paste0(
+      "Four simulated steps from 20 to 100 W without noise; in all four, phase I ends at ", td, " s.\n",
+      "Dots: 5-s bins; solid: the fit; dashed: the fitted curve followed back to the baseline"
+    ),
+    x = "Time from the onset of exercise (s)", y = gas_label("VO2 (mL/min)")
+  ) +
+  theme_whippr()
+```
+
+The four steps differ only in τ. Their time delays fall from `r one_decimal(slow$td_fit[1])` s with a τ of
+`r slow_taus[1]` s to `r one_decimal(slow$td_fit[4])` s with a τ of `r slow_taus[4]` s, each within
+`r ceiling(max(abs(slow$td_fit - slow$td_formula)))` s of the formula. With the
+phase I of the simulator, which ends at `r td` s and brings `r round(100 * share_1)`% of the rise, the time delay falls
+below zero once τ is longer than about `r round(tau_zero)` s.
+
+Real data agree. [Murias et al. (2011)](https://doi.org/10.1007/s00421-011-1937-9) left out the first 20 s and put 37
+young men into four groups by their τ. The groups with a τ of 16, 25, 35 and 55 s had time delays of 16, 11, 7 and 1 s,
+on average. The formula, with the phase I of the simulator, gives
+`r paste(round(td + c(16, 25, 35, 55) * log(1 - share_1)), collapse = ", ")` s for the same time constants: close,
+although the phase I of each man was not known. In the slowest group the time delays had a mean of 1 s and a standard
+deviation of 12 s, which is only possible if some of them were below zero. In the real data of 25 adults,
+[Francescato and Cettolo (2021)](https://doi.org/10.1152/japplphysiol.00154.2021) found a negative time delay in 209 of
+1,525 fits, made with 0 to 60 s left out at the start. Over the range of phase I and phase II that they simulated, the
+formula gives time delays from −50 to 34 s.
+
+```{r td-tau-values, include = FALSE}
+## the example file, fitted from the onset and from 20 s: the time delay and τ move, their sum barely does
+from_start <- function(seconds) {
+  fit <- perform_kinetics(
+    kinetics$data_processed[[1]],
+    intensity_domain = "moderate",
+    fit_phase_1_length = seconds,
+    verbose = FALSE
+  )
+  with(fit$model_summary[[1]], c(td = estimate[term == "TD"], tau = estimate[term == "tau"]))
+}
+from_0 <- from_start(0)
+from_20 <- from_start(20)
+```
+
+The time delay and τ also pull against each other. When the fit starts earlier and takes in part of phase I, τ gets
+longer and the time delay shorter, but their sum barely moves ([Francescato and Cettolo
+2021](https://doi.org/10.1152/japplphysiol.00154.2021), [2024](https://doi.org/10.1113/EP091146)). That sum, TD + τ, is
+the mean response time in `model_derived`. The example file shows it. Fitted from the onset, it gives a time delay of
+`r one_decimal(from_0[["td"]])` s and a τ of `r sprintf("%.1f", from_0[["tau"]])` s; fitted from 20 s, a time
+delay of `r one_decimal(from_20[["td"]])` s and a τ of `r sprintf("%.1f", from_20[["tau"]])` s. The sums are
+`r sprintf("%.1f", sum(from_0))` and `r sprintf("%.1f", sum(from_20))` s. So a short or negative time delay can also
+mean that part of phase I is still in the fit (see [where the fit starts](#where-should-the-fit-start)).
+
+A negative time delay does not mean that V̇O<sub>2</sub> rose before the exercise started. The curve is fitted to the
+data from 20 s on. Before that, it is the fitted curve followed back in time, not a description of the data. whippr
+does not hold the time delay above zero in the moderate domain, so a negative value is reported as it is. Read it as a
+number that places the curve in time, not as a time in the body: it points to slow kinetics, or to phase I left in the
+fit. The time constant is the number to report.
 
 ### What the confidence interval means
 
 A 95% **confidence interval** is a range computed from the data by a method that, over many repeats of the same test,
-gives ranges that hold the true value 95 times in 100. Any one interval either holds the truth or misses it; it is not
-a 95% chance for the true value. In real life you cannot repeat a test a hundred times, but in a simulation you can.
-Here are 100 simulated tests of the same participant, each fitted as above with 5-s bins (the default) and with the
+gives ranges that hold the value being estimated 95 times in 100. Any one interval either holds that value or misses it;
+it is not a 95% chance for the value. In real life you cannot repeat a test a hundred times, but in a simulation you
+can. Here are 100 simulated tests of the same participant, each fitted as above with 5-s bins (the default) and with the
 breaths themselves (`fit_data = "breaths"`):
 
 ```{r coverage}
@@ -496,7 +638,7 @@ first_40 |>
   geom_vline(xintercept = tau, colour = colours[["accent"]], linewidth = 0.8) +
   geom_segment(aes(x = conf_low, xend = conf_high, yend = rank, colour = holds), linewidth = 0.6) +
   geom_point(aes(colour = holds), shape = 21, size = 1.8, stroke = 0.7, fill = colours[["paper"]]) +
-  annotate("text", x = tau, y = nrow(first_40) + 2.2, label = sprintf("true τ, %g s", tau), hjust = -0.08,
+  annotate("text", x = tau, y = nrow(first_40) + 2.2, label = sprintf("simulated τ, %g s", tau), hjust = -0.08,
            fontface = "bold", size = 3.6, colour = colours[["accent"]]) +
   annotate("text", x = max(first_40$conf_high), y = 3, hjust = 1, size = 3.2, colour = colours[["outlier"]],
            label = sprintf("red: %d interval%s miss%s it", 40 - held, if (40 - held == 1) "" else "s",
@@ -533,12 +675,12 @@ verdict <- function(row) {
 }
 conclusion <- if (ratio(bins) < 0.9 && ratio(breaths) >= 0.9) {
   paste(
-    "the interval from 5-s bins promises 95% and holds the truth a little less often, and fitting the breaths gives a",
+    "the interval from 5-s bins promises 95% and holds the simulated τ a little less often, and fitting the breaths gives a",
     "wider interval that keeps the promise"
   )
 } else if (ratio(bins) < 0.9 && ratio(breaths) < 0.9 && ratio(breaths) > ratio(bins)) {
   paste(
-    "both intervals promise 95% and hold the truth less often, and fitting the breaths gives a wider interval that",
+    "both intervals promise 95% and hold the simulated τ less often, and fitting the breaths gives a wider interval that",
     "comes closer to the promise"
   )
 } else {
@@ -546,10 +688,10 @@ conclusion <- if (ratio(bins) < 0.9 && ratio(breaths) >= 0.9) {
 }
 ```
 
-In the figure, `r held` of the first 40 intervals hold the true 25 s: `r round(100 * held / 40)`%. With 40 tests,
+In the figure, `r held` of the first 40 intervals hold the simulated 25 s: `r round(100 * held / 40)`%. With 40 tests,
 chance alone moves that share by about `r sprintf("%.1f", chance_40)` percentage points either way (one standard
 error), so 40 tests cannot tell 90% from 95%. Over all 100 tests, `r round(100 * bins$held)`% of the intervals from
-5-s bins held the true value, and `r round(100 * breaths$held)`% of those from the breaths. Chance still moves these
+5-s bins held the simulated value, and `r round(100 * breaths$held)`% of those from the breaths. Chance still moves these
 shares by about `r sprintf("%.1f", chance_100)` points, so the count alone does not settle it either.
 
 The width of the intervals says more. The time constants themselves scattered from test to test with a standard
@@ -675,9 +817,9 @@ In the example that is `r round(estimate("TD") + 4 * estimate("tau"))` s after t
 
 A slower response needs a longer fit. With a delay of `r round(estimate("TD"))` s, the default 240 s cover four time
 constants as long as τ is below (240 &minus; `r round(estimate("TD"))`) &divide; 4, about
-`r round((240 - round(estimate("TD"))) / 4)` s. Bell et al. (2001), in 12 men, found τ
-shorter when the fit ended at 3 minutes than at 6 minutes (17 to 18 s against 21 to 24 s, depending on the model).
-They advise a longer window when the steady state comes late, as it does in older or less fit adults.
+`r round((240 - round(estimate("TD"))) / 4)` s. [Bell et al. (2001)](https://doi.org/10.1113/eph8602150), in 12 men,
+found τ shorter when the fit ended at 3 minutes than at 6 minutes (17 to 18 s against 21 to 24 s, depending on the
+model). They advise a longer window when the steady state comes late, as it does in older or less fit adults.
 
 ### Let whippr look for the end
 
@@ -788,10 +930,10 @@ all transitions fitted together (4 against 10 s, on average).
 
 How far off is the narrow interval? In the simulations of [Francescato et al.
 2014](https://doi.org/10.1113/expphysiol.2013.076208), with a breath every 3.5 s on average, the 95% interval after
-interpolation to every second held the true τ in only about 70% of the cases, where 95% was promised. The interval
+interpolation to every second held the simulated τ in only about 70% of the cases, where 95% was promised. The interval
 was close to right when the transitions were resampled at intervals slightly longer than the time between breaths.
-Benson et al. 2017 also warn that the interval after interpolation is artificial, and that the one from bins or from
-the breaths themselves is closer to the truth.
+[Benson et al. 2017](https://doi.org/10.1152/japplphysiol.00988.2016) also warn that the interval after interpolation is
+artificial, and that the one from bins or from the breaths themselves comes closer to its promised 95%.
 
 So whippr fits 5-s bins by default (`fit_data = "bins"`, `fit_bin_average = 5`), a little longer than the time
 between breaths (`r round(mean(diff(df$t)), 1)` s on average in the example file). The code below fits the example
@@ -886,9 +1028,9 @@ first, and planning the number of transitions from it.
 
 In healthy adults, studies agree on a few transitions:
 
-* Benson et al. 2017 found four transitions to be enough for scatter like that of their simulations (a standard
-  deviation of 68 ± 26 mL/min), with a 95% interval of about 4 s. From it they propose about 5 s as the smallest
-  change in τ that can be told apart from error.
+* [Benson et al. 2017](https://doi.org/10.1152/japplphysiol.00988.2016) found four transitions to be enough for scatter
+  like that of their simulations (a standard deviation of 68 ± 26 mL/min), with a 95% interval of about 4 s. From it
+  they propose about 5 s as the smallest change in τ that can be told apart from error.
 * [Spencer et al. 2011](https://doi.org/10.1007/s00421-010-1653-x) repeated tests on several days in nine young
   adults. The 95% reproducibility interval of τ was 8.3 s for single transitions, and 4.7 s once three were averaged;
   more did not narrow it further.
@@ -993,10 +1135,10 @@ tribble(
   2014](https://doi.org/10.1113/expphysiol.2013.076208)).",
   "Single study, n = 18; simulation study",
   "Confidence interval",
-  "Report τ with its 95% interval, and read it as the range the data allow, not as a probability for the true
-  value; with 5-s bins it is a little narrow.",
+  "Report τ with its 95% interval, and read it as the range the data allow, not as a probability for the value;
+  with 5-s bins it is a little narrow.",
   sprintf(
-    "In 100 simulated tests of one participant, the intervals held the true τ in %.0f%% with 5-s bins and %.0f%%
+    "In 100 simulated tests of one participant, the intervals held the simulated τ in %.0f%% with 5-s bins and %.0f%%
     with the breaths, and the estimates spread over %.0f s.",
     100 * bins$held, 100 * breaths$held, diff(range(bins_estimates))
   ),
@@ -1041,6 +1183,14 @@ Francescato MP, Cettolo V, Bellio R. Interpreting the confidence intervals of mo
 pulmonary O<sub>2</sub> uptake. Exp Physiol. 2015;100(4):475.
 [doi:10.1113/EP085043](https://doi.org/10.1113/EP085043)
 
+Francescato MP, Cettolo V. Influence of the fitting window on the O<sub>2</sub> uptake kinetics at the onset of
+moderate intensity exercise. J Appl Physiol. 2021;131(3):1009-1019.
+[doi:10.1152/japplphysiol.00154.2021](https://doi.org/10.1152/japplphysiol.00154.2021)
+
+Francescato MP, Cettolo V. The algorithm used for the calculation of gas exchange affects the estimation of
+O<sub>2</sub> uptake kinetics at the onset of moderate-intensity exercise. Exp Physiol. 2024;109(3):393-404.
+[doi:10.1113/EP091146](https://doi.org/10.1113/EP091146)
+
 Keir DA, Murias JM, Paterson DH, Kowalchuk JM. Breath-by-breath pulmonary O<sub>2</sub> uptake kinetics: effect of
 data processing on confidence in estimating model parameters. Exp Physiol. 2014;99(11):1511-1522.
 [doi:10.1113/expphysiol.2014.080812](https://doi.org/10.1113/expphysiol.2014.080812)
@@ -1048,6 +1198,10 @@ data processing on confidence in estimating model parameters. Exp Physiol. 2014;
 Lamarra N, Whipp BJ, Ward SA, Wasserman K. Effect of interbreath fluctuations on characterizing exercise gas exchange
 kinetics. J Appl Physiol. 1987;62(5):2003-2012.
 [doi:10.1152/jappl.1987.62.5.2003](https://doi.org/10.1152/jappl.1987.62.5.2003)
+
+Murias JM, Spencer MD, Kowalchuk JM, Paterson DH. Muscle deoxygenation to V̇O<sub>2</sub> relationship differs in young
+subjects with varying τV̇O<sub>2</sub>. Eur J Appl Physiol. 2011;111(12):3107-3118.
+[doi:10.1007/s00421-011-1937-9](https://doi.org/10.1007/s00421-011-1937-9)
 
 Poole DC, Jones AM. Oxygen uptake kinetics. Compr Physiol. 2012;2(2):933-996.
 [doi:10.1002/cphy.c100072](https://doi.org/10.1002/cphy.c100072)

@@ -6,15 +6,15 @@ title: "A VO2 simulator for teaching"
 source("setup.R")
 ```
 
-In a real test the true response is never known: only the breaths are seen, with their noise. A simulator turns this
-around. We choose the cyclist (how fast V̇O<sub>2</sub> rises, how efficient the cycling is, where the thresholds
-are, how much work can be done above the critical power), we choose the exercise, and the simulator makes the
-breaths. Because the truth is known, we can see what happens in each kind of exercise, and check what an analysis
-gets right and what it misses.
+In a real test the response under the noise is never known: only the breaths are seen. A simulator turns this around. We
+choose the cyclist (how fast V̇O<sub>2</sub> rises, how efficient the cycling is, where the thresholds are, how much
+work can be done above the critical power), we choose the exercise, and the simulator makes the breaths. Because the
+response without noise is known, we can see what happens in each kind of exercise, and check what an analysis gets right
+and what it misses.
 
 `simulate_vo2()` does this for cycling. Its breaths can be analysed by every whippr function as if they came from a
-metabolic cart, and the true response comes with them in the column `VO2_true`. This article explains what the
-simulator models and gives a set of exercises for a class, each with a figure.
+metabolic cart, and the response without noise comes with them in the column `VO2_noise_free`. This article explains
+what the simulator models and gives a set of exercises for a class, each with a figure.
 
 The code uses these packages:
 
@@ -161,9 +161,9 @@ bouts <- tibble(load = seq(20, 220, by = 10)) |>
 gains <- bouts |>
   group_by(load) |>
   summarise(
-    `after 3 min` = VO2_true[which(minutes >= 3)[1]],
-    `after 6 min` = VO2_true[which(minutes >= 6)[1]],
-    `steady state` = last(VO2_true)
+    `after 3 min` = VO2_noise_free[which(minutes >= 3)[1]],
+    `after 6 min` = VO2_noise_free[which(minutes >= 6)[1]],
+    `steady state` = last(VO2_noise_free)
   ) |>
   pivot_longer(-load, names_to = "when", values_to = "vo2") |>
   mutate(gain = (vo2 - unloaded) / load)
@@ -287,7 +287,7 @@ long_lines <- long_bouts |>
 ## the bouts that ran for 4 hours are named at their end, the others where they ended
 running <- long_bouts |>
   filter(is.na(end)) |>
-  mutate(vo2 = map_dbl(breaths, \(b) last(b$VO2_true)), label = paste0(load, " W, ", domain_of(load)))
+  mutate(vo2 = map_dbl(breaths, \(b) last(b$VO2_noise_free)), label = paste0(load, " W, ", domain_of(load)))
 ended <- long_bouts |>
   filter(!is.na(end)) |>
   mutate(
@@ -295,7 +295,7 @@ ended <- long_bouts |>
     label = paste0(load, " W, ", domain_of(load), "\n", time)
   )
 
-ggplot(long_lines, aes(hours, VO2_true, group = load)) +
+ggplot(long_lines, aes(hours, VO2_noise_free, group = load)) +
   geom_hline(yintercept = 3500, colour = colours[["muted"]], linewidth = 0.4, linetype = "22") +
   annotate(
     "text", x = 2.3, y = 3500, label = gas_code("VO2max"), parse = TRUE, vjust = 1.6, size = 3.2,
@@ -322,7 +322,7 @@ ggplot(long_lines, aes(hours, VO2_true, group = load)) +
 ```{r, include = FALSE}
 end_of <- function(w) long_bouts |> filter(load == w) |> pull(end)
 at_100 <- long_lines |> filter(load == 100)
-rise_100 <- 100 * (last(at_100$VO2_true) / at_100$VO2_true[which.min(abs(at_100$hours - 0.25))] - 1)
+rise_100 <- 100 * (last(at_100$VO2_noise_free) / at_100$VO2_noise_free[which.min(abs(at_100$hours - 0.25))] - 1)
 ## the place in the heavy domain of the bout of Black et al. (2017): 83% of the way from the threshold to the
 ## critical power
 black_load <- round(150 + 0.83 * (220 - 150))
@@ -334,17 +334,16 @@ drift is faster the closer the work rate is to the critical power: 180 W still r
 `r sprintf("%.1f", end_of(190))` hours, and 210 W after `r round(60 * end_of(210))` minutes. At 240 W, in the severe
 domain, W′ ends the bout after `r round(60 * end_of(240))` minutes, before the drift starts.
 
-How does this compare with measured exercise? Black et al.
-([2017](https://doi.org/10.1152/japplphysiol.00942.2016)) had 11 recreationally active men cycle to task failure at
-92% of the critical power, 83% of the way from the gas exchange threshold to it. They lasted 43.5 ± 16.2 min (from
-20.5 to 67.4 min), and V̇O<sub>2</sub> at the end was only 87% of V̇O<sub>2peak</sub>. At the same place in the
-heavy domain, `r black_load` W, the simulated bout lasts `r round(black_end)` min. It ends later, because it ends only
-when V̇O<sub>2</sub> reaches V̇O<sub>2max</sub>: task failure in the heavy domain has other causes, likely the loss
-of muscle glycogen and a high body temperature
-([Burnley and Jones 2007](https://doi.org/10.1080/17461390701456148)). Heavy exercise lasts up to 3 to 4 hours
-(Burnley and Jones 2007), and the men of Black et al. cycled below the threshold for 211 ± 57 min; the simulator runs
-such bouts for many hours.
-Use it to see the drift, not to predict how long exercise below the critical power lasts.
+How does this compare with measured exercise? Black et al. ([2017](https://doi.org/10.1152/japplphysiol.00942.2016)) had
+11 recreationally active men cycle to task failure at 92% of the critical power, 83% of the way from the gas exchange
+threshold to it. They lasted 43.5 ± 16.2 min (from 20.5 to 67.4 min), and V̇O<sub>2</sub> at the end was only 87% of
+V̇O<sub>2peak</sub>. At the same place in the heavy domain, `r black_load` W, the simulated bout lasts
+`r round(black_end)` min. It ends later, because it ends only when V̇O<sub>2</sub> reaches V̇O<sub>2max</sub>: task
+failure in the heavy domain has other causes, likely the loss of muscle glycogen and a high body temperature ([Burnley
+and Jones 2007](https://doi.org/10.1080/17461390701456148)). Heavy exercise lasts up to 3 to 4 hours ([Burnley and Jones
+2007](https://doi.org/10.1080/17461390701456148)), and the men of Black et al. cycled below the threshold for 211 ± 57
+min; the simulator runs such bouts for many hours. Use it to see the drift, not to predict how long exercise below the
+critical power lasts.
 
 ## Exercise 1: one work rate in each domain
 
@@ -371,7 +370,7 @@ domains <- tibble(domain = c("moderate", "heavy", "severe"), load = c(100, 190, 
   )
 ```
 
-In each panel the grey circles are the breaths and the blue line is the true response. The amber dashed line is
+In each panel the grey circles are the breaths and the blue line is the noise-free response. The amber dashed line is
 where V̇O<sub>2</sub> would settle if the moderate gain held at that work rate.
 
 ```{r domains-plot, fig.height = 6.5}
@@ -390,7 +389,7 @@ exhausted <- domains |>
 ggplot(domains, aes(minutes)) +
   geom_point(aes(y = VO2), colour = colours[["muted"]], size = 0.7) +
   geom_line(aes(y = predicted), colour = colours[["second"]], linewidth = 0.6, linetype = "22") +
-  geom_line(aes(y = VO2_true), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_line(aes(y = VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
   geom_vline(data = exhausted, aes(xintercept = minutes), colour = colours[["outlier"]], linewidth = 0.5) +
   geom_text(
     data = exhausted, aes(x = minutes, y = 1500, label = label), hjust = 0, nudge_x = 0.15, size = 3.2,
@@ -411,15 +410,15 @@ ggplot(domains, aes(minutes)) +
   theme(strip.text = element_blank())
 ```
 
-Questions for the class, with the answers from the true response:
+Questions for the class, with the answers from the noise-free response:
 
 ```{r domains-answers}
 answers <- domains |>
   group_by(domain, load) |>
   summarise(
     minutes_done = max(minutes),
-    at_3_min = VO2_true[which.min(abs(minutes - 3))],
-    at_the_end = last(VO2_true),
+    at_3_min = VO2_noise_free[which.min(abs(minutes - 3))],
+    at_the_end = last(VO2_noise_free),
     rise_after_3_min = at_the_end - at_3_min,
     above_moderate_gain = at_the_end - last(predicted),
     .groups = "drop"
@@ -439,7 +438,7 @@ answers |>
 
 ```{r, include = FALSE}
 severe_at_max <- domains |>
-  filter(domain == "severe", VO2_true >= 3500 - 1) |>
+  filter(domain == "severe", VO2_noise_free >= 3500 - 1) |>
   summarise(minutes = min(minutes)) |>
   pull(minutes)
 severe_end <- answers |> filter(domain == "severe") |> pull(minutes_done)
@@ -462,7 +461,7 @@ severe_end <- answers |> filter(domain == "severe") |> pull(minutes_done)
 
 Two cyclists ride the same 100 W. The more efficient one needs less oxygen for it. In the simulator this is the
 `gain`: 10 mL/min per W for the first cyclist, 11.5 for the second (about 1.2 standard deviations above the mean of
-Hansen et al. 1987).
+[Hansen et al. 1987](https://doi.org/10.1016/0002-9149(87)).
 
 How does the gain relate to efficiency? **Delta efficiency** is the extra work done divided by the extra energy spent
 to do it. One more watt held for a minute is 60 J of work. It costs `gain` mL more oxygen each minute. Assume that
@@ -506,8 +505,8 @@ efficiency |>
   gt() |>
   fmt_number(columns = c(gain, delta_efficiency, true_delta_efficiency), decimals = 1) |>
   cols_label(
-    cyclist = "Cyclist", true_gain = "True gain", gain = "Gain from the breaths",
-    delta_efficiency = "Delta efficiency (%)", true_delta_efficiency = "True delta efficiency (%)"
+    cyclist = "Cyclist", true_gain = "Simulated gain", gain = "Gain from the breaths",
+    delta_efficiency = "Delta efficiency (%)", true_delta_efficiency = "Simulated delta efficiency (%)"
   ) |>
   gt_whippr()
 ```
@@ -543,13 +542,13 @@ gap_at_100 <- steps |>
   pull(gap)
 ```
 
-At 100 W the dot of the less efficient cyclist lies `r round(gap_at_100)` mL/min higher. The true difference is
+At 100 W the dot of the less efficient cyclist lies `r round(gap_at_100)` mL/min higher. The simulated difference is
 (11.5 − 10) × 100 = `r round((11.5 - 10) * 100)` mL/min more oxygen: each dot is the mean of the noisy breaths of one
-minute, so the dots do not show it exactly. Questions: how close are the
-estimated gains to the truth? What happens to the estimate with only two steps, or with 2-minute steps (not yet
-steady)? What happens when the steps go above 150 W (see the gain in each domain, above)? For real data,
-[`cycling_efficiency()`](../reference/cycling_efficiency.html) works out gross and delta efficiency of a step test
-from V̇O<sub>2</sub> and V̇CO<sub>2</sub>.
+minute, so the dots do not show it exactly. Questions: how close are the estimated gains to the simulated ones? What
+happens to the estimate with only two steps, or with 2-minute steps (not yet steady)? What happens when the steps go
+above 150 W (see the gain in each domain, above)? For real data,
+[`cycling_efficiency()`](../reference/cycling_efficiency.html) works out gross and delta efficiency of a step test from
+V̇O<sub>2</sub> and V̇CO<sub>2</sub>.
 
 ## Exercise 3: intervals
 
@@ -569,9 +568,9 @@ by_interval <- intervals |>
   mutate(interval = floor((t - 600) / 420) + 1) |>
   group_by(interval) |>
   summarise(
-    peak = max(VO2_true),
-    seconds_above_90 = sum(seconds[VO2_true >= 0.9 * 3500]),
-    first_above_90 = min(t[VO2_true >= 0.9 * 3500]) - (600 + 420 * (first(interval) - 1))
+    peak = max(VO2_noise_free),
+    seconds_above_90 = sum(seconds[VO2_noise_free >= 0.9 * 3500]),
+    first_above_90 = min(t[VO2_noise_free >= 0.9 * 3500]) - (600 + 420 * (first(interval) - 1))
   )
 
 by_interval |>
@@ -600,7 +599,7 @@ ggplot(intervals, aes(t / 60)) +
     hjust = 0, vjust = -0.5, size = 3.2, colour = colours[["muted"]]
   ) +
   geom_point(aes(y = VO2), colour = colours[["muted"]], size = 0.7) +
-  geom_line(aes(y = VO2_true), colour = colours[["curve"]], linewidth = 0.9) +
+  geom_line(aes(y = VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
   annotate(
     "text", x = (hard$start + 120) / 60, y = 600, label = sprintf("%.0f s\nabove 90%%", by_interval$seconds_above_90),
     size = 3.2, lineheight = 1, colour = colours[["accent"]]
@@ -642,7 +641,7 @@ ramp <- simulate_vo2(
   duration = c(240, 1200), work_rate = c(20, 20), work_rate_end = c(20, 520), seed = 1
 )
 
-## the true lag, from the parameters of the simulation
+## the simulated lag, from the parameters of the simulation
 true_lag <- with(
   attr(ramp, "simulation"), phase1_fraction * phase1_tau + (1 - phase1_fraction) * (time_delay + tau)
 )
@@ -652,10 +651,10 @@ true_lag
 ramp_end <- attr(ramp, "simulation")$exhaustion
 ramp_end
 
-## below the threshold (150 W) and 2 minutes into the ramp, how far behind the target is the true VO2?
+## below the threshold (150 W) and 2 minutes into the ramp, how far behind the target is the noise-free VO2?
 lag <- ramp |>
   filter(t > 240 + 120, work_rate < 150) |>
-  mutate(target_time = 240 + 60 * ((VO2_true - unloaded) / 10 - 20) / 25, lag = t - target_time) |>
+  mutate(target_time = 240 + 60 * ((VO2_noise_free - unloaded) / 10 - 20) / 25, lag = t - target_time) |>
   summarise(lag = mean(lag))
 lag
 ```
@@ -673,8 +672,8 @@ ggplot(ramp, aes(t / 60)) +
   geom_line(
     data = target_line, aes(y = target), colour = colours[["second"]], linewidth = 0.6, linetype = "22"
   ) +
-  geom_line(aes(y = VO2_true), colour = colours[["curve"]], linewidth = 0.9) +
-  ## an arrow at 7 minutes, from the time the target had this VO2 to the time the true VO2 reaches it
+  geom_line(aes(y = VO2_noise_free), colour = colours[["curve"]], linewidth = 0.9) +
+  ## an arrow at 7 minutes, from the time the target had this VO2 to the time the noise-free VO2 reaches it
   annotate(
     "segment", x = (420 - lag$lag) / 60, xend = 420 / 60, y = target_at(420 - lag$lag),
     yend = target_at(420 - lag$lag), colour = colours[["accent"]], linewidth = 0.8,
@@ -705,7 +704,7 @@ ggplot(ramp, aes(t / 60)) +
 ```
 
 ```{r, include = FALSE}
-ramp_at_max <- ramp |> filter(VO2_true >= 3500 - 1) |> summarise(t = min(t)) |> pull(t)
+ramp_at_max <- ramp |> filter(VO2_noise_free >= 3500 - 1) |> summarise(t = min(t)) |> pull(t)
 slope <- 25 / 60 # the slope of the ramp, in watts per second
 ```
 
@@ -742,7 +741,7 @@ mrt_linear <- incremental_mrt(ramp_test, method = "linear", vo2_get = unloaded +
 mrt_linear |> select(method, mrt, conf_low, conf_high)
 ```
 
-The truth is `r true_lag` s, and the estimate is `r round(mrt_linear$mrt)` s with a 95% confidence interval of
+The simulated lag is `r true_lag` s, and the estimate is `r round(mrt_linear$mrt)` s with a 95% confidence interval of
 `r round(mrt_linear$conf_low)` to `r round(mrt_linear$conf_high)` s. A question for the class: run it again with
 `method = "exponential"`, which fits one exponential to the whole ramp, up to the end of the test. Why is it so far
 from `r true_lag` s here? (Hint: look at the ramp above the threshold.)
@@ -755,7 +754,7 @@ noise variance by *n*, so the confidence interval of the time constant shrinks w
 ([Lamarra et al. 1987](https://doi.org/10.1152/jappl.1987.62.5.2003)): four transitions halve it.
 
 A **95% confidence interval** is a range computed from the data. If the experiment were repeated many times, about 95%
-of these ranges should contain the true value. With the simulator we can repeat the experiment as often as we like.
+of these ranges should contain the simulated value. With the simulator we can repeat the experiment as often as we like.
 Here, each experiment is 1, 2, 4 or 8 transitions from 20 to 100 W, fitted with
 [`vo2_kinetics()`](../reference/vo2_kinetics.html); each is repeated 20 times with new noise:
 
@@ -806,7 +805,7 @@ experiments |>
   ggplot(aes(x, estimate)) +
   geom_hline(yintercept = 25, colour = colours[["accent"]], linewidth = 0.8) +
   annotate(
-    "text", x = 11.5, y = 25, label = "truth:\n25 s", hjust = 0, size = 3.3, lineheight = 1,
+    "text", x = 11.5, y = 25, label = "simulated:\n25 s", hjust = 0, size = 3.3, lineheight = 1,
     colour = colours[["accent"]]
   ) +
   geom_linerange(aes(ymin = conf_low, ymax = conf_high), colour = colours[["curve"]], linewidth = 0.5, alpha = 0.7) +
@@ -828,13 +827,13 @@ coverage_sentence <- if (any(widths$contain_truth < 90)) {
 }
 ```
 
-With one transition the interval is `r sprintf("%.1f", widths$interval_width[1])` s wide on average; with eight it
-is `r sprintf("%.1f", widths$interval_width[4])` s, about
-`r sprintf("%.1f", widths$interval_width[1] / widths$interval_width[4])` times narrower (the square root of 8 is 2.8). The
-estimates also scatter less around the truth. Count how many intervals contain 25 s: with one, two, four and eight
-transitions, `r paste0(round(widths$contain_truth), "%", collapse = ", ")` of them did here.
-`r coverage_sentence` A question for the class: run 200 experiments of one transition each. Does the interval hold
-the truth 95% of the time?
+With one transition the interval is `r sprintf("%.1f", widths$interval_width[1])` s wide on average; with eight it is
+`r sprintf("%.1f", widths$interval_width[4])` s, about
+`r sprintf("%.1f", widths$interval_width[1] / widths$interval_width[4])` times narrower (the square root of 8 is 2.8).
+The estimates also scatter less around the simulated 25 s. Count how many intervals contain 25 s: with one, two, four
+and eight transitions, `r paste0(round(widths$contain_truth), "%", collapse = ", ")` of them did here.
+`r coverage_sentence` A question for the class: run 200 experiments of one transition each. Does the interval hold the
+simulated 25 s 95% of the time?
 
 Before a study, [`transitions_needed()`](../reference/transitions_needed.html) predicts how many transitions give an
 interval of a chosen width, from the noise of the breaths and the size of the response. Its `tau_interval` is the
@@ -947,10 +946,17 @@ The simulator is simple on purpose. Before using it to argue about real tests, k
   ([Black et al. 2017](https://doi.org/10.1152/japplphysiol.00942.2016)), and rose later. From minute 30 to 180 in
   the moderate domain it rose by 5.5% with water and by 2.1% with 120 g of carbohydrate per hour, a difference that
   was not significant ([Norte et al. 2026](https://doi.org/10.1111/sms.70326)).
-* **Fixed thresholds.** In reality the critical power falls in long exercise. Estimated from a 3-minute all-out
-  test, it fell by 9% after 2 hours in the heavy domain with a placebo drink, but not with 60 g of carbohydrate per
-  hour (Clark et al. 2019). It fell by 15% after 3 hours in the moderate domain with water, and by 4% with 120 g per
-  hour (Norte et al. 2026).
+* **Fixed thresholds.** In reality the thresholds fall in long exercise. Estimated from a 3-minute all-out test, the
+  critical power fell by 9% after 2 hours in the heavy domain with a placebo drink, but not with 60 g of carbohydrate
+  per hour ([Clark et al. 2019](https://doi.org/10.1152/japplphysiol.00207.2019)). It fell by 15% after 3 hours in the
+  moderate domain with water, and by 4% with 120 g per hour ([Norte et al. 2026](https://doi.org/10.1111/sms.70326)).
+  The power at the first ventilatory threshold fell from 217 to 196 W after 2 hours just below it, while the heart rate
+  at that threshold rose from 142 to 151 beats/min ([Stevenson et al.
+  2022](https://doi.org/10.1007/s00421-022-05036-9)).
+* **No priming.** A heavy bout changes the response to the next one for up to 45 to 60 minutes: a larger phase II and
+  a smaller slow component, with the same time constant
+  ([Burnley et al. 2006](https://doi.org/10.1152/japplphysiol.00475.2006)). The simulator remembers only W′ and the
+  drift from earlier exercise.
 * **A late end below the critical power.** Exercise below the critical power ends only when V̇O<sub>2</sub> reaches
   V̇O<sub>2max</sub>. Close to the critical power that comes later than measured task failure, and low in the heavy
   domain it takes many hours (see [how long each domain lasts](#how-long-each-domain-lasts)).
@@ -1045,6 +1051,10 @@ Physiol. 2017;123(1):227-242. [doi:10.1152/japplphysiol.00988.2016](https://doi.
 Black MI, Jones AM, Blackwell JR, Bailey SJ, Wylie LJ, McDonagh STJ, et al. Muscle metabolic and neuromuscular
 determinants of fatigue during cycling in different exercise intensity domains. J Appl Physiol. 2017;122(3):446-459.
 [doi:10.1152/japplphysiol.00942.2016](https://doi.org/10.1152/japplphysiol.00942.2016)
+
+Burnley M, Doust JH, Jones AM. Time required for the restoration of normal heavy exercise V̇O<sub>2</sub> kinetics
+following prior heavy exercise. J Appl Physiol. 2006;101(5):1320-1327.
+[doi:10.1152/japplphysiol.00475.2006](https://doi.org/10.1152/japplphysiol.00475.2006)
 
 Burnley M, Jones AM. Oxygen uptake kinetics as a determinant of sports performance. Eur J Sport Sci.
 2007;7(2):63-79. [doi:10.1080/17461390701456148](https://doi.org/10.1080/17461390701456148)

@@ -201,7 +201,7 @@ peak_work_rate <- function(ramp) {
     pull(work_rate_peak)
 }
 
-## seconds between the true end (exhaustion) and the end that was found, in ten tests
+## seconds between the simulated end (exhaustion) and the end that was found, in ten tests
 end_error <- purrr::map_dbl(1:10, \(seed) {
   test <- simulated_ramp(seed)
   found <- normalize_ramp(test) |> filter(protocol_phase != "recovery") |> pull(t) |> max()
@@ -232,7 +232,7 @@ tribble(
     looked for in a marker of the file, then in a fall of the work rate, then in a fall of V̇O<sub>2</sub>:
     rules of whippr, not of a paper (see [`incremental_normalize()`](../reference/incremental_normalize.html)). In
     %d ramp tests simulated with 3 min of recovery, the V̇O<sub>2</sub> rule placed the end within %.0f s of the
-    true one. Counting the recovery as part of the test gave a peak work rate of %.0f W instead of %.0f W",
+    simulated one. Counting the recovery as part of the test gave a peak work rate of %.0f W instead of %.0f W",
     length(end_error), ceiling(max(abs(end_error))), peak_with_recovery, peak_found
   ),
   sprintf("None found; a simulation of %d ramps (code in the source of this page)", length(end_error)),
@@ -259,8 +259,9 @@ tribble(
   2008](https://doi.org/10.1007/s00421-007-0596-3)). The highest RER and heart rate hardly differed between tests
   with and without a plateau ([Wagner et al. 2020](https://doi.org/10.1249/MSS.0000000000002344)). Higher cut-offs
   taken from data lower the risk of accepting a test that stopped early, but still do not show that
-  V̇O<sub>2</sub> was maximal ([Knaier et al. 2019](https://doi.org/10.1249/MSS.0000000000001869); Wagner et al.
-  2020). [`perform_max()`](../reference/perform_max.html) gives the cut-offs and the evidence",
+  V̇O<sub>2</sub> was maximal ([Knaier et al. 2019](https://doi.org/10.1249/MSS.0000000000001869); [Wagner et al.
+  2020](https://doi.org/10.1249/MSS.0000000000002344)). [`perform_max()`](../reference/perform_max.html) gives the
+  cut-offs and the evidence",
   "Single studies (n = 20, 8, 526, 70)",
   "Verification",
   "When it matters that V̇O<sub>2max</sub> was reached, add a verification bout above the peak work rate and compare
