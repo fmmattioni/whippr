@@ -113,25 +113,51 @@ test_that("the indices of a test with known gas exchange are recovered", {
 })
 
 test_that("only the indices whose data and inputs are there are given", {
-  basic <- incremental_indices(simulate_gas())
+  basic <- incremental_indices(simulate_gas(), heart_rate_column = NULL)
   expect_equal(basic$index, c("OUES", "OUES, first 90% of the test", "VE/VCO2 slope", "VE/VCO2 nadir", "dVO2/dWR"))
   expect_true(all(is.na(basic$predicted)))
+  expect_equal(incremental_indices(simulate_gas(), heart_rate_column = NULL, rf_column = "BF")$index, basic$index)
 
   # heart rate recovery needs the recovery: here 140 beats/min, against the mean of the last 10 s of the test
   with_recovery <- simulate_gas(test_end = 840)
   with_recovery$HR[with_recovery$protocol_phase == "recovery"] <- 140
-  recovery <- incremental_indices(with_recovery, heart_rate_column = "HR")
+  recovery <- incremental_indices(with_recovery)
   expect_equal(recovery$value[recovery$index == "heart rate recovery, 1 min"], 60 + 0.4 * (350 - 0.5 * 4.5) - 140)
-  expect_false("heart rate recovery, 1 min" %in% incremental_indices(simulate_gas(), heart_rate_column = "HR")$index)
+  expect_false("heart rate recovery, 1 min" %in% incremental_indices(simulate_gas())$index)
 
-  # a heart rate of zero throughout is not recorded
+  # a heart rate of zero throughout is not recorded, and neither is a column that is not there
   no_heart_rate <- simulate_gas()
   no_heart_rate$HR <- 0
-  expect_equal(incremental_indices(no_heart_rate, heart_rate_column = "HR")$index, basic$index)
+  expect_equal(incremental_indices(no_heart_rate)$index, basic$index)
+  expect_equal(incremental_indices(simulate_gas(), heart_rate_column = "FC")$index, basic$index)
 
   expect_error(incremental_indices(read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))), "did not normalize")
   expect_error(incremental_indices(simulate_gas(), ve_column = "V'E"), "column V'E does not exist")
   expect_error(incremental_indices(simulate_gas(), vo2_rcp = 9000), "is not reached during the ramp")
+})
+
+test_that("a heart rate of 0 is a missing heart rate", {
+  # three breaths in the last 30 s of the test, and the first minute of the baseline, without a heart rate
+  zeros <- simulate_gas()
+  zeros$HR[c(which(zeros$t > 570)[c(1, 4, 7)], 1:30)] <- 0
+  value <- function(data, index) {
+    res <- incremental_indices(data)
+    res$value[res$index == index]
+  }
+  # the breaths left are on the line, so the values do not change
+  expect_equal(value(zeros, "O2 pulse"), value(simulate_gas(), "O2 pulse"), tolerance = 1e-4)
+  expect_equal(value(zeros, "peak heart rate"), 200)
+
+  # heart rate recovery: the end of the test is the mean of the heart rates recorded in its last 10 s, here up to
+  # 594 s, the last breath with a heart rate
+  with_recovery <- simulate_gas(test_end = 840)
+  with_recovery$HR[with_recovery$protocol_phase == "recovery"] <- 140
+  with_recovery$HR[with_recovery$t > 595 & with_recovery$t <= 600] <- 0
+  expect_equal(value(with_recovery, "heart rate recovery, 1 min"), 60 + 0.4 * (50 + 0.5 * 592.5) - 140)
+
+  # the nine-panel plot: the O2 pulse has no infinite value, so its axis is scaled to it
+  pulse <- plot_wasserman(zeros)$patches$plots[[2]]$data$o2_pulse
+  expect_true(all(is.finite(range(pulse, na.rm = TRUE))))
 })
 
 test_that("each index is drawn on the data it comes from", {
@@ -149,7 +175,7 @@ test_that("each index is drawn on the data it comes from", {
   expect_true(all(c("10 mL/min per W", "220 - age: 180", "200 beats/min", "MVV 200 L/min") %in% texts))
 
   # without heart rate, breathing frequency and MVV: OUES, VE/VCO2, its nadir and dVO2/dWR
-  expect_length(autoplot(incremental_indices(simulate_gas()))$patches$plots, 3)
+  expect_length(autoplot(incremental_indices(simulate_gas(), heart_rate_column = NULL))$patches$plots, 3)
 })
 
 test_that("the indices of the example ramp test are the same", {
@@ -245,8 +271,9 @@ test_that("the nine-panel plot of Wasserman is drawn", {
   # the values to look for are drawn on the panels: the predicted heart rate only with the age
   texts <- panels_text(plot)
   expect_true(all(c("MVV", "85% of MVV", "1.1", "35", "40", "90") %in% texts))
-  expect_false(any(grepl("220 - age", texts)))
-  expect_true("220 - age: 180" %in% panels_text(plot_wasserman(simulate_gas(), age = 40)))
+  expect_false(any(grepl("0.72 age", texts)))
+  # Jones et al. (1985): 202 - 0.72 * 40 = 173.2
+  expect_true("202 - 0.72 age: 173" %in% panels_text(plot_wasserman(simulate_gas(), age = 40)))
   # panel 1: the measured rise of VO2 per watt of a ramp, against the grey line of 10 mL/min per W
   expect_true(all(c("dVO2/dWR 10.0", "mL/min per W", "grey line: 10") %in% plot_text(first)))
   steps <- simulate_gas()

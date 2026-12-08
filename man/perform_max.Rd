@@ -9,8 +9,8 @@ perform_max(
   .data,
   vo2_column = "VO2",
   vo2_relative_column = NULL,
-  heart_rate_column = NULL,
-  rer_column = NULL,
+  heart_rate_column = "HR",
+  rer_column = "R",
   average_method = c("rolling", "bin"),
   average_length = 30,
   average_unit = c("seconds", "breaths"),
@@ -33,11 +33,11 @@ perform_max(
 \item{vo2_relative_column}{The name (quoted) of the column containing the relative to body weight oxygen uptake
 (VO2) data. Default to \code{NULL}.}
 
-\item{heart_rate_column}{The name (quoted) of the column containing the heart rate (HR) data. Default to \code{NULL}. If
-\code{NULL}, this parameter will not be calculated.}
+\item{heart_rate_column}{The name (quoted) of the column containing the heart rate (HR) data. Default to \code{"HR"}.
+Left out when it is \code{NULL}, not in the data, or has no heart rate (a heart rate of 0 counts as missing).}
 
 \item{rer_column}{The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to
-\code{NULL}. If \code{NULL}, this parameter will not be calculated.}
+\code{"R"}. Left out when it is \code{NULL} or not in the data.}
 
 \item{average_method}{\code{"rolling"} (the default) for the highest mean of \code{average_length} consecutive seconds or
 breaths, or \code{"bin"} for the highest of the bins of that length, counted from the start of the test. Only full
@@ -212,22 +212,13 @@ results <- perform_max(
   .data = data_ramp_outliers,
   vo2_column = "VO2",
   vo2_relative_column = "VO2/Kg",
-  heart_rate_column = "HR",
-  rer_column = "R",
   verbose = FALSE
 )
 results
 autoplot(results)
 
 ## with the age, the secondary criteria are reported (and not used)
-results <- perform_max(
-  .data = data_ramp_outliers,
-  heart_rate_column = "HR",
-  rer_column = "R",
-  age = 30,
-  plot = FALSE,
-  verbose = FALSE
-)
+results <- perform_max(.data = data_ramp_outliers, age = 30, verbose = FALSE)
 attr(results, "secondary_criteria")
 }
 \references{

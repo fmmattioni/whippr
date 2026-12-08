@@ -208,8 +208,6 @@ ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
 max_test <- vo2_max(
   ramp,
   vo2_relative_column = "VO2/Kg",
-  heart_rate_column = "HR",
-  rer_column = "R",
   incremental_type = "ramp",
   baseline_length = 240,
   work_rate_magic = TRUE,

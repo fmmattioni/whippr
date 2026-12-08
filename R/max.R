@@ -24,8 +24,6 @@
 #' results <- vo2_max(
 #'   df,
 #'   vo2_relative_column = "VO2/Kg",
-#'   heart_rate_column = "HR",
-#'   rer_column = "R",
 #'   incremental_type = "ramp",
 #'   baseline_length = 240,
 #'   work_rate_magic = TRUE,
@@ -39,8 +37,8 @@ vo2_max <- function(
   .data,
   vo2_column = "VO2",
   vo2_relative_column = NULL,
-  heart_rate_column = NULL,
-  rer_column = NULL,
+  heart_rate_column = "HR",
+  rer_column = "R",
   detect_outliers = TRUE,
   cleaning_sd = 3,
   average_method = c("rolling", "bin"),
@@ -94,10 +92,10 @@ vo2_max <- function(
 #' `"VO2"`.
 #' @param vo2_relative_column The name (quoted) of the column containing the relative to body weight oxygen uptake
 #' (VO2) data. Default to `NULL`.
-#' @param heart_rate_column The name (quoted) of the column containing the heart rate (HR) data. Default to `NULL`. If
-#' `NULL`, this parameter will not be calculated.
+#' @param heart_rate_column The name (quoted) of the column containing the heart rate (HR) data. Default to `"HR"`.
+#' Left out when it is `NULL`, not in the data, or has no heart rate (a heart rate of 0 counts as missing).
 #' @param rer_column The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to
-#' `NULL`. If `NULL`, this parameter will not be calculated.
+#' `"R"`. Left out when it is `NULL` or not in the data.
 #' @param average_method `"rolling"` (the default) for the highest mean of `average_length` consecutive seconds or
 #' breaths, or `"bin"` for the highest of the bins of that length, counted from the start of the test. Only full
 #' bins are used.
@@ -314,29 +312,20 @@ vo2_max <- function(
 #'   .data = data_ramp_outliers,
 #'   vo2_column = "VO2",
 #'   vo2_relative_column = "VO2/Kg",
-#'   heart_rate_column = "HR",
-#'   rer_column = "R",
 #'   verbose = FALSE
 #' )
 #' results
 #' autoplot(results)
 #'
 #' ## with the age, the secondary criteria are reported (and not used)
-#' results <- perform_max(
-#'   .data = data_ramp_outliers,
-#'   heart_rate_column = "HR",
-#'   rer_column = "R",
-#'   age = 30,
-#'   plot = FALSE,
-#'   verbose = FALSE
-#' )
+#' results <- perform_max(.data = data_ramp_outliers, age = 30, verbose = FALSE)
 #' attr(results, "secondary_criteria")
 perform_max <- function(
   .data,
   vo2_column = "VO2",
   vo2_relative_column = NULL,
-  heart_rate_column = NULL,
-  rer_column = NULL,
+  heart_rate_column = "HR",
+  rer_column = "R",
   average_method = c("rolling", "bin"),
   average_length = 30,
   average_unit = c("seconds", "breaths"),
@@ -350,11 +339,10 @@ perform_max <- function(
   average_method <- match.arg(average_method)
   average_unit <- match.arg(average_unit)
   check_normalized(.data)
-  columns <- c(vo2_column, vo2_relative_column, heart_rate_column, rer_column)
-  unknown <- setdiff(columns, names(.data))
-  if (length(unknown) > 0) {
-    stop("It looks like the column ", paste(unknown, collapse = ", "), " does not exist.", call. = FALSE)
-  }
+  check_columns(.data, c(vo2_column, vo2_relative_column))
+  heart_rate <- heart_rate_values(.data, heart_rate_column)
+  if (!isTRUE(rer_column %in% names(.data))) rer_column <- NULL
+  columns <- c(vo2_column, vo2_relative_column, rer_column)
 
   if (is.null(attr(.data, "outliers_detected"))) {
     warning(
@@ -388,10 +376,7 @@ perform_max <- function(
   ## taken before the result is built: inside `tibble()`, `.data` is not the data
   test <- as.data.frame(.data)[exercise, , drop = FALSE]
   peak_work_rate <- if (has_work_rate) max(test$work_rate, na.rm = TRUE) else NA_real_
-  ## a heart rate of 0 is a missing heart rate (no chest strap)
-  highest_heart_rate <- if (is.null(heart_rate_column)) NA_real_ else highest_value(replace(
-    test[[heart_rate_column]], test[[heart_rate_column]] <= 0, NA
-  ))
+  highest_heart_rate <- highest_value(heart_rate[exercise])
   ## with a baseline, time zero is the start of the test
   test_duration <- max(test[[time_column]]) - if (isTRUE(attr(.data, "has_baseline"))) 0 else min(test[[time_column]])
 

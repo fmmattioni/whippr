@@ -214,7 +214,7 @@ plot_wasserman(ramp, mvv = 180, age = 30)
 ```
 
 ```{r, include = FALSE}
-max_values <- perform_max(ramp, heart_rate_column = "HR", rer_column = "R", plot = FALSE, verbose = FALSE)
+max_values <- perform_max(ramp, verbose = FALSE)
 ```
 
 ### What to look for
@@ -229,7 +229,7 @@ them. Two panels scale the work rate so that its line is the expected response: 
 V̇O<sub>2</sub> per watt, so that a V̇O<sub>2</sub> rising parallel to it rises by 10 mL/min per watt, and the rise
 measured over the ramp (`dVO2/dWR`) is written in the top left; in panel 5, at 9 L/min per 25 W, so that the line is
 the V̇<sub>E</sub> of the rule of thumb. The predicted maximal heart rate of
-panel 2 needs `age`, and the MVV of panel 5 needs `mvv`. The values that need a predicted V̇O<sub>2max</sub> are not
+panel 2, 202 − 0.72 × age as in the report below, needs `age`, and the MVV of panel 5 needs `mvv`. The values that need a predicted V̇O<sub>2max</sub> are not
 drawn: see [V̇O<sub>2max</sub>](vo2max.html) for where a peak V̇O<sub>2</sub> lies.
 
 ```{r wasserman-reading, echo = FALSE}
@@ -385,7 +385,7 @@ How to read it, from the top:
 
 - **The header and the sentence under it**: who was tested, the protocol (read from the data), how long the test lasted,
   and the peak work rate, heart rate and RER. The peak heart rate comes with its percentage of the predicted maximum,
-  202 − 0.72 × age, here `r round(predicted_hr)` beats/min. The heart rate reserve of `incremental_indices()` uses 220 −
+  202 − 0.72 × age, here `r round(predicted_hr)` beats/min, the line in panel 2 of the nine-panel plot. The heart rate reserve of `incremental_indices()` uses 220 −
   age instead, here `r 220 - 30` beats/min, because it follows the definition used to diagnose chronotropic incompetence
   ([Brubaker and Kitzman 2011](https://doi.org/10.1161/CIRCULATIONAHA.110.940577)). The report uses the equation of the
   same study as its predicted V̇O<sub>2max</sub> ([Jones et al. 1985](https://pubmed.ncbi.nlm.nih.gov/3923878/), below),

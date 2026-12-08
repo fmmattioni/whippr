@@ -8,8 +8,8 @@ vo2_max(
   .data,
   vo2_column = "VO2",
   vo2_relative_column = NULL,
-  heart_rate_column = NULL,
-  rer_column = NULL,
+  heart_rate_column = "HR",
+  rer_column = "R",
   detect_outliers = TRUE,
   cleaning_sd = 3,
   average_method = c("rolling", "bin"),
@@ -33,11 +33,11 @@ vo2_max(
 \item{vo2_relative_column}{The name (quoted) of the column containing the relative to body weight oxygen uptake
 (VO2) data. Default to \code{NULL}.}
 
-\item{heart_rate_column}{The name (quoted) of the column containing the heart rate (HR) data. Default to \code{NULL}. If
-\code{NULL}, this parameter will not be calculated.}
+\item{heart_rate_column}{The name (quoted) of the column containing the heart rate (HR) data. Default to \code{"HR"}.
+Left out when it is \code{NULL}, not in the data, or has no heart rate (a heart rate of 0 counts as missing).}
 
 \item{rer_column}{The name (quoted) of the column containing the respiratory exchange ratio (RER) data. Default to
-\code{NULL}. If \code{NULL}, this parameter will not be calculated.}
+\code{"R"}. Left out when it is \code{NULL} or not in the data.}
 
 \item{detect_outliers}{A boolean indicating whether to detect outliers. Default to \code{TRUE}.}
 
@@ -195,8 +195,6 @@ df <- read_data(path = path_example)
 results <- vo2_max(
   df,
   vo2_relative_column = "VO2/Kg",
-  heart_rate_column = "HR",
-  rer_column = "R",
   incremental_type = "ramp",
   baseline_length = 240,
   work_rate_magic = TRUE,

@@ -100,7 +100,12 @@ test_that("vo2_max wraps the same steps", {
 
   expect_error(vo2_max(data.frame(t = 1)), "read your data")
   expect_error(max_of(ramp), "did not normalize")
-  expect_error(max_of(ramp_outliers, rer_column = "RER"), "column RER does not exist")
+  expect_error(max_of(ramp_outliers, vo2_relative_column = "VO2/kg"), "column VO2/kg does not exist")
+  # the heart rate and the RER are left out when their columns are not there
+  absent <- max_of(ramp_outliers, heart_rate_column = "FC", rer_column = "RER")
+  expect_true(is.na(absent$heart_rate_max) && is.na(absent$rer_max))
+  # and read from "HR" and "R" by default
+  expect_equal(max_of(ramp_outliers)$heart_rate_max, 193)
 })
 
 test_that("perform_max works without outlier detection", {
@@ -351,7 +356,7 @@ test_that("the secondary criteria are reported with an age, and never used", {
   wagner <- "Wagner et al. (2020)"
   expect_equal(criteria$source, c("classical", wagner, "classical", wagner, wagner, "classical", "classical"))
   expect_message(
-    perform_max(ramp_outliers, rer_column = "R", age = 30, plot = FALSE), "Secondary criteria: 2 of 2 cut-offs met"
+    perform_max(ramp_outliers, heart_rate_column = NULL, age = 30), "Secondary criteria: 2 of 2 cut-offs met"
   )
 
   # the other age groups of Wagner et al. (2020), and none from age 70 or under 20
@@ -368,7 +373,7 @@ test_that("the secondary criteria are reported with an age, and never used", {
 
   # through vo2_max
   wrapped <- vo2_max(
-    ramp, heart_rate_column = "HR", rer_column = "R", age = 30, plot = FALSE, verbose = FALSE,
+    ramp, age = 30, verbose = FALSE,
     incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE, baseline_intensity = 20,
     ramp_increase = 25
   )

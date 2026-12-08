@@ -6,7 +6,8 @@
 #' @param .data The data of a step test, retrieved either from `incremental_normalize()` or `detect_outliers()`.
 #' @param vo2_column,vco2_column The names (quoted) of the columns containing the oxygen uptake and the carbon
 #' dioxide output. Default to `"VO2"` and `"VCO2"`.
-#' @param heart_rate_column The name (quoted) of the column containing the heart rate. Default to `NULL`.
+#' @param heart_rate_column The name (quoted) of the column containing the heart rate. Default to `"HR"`; left out
+#' when the data have no such column, or no heart rate in it.
 #' @param vo2max The VO2max of the participant, in the unit of the VO2 column, to express the intensities as a
 #' percentage of it: a number, or the result of `vo2_max()` or `perform_max()`. Default to `NULL`, and `NA` is taken
 #' too: no percentage.
@@ -122,7 +123,7 @@ fatmax <- function(
   .data,
   vo2_column = "VO2",
   vco2_column = "VCO2",
-  heart_rate_column = NULL,
+  heart_rate_column = "HR",
   vo2max = NULL,
   equation = c("jeukendrup", "frayn", "peronnet"),
   average_last = 60,
@@ -146,6 +147,8 @@ fatmax <- function(
   }
   if (is.data.frame(vo2_max)) vo2_max <- vo2_max$vo2max_absolute
   step_length <- attr(.data, "step_length")
+  heart_rate <- heart_rate_values(.data, heart_rate_column)
+  if (!is.null(heart_rate)) .data[[heart_rate_column]] <- heart_rate
 
   ## the values of each completed step, from the breaths of the test that were kept
   breaths <- step_breaths(

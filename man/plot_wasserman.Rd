@@ -29,7 +29,7 @@ is left out.}
 
 \item{mvv}{The maximal voluntary ventilation, in L/min, drawn in panel 5 with 85\% of it. Default to \code{NULL}.}
 
-\item{age}{The age, in years, for the predicted maximal heart rate (220 - age) in panel 2. Default to \code{NULL}.}
+\item{age}{The age, in years, for the predicted maximal heart rate (202 - 0.72 age) in panel 2. Default to \code{NULL}.}
 
 \item{bins}{The length of the averages that are drawn, in seconds. Default to \code{10}.}
 }
@@ -51,7 +51,8 @@ read against them:
 minute before the test. A VO2 that rises parallel to the grey work rate line rises by 10 mL/min per W. In a
 ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the work rate over the ramp, as in
 \code{\link[=incremental_indices]{incremental_indices()}}), is written in the panel.
-\item Panel 2: the predicted maximal heart rate, 220 - age, when \code{age} is given.
+\item Panel 2: the predicted maximal heart rate, 202 - 0.72 age, when \code{age} is given: the equation of Jones et al.
+(1985) for cycle ergometry, which the ATS/ACCP (2003, Table 14) lists. Glaab and Taube (2022) give no equation.
 \item Panel 3: the band of 50 to 65\% of the peak VO2, where the gas exchange threshold usually lies.
 \item Panel 4: the band of 20 to 30, the ventilatory equivalents at the threshold, and 35, too high at the threshold.
 \item Panel 5: the work rate axis is scaled by the rule of thumb of 9 L/min at rest plus 9 L/min for each 25 W, so
@@ -143,6 +144,13 @@ ramp <- incremental_normalize(
 if (interactive()) plot_wasserman(ramp)
 }
 \references{
+American Thoracic Society, & American College of Chest Physicians (2003). ATS/ACCP statement on cardiopulmonary
+exercise testing. American Journal of Respiratory and Critical Care Medicine, 167(2), 211-277.
+\doi{10.1164/rccm.167.2.211}
+
 Glaab, T., & Taube, C. (2022). Practical guide to cardiopulmonary exercise testing in adults. Respiratory Research,
 23(1), 9. \doi{10.1186/s12931-021-01895-6}
+
+Jones, N. L., Makrides, L., Hitchcock, C., Chypchar, T., & McCartney, N. (1985). Normal standards for an
+incremental progressive cycle ergometer test. American Review of Respiratory Disease, 131(5), 700-708.
 }

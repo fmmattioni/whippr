@@ -93,9 +93,7 @@ finds the highest values with `perform_max()`.
 ```{r vo2max-ramp}
 max_test <- vo2_max(
   ramp,
-  vo2_relative_column = "VO2/Kg", # VO2 per kg of body mass
-  heart_rate_column = "HR",
-  rer_column = "R", # respiratory exchange ratio, VCO2 / VO2
+  vo2_relative_column = "VO2/Kg", # VO2 per kg of body mass; the heart rate ("HR") and RER ("R") are found by default
   incremental_type = "ramp",
   baseline_length = 240,
   work_rate_magic = TRUE,
@@ -478,8 +476,6 @@ are made up to show the result.
 ```{r secondary}
 max_criteria <- vo2_max(
   ramp,
-  heart_rate_column = "HR",
-  rer_column = "R",
   age = 30, # years (made up for this example)
   lactate = 9.5, # peak blood lactate after the test, mmol/L (made up)
   rpe = 19, # Borg scale, 6 to 20 (made up)

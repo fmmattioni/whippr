@@ -10,7 +10,7 @@
 #' end-tidal pressures of O2 and CO2. The defaults are the names of COSMED files. A panel whose columns are missing
 #' is left out.
 #' @param mvv The maximal voluntary ventilation, in L/min, drawn in panel 5 with 85% of it. Default to `NULL`.
-#' @param age The age, in years, for the predicted maximal heart rate (220 - age) in panel 2. Default to `NULL`.
+#' @param age The age, in years, for the predicted maximal heart rate (202 - 0.72 age) in panel 2. Default to `NULL`.
 #' @param bins The length of the averages that are drawn, in seconds. Default to `10`.
 #'
 #' @details
@@ -24,7 +24,8 @@
 #'   minute before the test. A VO2 that rises parallel to the grey work rate line rises by 10 mL/min per W. In a
 #'   ramp test, the rise that was measured, dVO2/dWR (the slope of VO2 against the work rate over the ramp, as in
 #'   [incremental_indices()]), is written in the panel.
-#' * Panel 2: the predicted maximal heart rate, 220 - age, when `age` is given.
+#' * Panel 2: the predicted maximal heart rate, 202 - 0.72 age, when `age` is given: the equation of Jones et al.
+#'   (1985) for cycle ergometry, which the ATS/ACCP (2003, Table 14) lists. Glaab and Taube (2022) give no equation.
 #' * Panel 3: the band of 50 to 65% of the peak VO2, where the gas exchange threshold usually lies.
 #' * Panel 4: the band of 20 to 30, the ventilatory equivalents at the threshold, and 35, too high at the threshold.
 #' * Panel 5: the work rate axis is scaled by the rule of thumb of 9 L/min at rest plus 9 L/min for each 25 W, so
@@ -101,8 +102,15 @@
 #' @return a `patchwork` object.
 #'
 #' @references
+#' American Thoracic Society, & American College of Chest Physicians (2003). ATS/ACCP statement on cardiopulmonary
+#' exercise testing. American Journal of Respiratory and Critical Care Medicine, 167(2), 211-277.
+#' \doi{10.1164/rccm.167.2.211}
+#'
 #' Glaab, T., & Taube, C. (2022). Practical guide to cardiopulmonary exercise testing in adults. Respiratory Research,
 #' 23(1), 9. \doi{10.1186/s12931-021-01895-6}
+#'
+#' Jones, N. L., Makrides, L., Hitchcock, C., Chypchar, T., & McCartney, N. (1985). Normal standards for an
+#' incremental progressive cycle ergometer test. American Review of Respiratory Disease, 131(5), 700-708.
 #'
 #' @export
 #'
@@ -132,9 +140,10 @@ plot_wasserman <- function(
   bins = 10
 ) {
   check_normalized(.data)
+  ## a heart rate column without values (zeros, when no chest strap was worn) is left out
+  heart_rate <- heart_rate_values(.data, heart_rate_column)
   wanted <- c(
-    vo2 = vo2_column, vco2 = vco2_column, ve = ve_column, hr = heart_rate_column, vt = vt_column,
-    peto2 = peto2_column, petco2 = petco2_column
+    vo2 = vo2_column, vco2 = vco2_column, ve = ve_column, vt = vt_column, peto2 = peto2_column, petco2 = petco2_column
   )
   present <- wanted[wanted %in% names(.data)]
   if (!all(c("vo2", "vco2", "ve") %in% names(present))) {
@@ -152,6 +161,7 @@ plot_wasserman <- function(
   breaths$vo2 <- breaths$vo2 / per_litre
   breaths$vco2 <- breaths$vco2 / per_litre
   breaths$ve <- ve_litres(.data, ve_column)
+  if (!is.null(heart_rate)) breaths$hr <- heart_rate
   if ("vt" %in% names(breaths) && grepl("^ml", tolower(unit_of(.data, vt_column)))) breaths$vt <- breaths$vt / 1000
   if ("work_rate" %in% names(.data)) breaths$work_rate <- .data$work_rate
   ## averaged data have no protocol phase: all their rows are the test
@@ -295,7 +305,7 @@ plot_wasserman <- function(
     if (has("hr")) {
       panel(
         2, "Heart rate and O2 pulse", "minute",
-        if (!is.null(age)) target(220 - age, sprintf("220 - age: %g", 220 - age)),
+        if (!is.null(age)) target(202 - 0.72 * age, sprintf("202 - 0.72 age: %.0f", 202 - 0.72 * age)),
         points("hr", colours[["curve"]]),
         second_axis("hr", "o2_pulse", "O2 pulse (mL/beat)", colours[["second"]]),
         y_label = "Heart rate (beats/min)"

@@ -132,7 +132,7 @@ And the ramp test of `ramp_cosmed.xlsx`:
 ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
 max_test <- function(average_method) {
   vo2_max(
-    ramp, vo2_relative_column = "VO2/Kg", heart_rate_column = "HR", rer_column = "R",
+    ramp, vo2_relative_column = "VO2/Kg",
     average_method = average_method, incremental_type = "ramp", baseline_length = 240, work_rate_magic = TRUE,
     baseline_intensity = 20, ramp_increase = 25, verbose = FALSE
   )
@@ -175,6 +175,8 @@ tribble(
   "The columns `plot_model` and `plot_outliers` of `vo2_kinetics()`",
   "`autoplot(result)` and `autoplot(result, type = \"outliers\")`",
   "`vo2_max(plot = TRUE)` and its column `plot`", "`autoplot()` of the result",
+  "`vo2_max(heart_rate_column = NULL, rer_column = NULL)`",
+  "`\"HR\"` and `\"R\"` by default, left out when the file has no such column",
   "In the result of `detect_outliers()`: `.fitted`, `.resid`, `lwr_pred`, `upr_pred`",
   "`fitted`, `residual`, `pred_low`, `pred_high`. The confidence band (`lwr_conf`, `upr_conf`) is gone",
   "In `model_summary`: `std.error`, `p.value`, `conf.low`, `conf.high`",

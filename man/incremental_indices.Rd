@@ -10,7 +10,7 @@ incremental_indices(
   vo2_column = "VO2",
   vco2_column = "VCO2",
   ve_column = "VE",
-  heart_rate_column = NULL,
+  heart_rate_column = "HR",
   rf_column = NULL,
   vo2_get = NULL,
   vo2_rcp = NULL,
@@ -31,8 +31,8 @@ incremental_indices(
 dioxide output and the ventilation. Default to \code{"VO2"}, \code{"VCO2"} and \code{"VE"}.}
 
 \item{heart_rate_column, rf_column}{The names (quoted) of the columns of the heart rate and the breathing
-frequency. Default to \code{NULL}: the indices that need them are left out, as they are when the column has no
-values.}
+frequency. Default to \code{"HR"} and \code{NULL}. The indices that need them are left out when the column is \code{NULL}, not
+in the data, or has no values (a heart rate of 0 counts as missing).}
 
 \item{vo2_get, vo2_rcp}{The VO2 at the gas exchange threshold and at the respiratory compensation point, which
 you have identified, in the unit of the file. Default to \code{NULL}.}
@@ -119,7 +119,7 @@ ramp <- incremental_normalize(
   ramp_increase = 25
 )
 ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
-incremental_indices(ramp, heart_rate_column = "HR", age = 30, sex = "male", height = 180)
+incremental_indices(ramp, age = 30, sex = "male", height = 180)
 }
 \references{
 Arena, R., Myers, J., Aslam, S. S., Varughese, E. B., & Peberdy, M. A. (2003). Technical considerations related

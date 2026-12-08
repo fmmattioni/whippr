@@ -170,6 +170,9 @@ test_that("Fatmax takes the options and the result of vo2_max()", {
   expect_equal(silent(vo2max = data.frame(vo2max_absolute = 3.6))$percent_vo2max[1], 100 * 1.2 / 3.6, tolerance = 1e-3)
   # a VO2max that is not known gives no percentage
   expect_true(all(is.na(fatmax(test, vo2max = NA)$percent_vo2max)))
+  # the heart rate is left out when there is none
+  expect_true(all(is.na(silent(heart_rate_column = NULL)$heart_rate)))
+  test$HR <- 0
   expect_true(all(is.na(silent()$heart_rate)))
 
   # a wider zone

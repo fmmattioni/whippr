@@ -210,8 +210,6 @@ ramp <- read_data(system.file("ramp_cosmed.xlsx", package = "whippr"))
 max_test <- vo2_max(
   ramp,
   vo2_relative_column = "VO2/Kg", # VO2 per kg of body mass
-  heart_rate_column = "HR",
-  rer_column = "R", # respiratory exchange ratio, VCO2 / VO2
   incremental_type = "ramp",
   baseline_length = 240, # 4 minutes before the ramp, in s
   baseline_intensity = 20, # the work rate of those 4 minutes, in W

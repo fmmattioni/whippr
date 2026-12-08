@@ -37,6 +37,15 @@ without_outliers <- function(.data, column) {
   values
 }
 
+## A heart rate column with 0 as missing (some carts write zeros when no chest strap was worn); NULL when the
+## column is not given, not in the data, or has no heart rate at all
+heart_rate_values <- function(.data, column) {
+  if (is.null(column) || !column %in% names(.data)) return(NULL)
+  values <- .data[[column]]
+  values[values <= 0] <- NA
+  if (all(is.na(values))) NULL else values
+}
+
 ## A gas column must exist and be absolute: a value per kg would give the volumes in L/kg
 check_vo2_column <- function(.data, vo2_column) {
   check_columns(.data, vo2_column)

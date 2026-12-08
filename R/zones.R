@@ -150,23 +150,7 @@ incremental_zones <- function(
     domain <- c("moderate", "moderate", "heavy", "severe", "severe")
   }
 
-  ## the heart rate of the ramp at the moment its VO2 reached each boundary
-  heart_rate <- rep(NA_real_, length(vo2))
-  on_ramp <- FALSE
-  if (!is.null(heart_rate_column) && heart_rate_column %in% names(.data)) {
-    ## a heart rate of 0 is a missing heart rate (no chest strap)
-    on_ramp <- .data$protocol_phase == "ramp" & (.data[[heart_rate_column]] > 0) %in% TRUE
-  }
-  if (sum(on_ramp) > 1) {
-    rolling <- average_rows(
-      data.frame(time = .data[[attr(.data, "time_column")]], hr = .data[[heart_rate_column]])[on_ramp, ],
-      "rolling", 30, "seconds"
-    )
-    heart_rate <- vapply(vo2, function(v) {
-      at <- if (is.na(v)) NA else tryCatch(time_of_vo2(breaths, v), error = function(e) NA)
-      if (is.na(at)) NA_real_ else stats::approx(rolling$time, rolling$hr, xout = at, rule = 2)$y
-    }, numeric(1))
-  }
+  heart_rate <- heart_rate_at(.data, breaths, vo2, heart_rate_column)
 
   from <- function(x) c(NA, x)
   to <- function(x) c(x, NA)
@@ -232,4 +216,18 @@ autoplot.whippr_zones <- function(object, ...) {
     theme_whippr() +
     ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.line.y = ggplot2::element_blank(),
                    axis.ticks.y = ggplot2::element_blank())
+}
+
+## The heart rate of the ramp (30-s rolling average) at the moment its VO2 reached each value; NA without heart rate
+heart_rate_at <- function(.data, breaths, vo2, heart_rate_column) {
+  hr <- heart_rate_values(.data, heart_rate_column)
+  on_ramp <- if (is.null(hr)) FALSE else .data$protocol_phase == "ramp" & !is.na(hr)
+  if (sum(on_ramp) < 2) return(rep(NA_real_, length(vo2)))
+  rolling <- average_rows(
+    data.frame(time = .data[[attr(.data, "time_column")]], hr = hr)[on_ramp, ], "rolling", 30, "seconds"
+  )
+  vapply(vo2, function(v) {
+    at <- if (is.na(v)) NA else tryCatch(time_of_vo2(breaths, v), error = function(e) NA)
+    if (is.na(at)) NA_real_ else stats::approx(rolling$time, rolling$hr, xout = at, rule = 2)$y
+  }, numeric(1))
 }

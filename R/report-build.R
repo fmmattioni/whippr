@@ -150,10 +150,9 @@ cpet_start <- function(
     stop("`vo2_rcp` needs `vo2_get`: the constant work rate of the RCP is counted from the GET.", call. = FALSE)
   }
   present <- function(column) if (!is.null(column) && column %in% names(.data)) column
-  ## a heart rate column without values (zeros, when no chest strap was worn) counts as missing
-  recorded <- function(column) if (!is.null(column) && any(.data[[column]] > 0, na.rm = TRUE)) column
   columns <- list(
-    vo2 = vo2_column, vco2 = vco2_column, ve = ve_column, heart_rate = recorded(present(heart_rate_column)),
+    vo2 = vo2_column, vco2 = vco2_column, ve = ve_column,
+    heart_rate = if (!is.null(heart_rate_values(.data, heart_rate_column))) heart_rate_column,
     rer = present(rer_column), rf = present(rf_column), vt = vt_column, peto2 = peto2_column, petco2 = petco2_column
   )
   ## un-cleaned data are allowed: the methods say whether outliers were left out
@@ -168,6 +167,7 @@ cpet_start <- function(
     vo2_get = vo2_get, vo2_rcp = vo2_rcp, age = age, sex = sex, height = height, mvv = mvv
   )
   work_rates <- NULL
+  beats <- NULL
   zones <- NULL
   if (!is.null(vo2_get)) {
     if (is.null(mrt)) mrt <- incremental_mrt(.data, vo2_get = vo2_get, vo2_column = vo2_column)
@@ -176,6 +176,7 @@ cpet_start <- function(
       heavy_step_vo2 = heavy_step_vo2, heavy_step_work_rate = heavy_step_work_rate, vo2_column = vo2_column,
       verbose = FALSE
     )
+    beats <- heart_rate_at(.data, ramp_breaths(.data, vo2_column)$breaths, work_rates$vo2, columns$heart_rate)
   }
   if (!is.null(vo2_rcp)) {
     zones <- lapply(c("3" = 3, "5" = 5), function(model) {
@@ -190,7 +191,8 @@ cpet_start <- function(
     list(
       data = .data, columns = columns, vo2_get = vo2_get, vo2_rcp = vo2_rcp, mvv = mvv,
       participant = list(age = age, sex = sex, height = height, body_mass = body_mass),
-      peak = peak, mrt = mrt, work_rates = work_rates, zones = zones, indices = indices, header = list(),
+      peak = peak, mrt = mrt, work_rates = work_rates, beats = beats, zones = zones, indices = indices,
+      header = list(),
       sections = list()
     ),
     class = "whippr_report"
@@ -493,7 +495,7 @@ html_stats <- function(r) {
   }
   threshold <- function(k) {
     row <- r$work_rates[k, ]
-    beats <- if (!is.null(r$zones)) r$zones[["3"]]$heart_rate_to[k]
+    beats <- r$beats[k]
     stat(
       c("First threshold (GET)", "Second threshold (RCP)")[k], format_vo2(r, row$vo2),
       list(
@@ -610,10 +612,7 @@ html_thresholds_table <- function(r) {
     ramp = sprintf("%.0f", found$ramp_work_rate),
     constant = sprintf("%.0f", found$work_rate)
   )
-  if (!is.null(r$zones)) {
-    beats <- r$zones[["3"]]$heart_rate_to[seq_len(nrow(found))]
-    if (!all(is.na(beats))) table$heart_rate <- ifelse(is.na(beats), "", sprintf("%.0f", beats))
-  }
+  if (!all(is.na(r$beats))) table$heart_rate <- ifelse(is.na(r$beats), "", sprintf("%.0f", r$beats))
   out <- gt::gt(table) |>
     gt::cols_align("right", columns = -"threshold") |>
     gt::tab_spanner("Work rate (W)", columns = c("ramp", "constant")) |>

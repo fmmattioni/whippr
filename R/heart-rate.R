@@ -142,6 +142,8 @@ vo2_from_heart_rate <- function(
       "It looks like the column ", paste(unknown, collapse = ", "), " does not exist in `calibration`.", call. = FALSE
     )
   }
+  heart_rate_recorded <- heart_rate_values(calibration, heart_rate_column)
+  if (!is.null(heart_rate_recorded)) calibration[[heart_rate_column]] <- heart_rate_recorded
   stages <- data.frame(heart_rate = calibration[[heart_rate_column]], vo2 = calibration[[vo2_column]])
   ## breaths, from a file, are averaged by step; only a step test has steady stages to average
   if (!is.null(attr(calibration, "read_data")) || !is.null(attr(calibration, "normalized"))) {

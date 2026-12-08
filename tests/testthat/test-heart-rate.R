@@ -25,6 +25,10 @@ test_that("the end of each completed step of a step test calibrates the line", {
   step_test$VO2[201] <- 10
   step_test$outlier[201] <- TRUE
   expect_equal(attr(vo2_from_heart_rate(step_test, 140, verbose = FALSE), "calibration"), line)
+
+  # a heart rate of 0, when the signal was lost, is left out
+  step_test$HR[seq(1, nrow(step_test), by = 10)] <- 0
+  expect_equal(attr(vo2_from_heart_rate(step_test, 140, verbose = FALSE), "calibration"), line)
 })
 
 test_that("heart rates outside the stages are extrapolated with a warning, and a session keeps its columns", {

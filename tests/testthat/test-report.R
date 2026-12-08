@@ -86,7 +86,7 @@ test_that("incremental_report writes one self-contained page with every section 
   expect_match(html, "240-s baseline at 20 W and a 25-W/min ramp", fixed = TRUE)
   expect_match(html, "<dt>Body mass</dt>", fixed = TRUE)
   # the highest values are those of perform_max()
-  peak <- perform_max(ramp, heart_rate_column = "HR", rer_column = "R", plot = FALSE, verbose = FALSE)
+  peak <- perform_max(ramp, verbose = FALSE)
   expect_false(peak$plateau)
   expect_match(html, sprintf("<p class=\"stat-value\">\n?\\s*%.0f", peak$vo2max_absolute))
   expect_match(html, "O<sub>2peak</sub>, no plateau</h2>", fixed = TRUE)
@@ -142,10 +142,12 @@ test_that("without thresholds the report shows where to look for them, and leave
   expect_false(grepl("of predicted", html, fixed = TRUE))
   expect_equal(lengths(regmatches(html, gregexpr("class=\"stat\"", html))), 1)
 
-  # with the gas exchange threshold alone: its constant work rate, and no zones
+  # with the gas exchange threshold alone: its constant work rate and heart rate, and no zones
   incremental_report(ramp, file, vo2_get = 2000, open = FALSE)
   html <- read_page(file)
   expect_match(html, "The threshold was reached at", fixed = TRUE)
+  beats <- incremental_zones(ramp, 2000, 2900, mrt = incremental_mrt(ramp, vo2_get = 2000), verbose = FALSE)
+  expect_match(html, sprintf("%.0f beats/min", beats$heart_rate_to[1]), fixed = TRUE)
   expect_equal(lengths(regmatches(html, gregexpr("class=\"stat\"", html))), 2)
   expect_false(grepl("<section class=\"zones\">", html, fixed = TRUE))
   expect_error(cpet_start(ramp, vo2_rcp = 2900), "needs `vo2_get`")

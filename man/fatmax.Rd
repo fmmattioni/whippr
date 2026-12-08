@@ -9,7 +9,7 @@ fatmax(
   .data,
   vo2_column = "VO2",
   vco2_column = "VCO2",
-  heart_rate_column = NULL,
+  heart_rate_column = "HR",
   vo2max = NULL,
   equation = c("jeukendrup", "frayn", "peronnet"),
   average_last = 60,
@@ -26,7 +26,8 @@ fatmax(
 \item{vo2_column, vco2_column}{The names (quoted) of the columns containing the oxygen uptake and the carbon
 dioxide output. Default to \code{"VO2"} and \code{"VCO2"}.}
 
-\item{heart_rate_column}{The name (quoted) of the column containing the heart rate. Default to \code{NULL}.}
+\item{heart_rate_column}{The name (quoted) of the column containing the heart rate. Default to \code{"HR"}; left out
+when the data have no such column, or no heart rate in it.}
 
 \item{vo2max}{The VO2max of the participant, in the unit of the VO2 column, to express the intensities as a
 percentage of it: a number, or the result of \code{vo2_max()} or \code{perform_max()}. Default to \code{NULL}, and \code{NA} is taken

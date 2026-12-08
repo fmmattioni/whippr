@@ -8,8 +8,8 @@
 #' @param vo2_column,vco2_column,ve_column The names (quoted) of the columns of the oxygen uptake, the carbon
 #' dioxide output and the ventilation. Default to `"VO2"`, `"VCO2"` and `"VE"`.
 #' @param heart_rate_column,rf_column The names (quoted) of the columns of the heart rate and the breathing
-#' frequency. Default to `NULL`: the indices that need them are left out, as they are when the column has no
-#' values.
+#' frequency. Default to `"HR"` and `NULL`. The indices that need them are left out when the column is `NULL`, not
+#' in the data, or has no values (a heart rate of 0 counts as missing).
 #' @param vo2_get,vo2_rcp The VO2 at the gas exchange threshold and at the respiratory compensation point, which
 #' you have identified, in the unit of the file. Default to `NULL`.
 #' @param age,sex,height The age (years), sex (`"male"` or `"female"`) and height (cm), for the predicted values.
@@ -113,13 +113,13 @@
 #'   ramp_increase = 25
 #' )
 #' ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
-#' incremental_indices(ramp, heart_rate_column = "HR", age = 30, sex = "male", height = 180)
+#' incremental_indices(ramp, age = 30, sex = "male", height = 180)
 incremental_indices <- function(
   .data,
   vo2_column = "VO2",
   vco2_column = "VCO2",
   ve_column = "VE",
-  heart_rate_column = NULL,
+  heart_rate_column = "HR",
   rf_column = NULL,
   vo2_get = NULL,
   vo2_rcp = NULL,
@@ -143,10 +143,10 @@ incremental_indices <- function(
     ve = ve_litres(.data, ve_column)
   )
   ## a column without values (some carts write zeros when no heart rate is recorded) is left out
-  recorded <- function(column) !is.null(column) && any(.data[[column]] > 0, na.rm = TRUE)
-  has_hr <- recorded(heart_rate_column)
-  has_rf <- recorded(rf_column)
-  if (has_hr) all_breaths$hr <- .data[[heart_rate_column]]
+  heart_rate <- heart_rate_values(.data, heart_rate_column)
+  has_hr <- !is.null(heart_rate)
+  has_rf <- !is.null(rf_column) && rf_column %in% names(.data) && any(.data[[rf_column]] > 0, na.rm = TRUE)
+  if (has_hr) all_breaths$hr <- heart_rate
   if (has_rf) all_breaths$rf <- .data[[rf_column]]
   in_test <- .data$protocol_phase %in% c("ramp", "step")
   breaths <- all_breaths[in_test & kept, ]
@@ -220,7 +220,7 @@ incremental_indices <- function(
     }
     recovery <- all_breaths[.data$protocol_phase %in% "recovery" & kept & !is.na(all_breaths$hr), ]
     if (nrow(recovery) > 0 && max(recovery$time) >= end + 65) {
-      at_end <- mean(seconds$hr[seconds$time > end - 10])
+      at_end <- mean(seconds$hr[seconds$time > end - 10], na.rm = TRUE)
       after_minute <- recovery$hr[recovery$time >= end + 55 & recovery$time <= end + 65]
       add("heart rate recovery, 1 min", at_end - mean(after_minute), "beats/min")
     }
