@@ -1,0 +1,26 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  articles/best-practices: best-practices.html
+  articles/cleaning: cleaning.html
+  articles/comparing-tests: comparing-tests.html
+  articles/fatmax: fatmax.html
+  articles/kinetics-checking: kinetics-checking.html
+  articles/kinetics-derived: kinetics-derived.html
+  articles/kinetics-heavy: kinetics-heavy.html
+  articles/kinetics-moderate: kinetics-moderate.html
+  articles/lab-tests: lab-tests.html
+  articles/ramp-mrt: ramp-mrt.html
+  articles/reading-files: reading-files.html
+  articles/resting-metabolism: resting-metabolism.html
+  articles/simulator: simulator.html
+  articles/test-indices: test-indices.html
+  articles/thresholds-zones: thresholds-zones.html
+  articles/vo2max: vo2max.html
+  articles/whats-new: whats-new.html
+  whippr: whippr.html
+last_built: 2026-12-09T22:23Z
+urls:
+  reference: https://fmmattioni.github.io/whippr/reference
+  article: https://fmmattioni.github.io/whippr/articles

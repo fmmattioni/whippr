@@ -1,0 +1,151 @@
+[![whippr
+logo](reference/figures/logo.png)](https://fmmattioni.github.io/whippr/)
+
+**whippr** analyses gas exchange data from cardiopulmonary exercise
+tests, from the file of the metabolic cart to the result and its plot:
+V̇O₂ kinetics in every intensity domain, V̇O_(2max), thresholds and
+training zones, fat and carbohydrate oxidation, the indices of an
+incremental test and a report of it. Its methods and defaults follow the
+papers that describe them, cited in the help page of each function and
+in the articles.
+
+## What it does
+
+| To | Use | You get |
+|----|----|----|
+| [Read a file](https://fmmattioni.github.io/whippr/articles/reading-files.html) | [`read_data()`](https://fmmattioni.github.io/whippr/dev/reference/read_data.md) | the data of any metabolic cart, Excel or text, with the units, the participant, the room and the events |
+| [Clean the data](https://fmmattioni.github.io/whippr/articles/cleaning.html) | [`detect_outliers()`](https://fmmattioni.github.io/whippr/dev/reference/detect_outliers.md), [`run_manual_cleaner()`](https://fmmattioni.github.io/whippr/dev/reference/run_manual_cleaner.md), [`interpolate()`](https://fmmattioni.github.io/whippr/dev/reference/interpolate.md), [`perform_average()`](https://fmmattioni.github.io/whippr/dev/reference/perform_average.md) | the breaths that lie outside the response, found or removed by hand in a window; then interpolated and averaged |
+| Fit V̇O₂ kinetics ([moderate](https://fmmattioni.github.io/whippr/articles/kinetics-moderate.html), [heavy and severe](https://fmmattioni.github.io/whippr/articles/kinetics-heavy.html)) | [`vo2_kinetics()`](https://fmmattioni.github.io/whippr/dev/reference/vo2_kinetics.md) | square-wave transitions at the onset and in recovery, from one file or from several, with the time constant and its interval, and the [mean response time, O₂ deficit, gain](https://fmmattioni.github.io/whippr/articles/kinetics-derived.html) and slow component |
+| [Check the kinetics](https://fmmattioni.github.io/whippr/articles/kinetics-checking.html) | [`kinetics_checks()`](https://fmmattioni.github.io/whippr/dev/reference/kinetics_checks.md), [`kinetics_diagnostics()`](https://fmmattioni.github.io/whippr/dev/reference/kinetics_diagnostics.md), [`kinetics_transitions()`](https://fmmattioni.github.io/whippr/dev/reference/kinetics_transitions.md), [`transitions_needed()`](https://fmmattioni.github.io/whippr/dev/reference/transitions_needed.md) | whether the fit can be trusted, which transition stands out, and how many transitions you need |
+| [Find V̇O_(2max)](https://fmmattioni.github.io/whippr/articles/vo2max.html) | [`vo2_max()`](https://fmmattioni.github.io/whippr/dev/reference/vo2_max.md), [`vo2_verification()`](https://fmmattioni.github.io/whippr/dev/reference/vo2_verification.md) | the highest 30 s of a ramp or step test, with the recovery left out, a plateau test, the secondary criteria (reported, not used to confirm the value) and a verification bout |
+| [Compare with the population](https://fmmattioni.github.io/whippr/articles/test-indices.html#reference-values-for-vo2max) | [`vo2max_percentile()`](https://fmmattioni.github.io/whippr/dev/reference/vo2max_percentile.md) | the percentile of a V̇O_(2max) among adults of the same sex and age group in the FRIEND registry |
+| [Find the thresholds and make zones](https://fmmattioni.github.io/whippr/articles/thresholds-zones.html) | [`plot_thresholds()`](https://fmmattioni.github.io/whippr/dev/reference/plot_thresholds.md), [`incremental_zones()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_zones.md) | the responses against V̇O₂ to set the thresholds by eye, then three or five training zones |
+| [Prescribe a constant work rate](https://fmmattioni.github.io/whippr/articles/ramp-mrt.html) | [`incremental_mrt()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_mrt.md), [`incremental_work_rate()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_work_rate.md) | how far V̇O₂ lags behind a ramp, and the constant work rate for a V̇O₂ such as a threshold (step-ramp-step included) |
+| [Measure fat and carbohydrate use](https://fmmattioni.github.io/whippr/articles/fatmax.html) | [`substrate_oxidation()`](https://fmmattioni.github.io/whippr/dev/reference/substrate_oxidation.md), [`substrate_totals()`](https://fmmattioni.github.io/whippr/dev/reference/substrate_totals.md), [`fatmax()`](https://fmmattioni.github.io/whippr/dev/reference/fatmax.md) | oxidation and energy expenditure, their totals over a bout, and Fatmax and the crossover point from a step test |
+| [Measure resting metabolism](https://fmmattioni.github.io/whippr/articles/resting-metabolism.html) | [`resting_metabolic_rate()`](https://fmmattioni.github.io/whippr/dev/reference/resting_metabolic_rate.md) | the resting metabolic rate from the steadiest minutes at rest, and the rate predicted from body size, age and sex |
+| [Compute the indices of a test](https://fmmattioni.github.io/whippr/articles/test-indices.html) | [`incremental_indices()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_indices.md), [`cycling_efficiency()`](https://fmmattioni.github.io/whippr/dev/reference/cycling_efficiency.md), [`running_economy()`](https://fmmattioni.github.io/whippr/dev/reference/running_economy.md) | V̇_(E)/V̇CO₂ slope, OUES, O₂ pulse, cycling efficiency and running economy |
+| [Report a test](https://fmmattioni.github.io/whippr/articles/test-indices.html#the-test-as-a-report) | [`incremental_report()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_report.md), [`cpet_start()`](https://fmmattioni.github.io/whippr/dev/reference/cpet_start.md) and the other `cpet_*()` | a four-page report of a ramp test in one call, or built section by section with your lab’s name and logo |
+| [Compare two tests](https://fmmattioni.github.io/whippr/articles/comparing-tests.html) | [`incremental_compare()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_compare.md) | the change in V̇O_(2max), peak work rate and the V̇O₂ at the thresholds, and whether each is larger than two tests differ by when nothing changed |
+| [Teach](https://fmmattioni.github.io/whippr/articles/simulator.html) | [`simulate_vo2()`](https://fmmattioni.github.io/whippr/dev/reference/simulate_vo2.md) | the V̇O₂ response to any load, with exhaustion above the critical power |
+| [Run lab tests](https://fmmattioni.github.io/whippr/articles/lab-tests.html) | [`maod()`](https://fmmattioni.github.io/whippr/dev/reference/maod.md), [`epoc()`](https://fmmattioni.github.io/whippr/dev/reference/epoc.md), [`vo2_from_heart_rate()`](https://fmmattioni.github.io/whippr/dev/reference/vo2_from_heart_rate.md), [`acsm_vo2()`](https://fmmattioni.github.io/whippr/dev/reference/acsm_vo2.md) | the maximal accumulated oxygen deficit, the oxygen uptake after exercise, V̇O₂ from heart rate, and the ACSM equations |
+| Plot | [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html), [`plot_wasserman()`](https://fmmattioni.github.io/whippr/dev/reference/plot_wasserman.md), [`theme_whippr()`](https://fmmattioni.github.io/whippr/dev/reference/theme_whippr.md), [`gt_whippr()`](https://fmmattioni.github.io/whippr/dev/reference/gt_whippr.md) | a plot for every result, in a light and a night style, with the symbols written as in the papers; the nine-panel plot of a whole test; your tables in the same look |
+
+## The charts
+
+Every result has a plot, made to explain itself. Click a chart for the
+article behind it.
+
+[TABLE]
+
+## Installation
+
+``` r
+
+install.packages("whippr")
+
+# development version
+# install.packages("pak")
+pak::pak("fmmattioni/whippr")
+```
+
+## Get started
+
+[`read_data()`](https://fmmattioni.github.io/whippr/dev/reference/read_data.md)
+finds the table in the file from its contents, so it does not need to
+know which metabolic cart wrote it. Here, three transitions from 20 W to
+a moderate work rate, 6 minutes each:
+[`vo2_kinetics()`](https://fmmattioni.github.io/whippr/dev/reference/vo2_kinetics.md)
+removes the breaths that lie outside the response, aligns and averages
+the transitions, and fits the model;
+[`kinetics_checks()`](https://fmmattioni.github.io/whippr/dev/reference/kinetics_checks.md)
+says whether the result can be trusted.
+
+``` r
+
+library(whippr)
+
+df <- read_data(system.file("example_cosmed.xlsx", package = "whippr"))
+
+kinetics <- vo2_kinetics(
+  df,
+  intensity_domain = "moderate",
+  protocol_onsets = c(360, 1080, 1800),
+  protocol_baseline_length = 360,
+  protocol_transition_length = 360,
+  ## the baselines of transitions 2 and 3 are the recovery from the bout before
+  cleaning_baseline_fit = c("linear", "exponential", "exponential"),
+  verbose = FALSE
+)
+
+kinetics$model_summary[[1]]
+#> # A tibble: 4 × 7
+#>   term     estimate std_error statistic  p_value conf_low conf_high
+#>   <chr>       <dbl>     <dbl>     <dbl>    <dbl>    <dbl>     <dbl>
+#> 1 baseline   1029.      19.0      54.1  9.37e-26    989.     1068. 
+#> 2 Amp        2047.      12.7     162.   3.77e-59   2021.     2072. 
+#> 3 TD           13.3      1.40      9.46 7.32e-12     10.4      16.1
+#> 4 tau          20.1      1.53     13.1  2.82e-16     17.0      23.1
+
+kinetics_checks(kinetics)
+#> 8 checks: 8 passed, 0 notes, 0 warnings
+#> ✔ Transitions         3 transitions.
+#> ✔ Time constant       20.1 s, known to within 3.1 s either way (95% interval 17.0 to 23.1 s).
+#> ✔ Bins                The 5-s bins are longer than the 2.9 s between breaths, so bins do not repeat the same breath.
+#> ✔ Residuals           The residuals cross the curve about as often as random noise would: 24 stretches above or below it, about 22 expected (p = 0.707). The curve follows the shape of the data.
+#> ✔ Fit window          The fit ends at 240 s, after the steady state (94 s).
+#> ✔ Slow component      No slow component: one exponential describes the whole transition as well as two.
+#> ✔ Starts              The fit was started from 3 different first guesses and all reached the same curve.
+#> ✔ Single transitions  The transitions are alike: none has another baseline, a drifting baseline, another time constant, or much more noise than the others.
+```
+
+`autoplot(kinetics)` draws the first chart above. For a ramp test,
+[`vo2_max()`](https://fmmattioni.github.io/whippr/dev/reference/vo2_max.md),
+[`plot_thresholds()`](https://fmmattioni.github.io/whippr/dev/reference/plot_thresholds.md),
+[`incremental_zones()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_zones.md)
+and
+[`incremental_report()`](https://fmmattioni.github.io/whippr/dev/reference/incremental_report.md)
+go from the file to a
+[report](https://fmmattioni.github.io/whippr/articles/test-indices.html#the-test-as-a-report).
+The [cheatsheet](https://fmmattioni.github.io/whippr/cheatsheet.html)
+puts the whole package on two pages (also as a
+[PDF](https://fmmattioni.github.io/whippr/whippr-cheatsheet.pdf)), and
+[Get started](https://fmmattioni.github.io/whippr/articles/whippr.html)
+walks through all of it.
+
+## Learn more
+
+- [Get
+  started](https://fmmattioni.github.io/whippr/articles/whippr.html):
+  the whole workflow, task by task.
+- [Best practices, with the
+  evidence](https://fmmattioni.github.io/whippr/articles/best-practices.html):
+  how to run a test and analyse it, as a checklist with sources.
+- An article for each row of the table above, with the evidence behind
+  each default.
+- [What’s new in whippr
+  1.0](https://fmmattioni.github.io/whippr/articles/whats-new.html).
+
+## Metabolic carts
+
+[`read_data()`](https://fmmattioni.github.io/whippr/dev/reference/read_data.md)
+has no reader per device. It was checked against exports from COSMED
+(Omnia and K5), CORTEX MetaSoft, Parvo Medics, Vyntus, Geratherm,
+nSpire, CardioCoach, PNOE, Medisoft and Minato, in Excel and text files.
+If a file of yours is not read well, please [open an
+issue](https://github.com/fmmattioni/whippr/issues) with an example file
+(without the participant’s details).
+
+## Why whippr?
+
+The name of the package is in honor of [Prof. Brian J
+Whipp](https://erj.ersjournals.com/content/39/1/1) and his invaluable
+contribution to the field of exercise physiology.
+
+## Code of conduct
+
+Please note that this project is released with a [Contributor Code of
+Conduct](https://www.contributor-covenant.org/version/1/0/0/code-of-conduct.html).
+By participating in this project you agree to abide by its terms.
+
+Icons made by [monkik](https://www.flaticon.com/authors/monkik "monkik")
+from [www.flaticon.com](https://www.flaticon.com/ "Flaticon")
