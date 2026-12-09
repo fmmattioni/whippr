@@ -2,6 +2,8 @@
 
 ## whippr 1.0.0
 
+CRAN release: 2026-12-09
+
 - [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   draws the data: the outliers after
   [`detect_outliers()`](https://fmmattioni.github.io/whippr/reference/detect_outliers.md),

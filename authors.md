@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/fmmattioni/whippr/blob/master/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/fmmattioni/whippr/blob/v1.0.0/DESCRIPTION)
 
 Mattioni Maturana F (2026). *whippr: Tools for Manipulating Gas Exchange
 Data*. R package version 1.0.0, <https://fmmattioni.github.io/whippr/>.
