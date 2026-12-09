@@ -169,6 +169,7 @@ ramp <- incremental_normalize(
 ramp <- detect_outliers(ramp, test_type = "incremental", verbose = FALSE)
 
 ## with thresholds at 2000 and 2900 mL/min, identified by eye
+# \donttest{
 report <- incremental_report(
   ramp,
   file = tempfile(fileext = ".html"),
@@ -180,4 +181,5 @@ report <- incremental_report(
   participant = list(name = "Example participant", date = "3 November 2026"),
   open = FALSE
 )
+# }
 ```
